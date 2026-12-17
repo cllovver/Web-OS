@@ -4,9 +4,9 @@ import { sys } from '../core/sys.js';
 import { boot, attachServer } from '../core/kernel.js';
 import { kv } from '../core/kv.js';
 import { h, svgSym, sym, esc, $, vw, vh, fill } from '../ui/dom.js';
-import { dialog, confirmBox, initTooltips, closeMenus } from '../ui/components.js';
+import { dialog, confirmBox, formDialog, prompt, initTooltips, closeMenus } from '../ui/components.js';
 import { appIcon, hydrateIcons, LOGO } from '../ui/icons.js';
-import { passwordStrength, ROLES } from '../core/users.js';
+import { passwordStrength, ROLES, eraseAllData } from '../core/users.js';
 import { PERMS } from '../core/perms.js';
 import { errText } from '../core/errors.js';
 import { ACCENTS } from '../core/theme.js';
@@ -216,7 +216,8 @@ function showLock(mode) {
       h('div', { class: 'lk-name' }, acc.fullName || acc.name),
       h('input', { type: 'text', name: 'username', value: acc.name, autocomplete: 'username', hidden: true, readonly: true }),
       guest ? h('button', { class: 'btn primary', type: 'submit', style: { minWidth: '160px' } }, 'Sign In') : h('div', { class: 'lk-field' }, input, go),
-      msg);
+      msg,
+      !guest && !acc.server && mode === 'login' ? h('button', { type: 'button', class: 'lk-forgot', onclick: () => forgotPassword(acc) }, 'Forgot password?') : null);
     let lockTimer = null;
     const showLocked = (ms) => {
       input.disabled = go.disabled = true;
@@ -280,6 +281,41 @@ function showLock(mode) {
   const last = kv.peek('lastUser') && users.find((a) => a.name === kv.peek('lastUser'));
   if (users.length === 1 || last) form(last || users[0]); else userList();
 }
+
+// ------------------------------------------------------------------ forgotten password
+// The password can't be bypassed: either the recovery key proves ownership, or everything is erased.
+async function forgotPassword(acc) {
+  const how = await dialog({ title: 'Forgot your password?', icon: 'key-round', message: acc.rk
+    ? 'Enter the recovery key you saved when you set up Nimbus (or created in Settings) to choose a new password. Your files stay as they are.'
+    : "This account has no recovery key, so the password can't be reset. The only way back in is to erase Nimbus in this browser and set it up again: all accounts, files and settings will be deleted.",
+  buttons: [{ label: 'Cancel', value: null }, { label: 'Erase Nimbus…', value: 'erase', danger: true }, acc.rk && { label: 'Use Recovery Key', value: 'key', primary: true }].filter(Boolean), wide: true });
+  if (how === 'key') {
+    const r = await formDialog('Reset Password', [
+      { name: 'key', label: 'Recovery key', placeholder: 'XXXX-XXXX-XXXX-XXXX-XXXX-XXXX' },
+      { name: 'next', label: 'New password (at least 8 characters)', type: 'password', autocomplete: 'new-password' },
+      { name: 'again', label: 'Repeat', type: 'password', autocomplete: 'new-password' },
+    ], { ok: 'Reset', validate: async (v) => {
+      if (v.next.length < 8) return 'The password must be at least 8 characters';
+      if (v.next !== v.again) return "The passwords don't match";
+      const res = await sys.users.recover(acc.name, v.key, v.next);
+      if (res.ok) return null;
+      return res.lockedMs ? `Too many attempts. Try again in ${Math.ceil(res.lockedMs / 60e3)} min.` : res.error;
+    } });
+    if (r) { await dialog({ title: 'Password changed', message: 'Sign in with your new password.', icon: 'check' }); showLock('login'); }
+  }
+  if (how === 'erase') {
+    const typed = await prompt('Erase everything?', { message: 'All accounts, files, settings and apps in this browser will be deleted permanently. Type ERASE to confirm.', placeholder: 'ERASE', ok: 'Erase', validate: (v) => (v.trim().toUpperCase() === 'ERASE' ? null : 'Type ERASE to confirm') });
+    if (typed == null) return;
+    await eraseAllData();
+    location.reload();
+  }
+}
+shell.showRecoveryKey = (key) => dialog({ title: 'Your recovery key', icon: 'key-round', wide: true,
+  message: "Write it down or save it in your password manager. If you forget your password, this key lets you set a new one on the sign-in screen. It won't be shown again.",
+  body: h('div', { class: 'col-flex', style: { gap: '8px', alignItems: 'center' } },
+    h('code', { class: 'recovery-key', style: { fontSize: '17px', letterSpacing: '1px', userSelect: 'all', padding: '10px 12px', borderRadius: '8px', background: 'var(--fill, rgba(127,127,127,.15))' } }, key),
+    h('button', { class: 'btn sm', onclick: (e) => navigator.clipboard?.writeText(key).then(() => { e.target.textContent = 'Copied'; }, () => {}) }, 'Copy')),
+  buttons: [{ label: "I've Saved It", value: true, primary: true }] });
 
 // ------------------------------------------------------------------ first-run setup
 function translit(s) {
@@ -347,6 +383,7 @@ function setupAssistant() {
           await sys.users.create({ name: data.name, fullName: data.fullName, password: data.password, hint: data.hint, role: 'admin' });
           const r = await sys.users.login(data.name, data.password);
           if (!r.ok) throw new Error("couldn't sign in");
+          await shell.showRecoveryKey(await sys.users.newRecoveryKey(data.name));
           await sys.settings.loadUser(data.name);
           await sys.settings.set('appearance.theme', data.theme);
           await sys.settings.set('appearance.accent', data.accent);

@@ -1,11 +1,10 @@
 {
-  "version": "2.1.0",
+  "version": "2.1.1",
   "build": "2026.12",
   "date": "2026-12-17",
   "notes": [
-    "Nimbus now speaks English: every app, menu, setting, Terminal command and help page",
-    "Dates, times and numbers use the English format; the calculator uses a decimal point",
-    "Store apps updated with English text",
-    "Setup no longer moves your typing into the Full name field on a slow device"
+    "Forgot your password? The sign-in screen can now reset it with a recovery key",
+    "Recovery keys are shown once at setup and can be created in Settings → Users",
+    "Without a key, you can erase Nimbus from the sign-in screen and set it up again"
   ]
 }

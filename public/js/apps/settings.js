@@ -10,7 +10,7 @@ import { POWER_MODES } from '../core/power.js';
 import { SOUND_NAMES } from '../core/sound.js';
 import { PERMS } from '../core/perms.js';
 import { ACTIONS, comboOf, pretty } from '../core/shortcuts.js';
-import { ROLES, passwordStrength } from '../core/users.js';
+import { ROLES, passwordStrength, eraseAllData } from '../core/users.js';
 import { kv } from '../core/kv.js';
 import { humanSize, countWord, debounce, join, basename, duration } from '../core/util.js';
 import { kindOf } from '../filetypes.js';
@@ -57,6 +57,7 @@ const PANES = {
         row('Full name', (() => { const i = h('input', { class: 'field', value: me.fullName }); i.addEventListener('change', () => sys.users.update(me.name, { fullName: i.value.trim() || me.name }).then(ctx.rerender).catch(sys.shell.toastError)); return i; })()),
         row('Avatar', avatar, { stack: true }),
         row('Password', btn('Change Password…', () => changePassword(me.name, true)), { desc: raw.server ? 'Nimbus server password: changing it ends all sessions.' : 'Only a PBKDF2-SHA256 hash is stored (310,000 iterations).' }),
+        !raw.server ? row('Recovery key', btn(raw.rk ? 'Create New Key…' : 'Create Key…', () => sys.users.withAdmin(() => newKey(me.name), 'Creating a recovery key').then(ctx.rerender).catch(sys.shell.toastError)), { desc: raw.rk ? 'Set. It resets a forgotten password on the sign-in screen. A new key replaces the old one.' : 'Not set. Without it, a forgotten password can only be fixed by erasing Nimbus.' }) : null,
         !raw.server ? row('Password hint', (() => { const i = h('input', { class: 'field', value: raw.hint || '', placeholder: 'Optional' }); i.addEventListener('change', () => sys.users.update(me.name, { hint: i.value })); return i; })(), { desc: 'Shown after three failed attempts, if allowed.' }) : null,
       ]),
       group('Users of this computer', [
@@ -526,6 +527,10 @@ async function changePassword(name, self) {
   } });
   if (r) sys.notify.post({ app: 'settings', title: 'Password changed', body: `The password of ${self ? 'your account' : name} was changed. Strength: ${passwordStrength(r.next).label}.`, transient: true });
 }
+async function newKey(name) {
+  const key = await sys.users.newRecoveryKey(name);
+  await sys.shell.showRecoveryKey(key);
+}
 async function addUser(ctx) {
   const r = await formDialog('New User', [
     { name: 'fullName', label: 'Full name' }, { name: 'name', label: 'Login name (Latin letters)', placeholder: 'anna' },
@@ -581,10 +586,7 @@ function recordShortcut(id) {
 async function eraseAll() {
   if (!(await confirmBox('Erase Nimbus?', 'All accounts, files, settings and apps in this browser will be deleted permanently.', { ok: 'Erase', danger: true, icon: 'triangle-alert' }))) return;
   await sys.users.withAdmin(async () => {
-    await kv.wipe();
-    for (const db of ['nimbus-fs', 'nimbus-sys', 'nimbus']) await new Promise((r) => { const q = indexedDB.deleteDatabase(db); q.onsuccess = q.onerror = q.onblocked = () => r(); });
-    localStorage.clear();
-    if (globalThis.caches) for (const k of await caches.keys()) await caches.delete(k);
+    await eraseAllData();
     location.reload();
   }, 'Erasing all data');
 }
