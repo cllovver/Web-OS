@@ -430,6 +430,17 @@ export class VFS {
     return target;
   }
   purgeQuarantined(id) { return this.rootBackend().qdel(id); }
+  // move an existing file into quarantine (Shield's manual scan)
+  async quarantineFile(p, threats = []) {
+    p = normPath(p);
+    const blob = await this.read(p);
+    const id = crypto.randomUUID();
+    await this.rootBackend().qput?.({ id, path: p, name: basename(p), date: Date.now(), threats, size: blob.size, blob, user: this.user() });
+    await this.remove(p, { sys: true });
+    sys.log?.warn('shield', `В карантин: ${p}`);
+    this.bus.emit('shield', { type: 'quarantined', path: p, threats, id });
+    return id;
+  }
 
   // ---------- recent items & watching ----------
   async addRecent(p) {

@@ -752,3 +752,26 @@
 .ss-colors { display: flex; gap: 4px; margin: 0 6px; }
 .ss-color { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line-strong); padding: 0; }
 .ss-color.on { box-shadow: 0 0 0 2px var(--win-bg), 0 0 0 3.5px var(--accent); }
+
+/* ---------------------------------------------------------------- Shield */
+.sh { height: 100%; overflow-y: auto; padding: 18px 22px 22px; display: flex; flex-direction: column; gap: 16px; }
+.sh-hero { display: flex; align-items: center; gap: 18px; padding: 18px; border-radius: var(--r-lg); background: color-mix(in srgb, var(--ok) 12%, var(--fill)); }
+.sh-hero.warn { background: color-mix(in srgb, var(--warn) 14%, var(--fill)); }
+.sh-hero h2 { margin: 0 0 4px; font-size: var(--fs-lg); }
+.sh-badge { width: 64px; height: 64px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--ok); color: #fff; }
+.sh-hero.warn .sh-badge { background: var(--warn); }
+.sh-badge .sym { width: 34px; height: 34px; }
+.sh-scans { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.sh-scan { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; border: 0; color: inherit; font: inherit; cursor: pointer; border-radius: var(--r-md); background: var(--fill); text-align: left; min-height: 44px; }
+.sh-scan:hover { background: var(--fill-2); }
+.sh-scan .sym { width: 22px; height: 22px; color: var(--accent); margin-bottom: 4px; }
+.sh-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 18px; }
+.sh-run { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.sh-run h3 { margin: 0; }
+.sh-run .progress { align-self: stretch; }
+.sh-cur { align-self: stretch; }
+.sh-found { display: flex; flex-direction: column; gap: 8px; }
+.sh-hit { display: flex; align-items: flex-start; gap: 12px; padding: 12px; border-radius: var(--r-md); background: var(--fill); min-width: 0; }
+.sh-hit > .sym { width: 22px; height: 22px; flex: none; color: var(--warn); }
+.sh-hit.malicious > .sym { color: var(--danger); }
+.sh-hit .grow { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
