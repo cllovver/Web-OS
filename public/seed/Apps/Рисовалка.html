@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#fafafa;font:14px -apple-system,sans-serif;touch-action:none}
+canvas{display:block;width:100%;height:100%}.bar{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:#fff;padding:6px 10px;border-radius:14px;box-shadow:0 4px 20px #0002}
+.c{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0003}button{border:0;background:#eee;border-radius:8px;padding:0 10px}</style></head>
+<body><div class="bar"></div><canvas></canvas>
+<script>
+const cv=document.querySelector('canvas'),x=cv.getContext('2d');let col='#111',down=false,last;
+const fit=()=>{const d=devicePixelRatio||1;cv.width=innerWidth*d;cv.height=innerHeight*d;x.scale(d,d);x.lineCap=x.lineJoin='round';x.lineWidth=4};fit();addEventListener('resize',fit);
+const bar=document.querySelector('.bar');['#111','#ff3b30','#ff9500','#34c759','#007aff','#af52de'].forEach(c=>{const b=document.createElement('button');b.className='c';b.style.background=c;b.onclick=()=>col=c;bar.append(b)});
+const clr=document.createElement('button');clr.textContent='Очистить';clr.onclick=()=>x.clearRect(0,0,cv.width,cv.height);bar.append(clr);
+cv.onpointerdown=e=>{down=true;last=[e.clientX,e.clientY]};cv.onpointerup=cv.onpointerleave=()=>down=false;
+cv.onpointermove=e=>{if(!down)return;x.strokeStyle=col;x.lineWidth=e.pressure&&e.pointerType==='pen'?2+e.pressure*8:4;x.beginPath();x.moveTo(...last);x.lineTo(e.clientX,e.clientY);x.stroke();last=[e.clientX,e.clientY]};
+</script></body></html>

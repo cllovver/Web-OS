@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Runs untrusted programs. Always loaded inside <iframe sandbox="allow-scripts ..."> without allow-same-origin,
+     so it gets an opaque origin: no access to Nimbus cookies, storage or API. -->
+<meta http-equiv="Content-Security-Policy" content="default-src * data: blob: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'">
+<title>Nimbus Sandbox</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d0e10; color: #e6e6e6; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+  #out { white-space: pre-wrap; word-break: break-word; padding: 12px 14px; height: 100%; overflow: auto; box-sizing: border-box; }
+  .err { color: #ff6b6b; } .muted { color: #888; } .ok { color: #7CFC9A; }
+  #dos { position: fixed; inset: 0; }
+  .spin { display: inline-block; animation: s 1s linear infinite; } @keyframes s { to { transform: rotate(360deg); } }
+  form { display: flex; gap: 6px; padding: 0 14px 12px; } input { flex: 1; background: #1b1c20; color: #eee; border: 1px solid #333; border-radius: 6px; padding: 6px 8px; font: inherit; font-size: 16px; }
+</style>
+</head>
+<body>
+<div id="out"><span class="muted">Загрузка…</span></div>
+<script src="js/sandbox.js"></script>
+</body>
+</html>
