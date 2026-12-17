@@ -42,6 +42,8 @@ const youtubeEmbed = (url) => {
 };
 // The browser Nimbus itself runs in: where pages that refuse frames are opened.
 const OUTSIDE = /Safari/.test(navigator.userAgent) && !/Chrom|CriOS|FxiOS|Firefox|Edg|OPR|Android/.test(navigator.userAgent) ? 'Safari' : 'новой вкладке';
+// The project's own browser server; only its key has to be entered.
+const DEFAULT_RELAY = 'https://nimbus-browser-ruby.vercel.app';
 const COARSE = matchMedia('(pointer: coarse)').matches;
 const INTERNAL = { start: 'Начальная страница', history: 'История', bookmarks: 'Закладки', downloads: 'Загрузки', about: 'О браузере' };
 const user = () => sys.users.current?.name || 'guest';
@@ -54,7 +56,7 @@ const favicon = (u, title) => { const host = hostOf(u); return h('span', { class
 const store = {
   marks: null, hist: null, dls: null, frames: null, relay: null,
   async load() {
-    this.relay = await sys.kv.get('browser.server', null); // { url, key } of the connected browser server
+    this.relay = await sys.kv.get('browser.server', null) || { url: DEFAULT_RELAY, key: '' }; // { url, key } of the connected browser server
     if (this.user === user()) return;
     this.user = user();
     this.marks = await sys.kv.get(kMarks(), null) || DEFAULT_BOOKMARKS.map(([title, url]) => ({ id: uid(), title, url }));
@@ -107,7 +109,7 @@ class Browser {
   }
 
   // Pages come from a Chromium on a server: the Nimbus server, or a connected browser server.
-  get remoteMode() { return this.server || !!store.relay?.url; }
+  get remoteMode() { return this.server || !!(store.relay?.url && store.relay?.key); }
 
   // ---------------------------------------------------------------- layout
   build() {
@@ -318,7 +320,7 @@ class Browser {
     if (!t.priv) store.visit(url, t.title);
     const src = store.frameSrc(url);
     // window.open needs the tap or Enter that started this; without the UserActivation API, just try.
-    if (!src) return this.outsidePage(t, outside && navigator.userActivation?.isActive !== false);
+    if (!src) return this.outsidePage(t, false); // the user wants sites inside Nimbus, never a jump to Safari
     t.frameSrc = src;
     // Sites run in their own origin, so allow-same-origin does not give them access to Nimbus.
     t.frame = h('iframe', { class: 'br-frame', src, referrerpolicy: 'strict-origin-when-cross-origin', allow: 'fullscreen; clipboard-write; autoplay; encrypted-media; picture-in-picture', sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads', title: url });
@@ -339,11 +341,11 @@ class Browser {
     fill(t.el, h('div', { class: 'empty br-error br-outside' },
       h('span', { class: 'br-tile-ico', style: { background: letterColor(host) } }, host[0]?.toUpperCase() || '?'),
       h('h2', {}, host),
-      h('p', { class: 'muted' }, `${open ? `Открыто в ${OUTSIDE}.` : `Откроется в ${OUTSIDE}.`} Этот сайт не разрешает показывать себя внутри других страниц. Чтобы такие сайты открывались прямо здесь, подключите сервер браузера.`),
+      h('p', { class: 'muted' }, 'Этот сайт запрещает показывать себя внутри других страниц. Введите ключ сервера браузера один раз, и такие сайты будут открываться прямо здесь, с сервера.'),
       h('div', { class: 'btn-row' },
-        h('button', { class: 'btn primary', onclick: () => this.openOutside(t) }, open ? 'Открыть ещё раз' : `Открыть в ${OUTSIDE}`),
-        h('button', { class: 'btn', title: 'Попробовать показать сайт внутри Nimbus', onclick: () => { store.setFrame(t.url, true); this.navigate(t, t.url, { record: false, outside: false }); } }, 'Показать здесь'),
-        h('button', { class: 'btn', onclick: () => this.serverSettings() }, 'Сервер браузера…'))));
+        h('button', { class: 'btn primary', onclick: () => this.serverSettings() }, 'Показать здесь через сервер'),
+        h('button', { class: 'btn', onclick: () => this.openOutside(t) }, `Открыть в ${OUTSIDE}`),
+        h('button', { class: 'btn', title: 'Попробовать показать сайт внутри Nimbus', onclick: () => { store.setFrame(t.url, true); this.navigate(t, t.url, { record: false, outside: false }); } }, 'Показать здесь'))));
     this.setLoading(t, false);
   }
 
@@ -550,7 +552,7 @@ class Browser {
   async serverSettings() {
     const cur = store.relay || {};
     const r = await formDialog('Сервер браузера', [
-      { name: 'url', label: 'Адрес сервера', value: cur.url || '', placeholder: 'https://nimbus-browser.vercel.app', hint: 'Пусто — открывать сайты без сервера.' },
+      { name: 'url', label: 'Адрес сервера', value: cur.url || DEFAULT_RELAY, placeholder: 'https://nimbus-browser.vercel.app', hint: 'Пусто — открывать сайты без сервера.' },
       { name: 'key', label: 'Ключ доступа', value: cur.key || '', placeholder: 'Пусто — Nimbus создаст новый', hint: 'Тот же ключ задаётся на сервере в переменной NIMBUS_BROWSER_KEY.' },
     ], {
       ok: 'Сохранить',
