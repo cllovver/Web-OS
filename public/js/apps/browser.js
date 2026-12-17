@@ -1,9 +1,9 @@
 // Browser: tabs, address bar with suggestions, bookmarks, history, start page and two engines.
 // Server mode: a real Chromium runs on the Nimbus server and streams the page as images (full web, downloads
-// are scanned by Shield). Without a server (GitHub Pages): pages load in a frame — honest about the sites
-// that forbid being shown inside another page, with a one-click way to open them in the device's browser.
+// are scanned by Shield). Without a server (GitHub Pages): pages load in a frame; sites that forbid being shown
+// inside another page open in the device's browser instead of leaving an empty frame.
 import { sys } from '../core/sys.js';
-import { h, svgSym, sym, fill, fmtDate } from '../ui/dom.js';
+import { h, svgSym, sym, fill, fmtDate, onLongPress } from '../ui/dom.js';
 import { contextMenu, prompt } from '../ui/components.js';
 import { IS_MAC } from '../core/shortcuts.js';
 import { basename, debounce, uid } from '../core/util.js';
@@ -16,22 +16,57 @@ const DEFAULT_BOOKMARKS = [
   ['Википедия', 'https://ru.wikipedia.org/'], ['GitHub', 'https://github.com/'], ['YouTube', 'https://www.youtube.com/'],
   ['DuckDuckGo', 'https://duckduckgo.com/'], ['OpenStreetMap', 'https://www.openstreetmap.org/'], ['MDN', 'https://developer.mozilla.org/ru/'],
 ];
+// Sites that forbid being shown inside another page (X-Frame-Options / CSP frame-ancestors). Without the Nimbus
+// server a page can only be shown in a frame, so these open in the device's browser instead of an empty frame.
+// The user can override any site either way; their choice is remembered (store.frames).
+const NO_FRAME = new Set(`youtube.com youtu.be github.com duckduckgo.com bing.com ya.ru dzen.ru vk.com vk.ru vkvideo.ru ok.ru mail.ru rutube.ru
+  facebook.com instagram.com threads.net x.com twitter.com reddit.com linkedin.com tiktok.com pinterest.com quora.com
+  web.telegram.org t.me whatsapp.com discord.com twitch.tv netflix.com spotify.com kinopoisk.ru
+  amazon.com aliexpress.com aliexpress.ru ebay.com ozon.ru wildberries.ru avito.ru gosuslugi.ru sberbank.ru tbank.ru tinkoff.ru alfabank.ru vtb.ru
+  apple.com icloud.com microsoft.com live.com office.com outlook.com chatgpt.com openai.com claude.ai notion.so figma.com
+  stackoverflow.com openstreetmap.org paypal.com dropbox.com zoom.us slack.com steampowered.com steamcommunity.com`.split(/\s+/));
+const refusesFrames = (url) => {
+  const host = hostOf(url).toLowerCase();
+  if (/(^|\.)(google|yandex)\.(com?\.)?[a-z]{2,3}$/.test(host)) return true;
+  for (let d = host; d.includes('.'); d = d.slice(d.indexOf('.') + 1)) if (NO_FRAME.has(d)) return true;
+  return false;
+};
+// YouTube pages refuse frames but its player does not, so videos play inside Nimbus.
+const youtubeEmbed = (url) => {
+  try {
+    const u = new URL(url), host = u.hostname.replace(/^(www|m|music)\./, '');
+    const id = host === 'youtu.be' ? u.pathname.slice(1) : host === 'youtube.com' ? (u.pathname === '/watch' ? u.searchParams.get('v') : /^\/(?:shorts|live)\/([\w-]+)/.exec(u.pathname)?.[1]) : null;
+    return /^[\w-]{11}$/.test(id || '') ? `https://www.youtube.com/embed/${id}` : null;
+  } catch { return null; }
+};
+// The browser Nimbus itself runs in: where pages that refuse frames are opened.
+const OUTSIDE = /Safari/.test(navigator.userAgent) && !/Chrom|CriOS|FxiOS|Firefox|Edg|OPR|Android/.test(navigator.userAgent) ? 'Safari' : 'новой вкладке';
+const COARSE = matchMedia('(pointer: coarse)').matches;
 const INTERNAL = { start: 'Начальная страница', history: 'История', bookmarks: 'Закладки', downloads: 'Загрузки', about: 'О браузере' };
 const user = () => sys.users.current?.name || 'guest';
-const kHist = () => `browser.history.${user()}`, kMarks = () => `browser.bookmarks.${user()}`, kDl = () => `browser.downloads.${user()}`;
+const kHist = () => `browser.history.${user()}`, kMarks = () => `browser.bookmarks.${user()}`, kDl = () => `browser.downloads.${user()}`, kFrames = () => `browser.frames.${user()}`;
 const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
 const letterColor = (s) => `hsl(${[...s].reduce((a, c) => a + c.charCodeAt(0), 0) % 360} 55% 48%)`;
 const favicon = (u, title) => { const host = hostOf(u); return h('span', { class: 'br-fav', style: { background: letterColor(host) } }, (title || host || '?').trim()[0]?.toUpperCase() || '?'); };
 
 // ---------------------------------------------------------------- data shared by all windows
 const store = {
-  marks: null, hist: null, dls: null,
+  marks: null, hist: null, dls: null, frames: null,
   async load() {
     if (this.user === user()) return;
     this.user = user();
     this.marks = await sys.kv.get(kMarks(), null) || DEFAULT_BOOKMARKS.map(([title, url]) => ({ id: uid(), title, url }));
     this.hist = await sys.kv.get(kHist(), []);
     this.dls = await sys.kv.get(kDl(), []);
+    this.frames = await sys.kv.get(kFrames(), {});
+  },
+  // Remember that a site can (true) or cannot (false) be shown in a frame.
+  setFrame(url, ok) { this.frames[hostOf(url)] = ok; sys.kv.set(kFrames(), this.frames); },
+  // What to load in the frame for url, or null when it has to open outside.
+  frameSrc(url) {
+    const o = this.frames[hostOf(url)];
+    if (o === false) return null;
+    return youtubeEmbed(url) || (o || !refusesFrames(url) ? url : null);
   },
   saveMarks() { sys.kv.set(kMarks(), this.marks); sys.bus.emit('browser', { what: 'marks' }); },
   saveHist: debounce(() => { sys.kv.set(kHist(), store.hist); sys.bus.emit('browser', { what: 'hist' }); }, 500),
@@ -59,13 +94,13 @@ class Browser {
     this.ctx = ctx;
     this.tabs = [];
     this.server = sys.mode === 'server';
-    this.win = ctx.openWindow({ title: 'Браузер', width: 1040, height: 700, minWidth: 380, minHeight: 300, chrome: 'unified' });
+    this.win = ctx.openWindow({ title: 'Браузер', width: 1040, height: 700, minWidth: 380, minHeight: 300, chrome: 'unified', maximized: COARSE });
     this.win.menus = () => this.menus();
     this.win.sessionArgs = () => ({ url: this.tab?.url || undefined });
     this.win.titleEl.hidden = true;
     this.build();
     ctx.proc.on(sys.bus.on('browser', () => { this.renderBookmarksBar(); this.renderStar(); if (/^nimbus:/.test(this.tab?.url)) this.renderInternal(this.tab); }));
-    ctx.proc.on(sys.settings.on('browser.*', () => this.renderBookmarksBar()));
+    ctx.proc.on(sys.settings.on('browser.*', () => { this.renderBookmarksBar(); this.addr.placeholder = this.placeholder(); }));
     this.win.onClose.push(() => { for (const t of this.tabs) this.disposeTab(t); });
   }
 
@@ -76,12 +111,14 @@ class Browser {
     this.fwdBtn = tb('chevron-right', 'Вперёд', () => this.go(1));
     this.reloadBtn = tb('rotate-cw', 'Обновить', () => (this.tab.loading ? this.stop() : this.reload()));
     this.lock = h('span', { class: 'br-lock' });
-    this.addr = h('input', { class: 'br-addr', type: 'text', inputmode: 'url', placeholder: `Поиск в ${ENGINES[sys.settings.get('browser.search')]?.[0] || 'интернете'} или адрес`, enterkeyhint: 'go', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Адрес' });
-    this.star = tb('star', 'Добавить в закладки', () => this.toggleMark());
-    this.extBtn = tb('external-link', 'Открыть в браузере устройства', () => this.openOutside());
+    // No inputmode=url: the iPad URL keyboard has no space bar, and this field also takes searches.
+    this.addr = h('input', { class: 'br-addr', type: 'text', placeholder: this.placeholder(), enterkeyhint: 'go', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Адрес' });
+    this.clear = h('button', { class: 'tb br-clear', 'aria-label': 'Очистить', hidden: true, html: svgSym('circle-x', 'sm'), onpointerdown: (e) => e.preventDefault(), onclick: () => { this.addr.value = ''; this.addr.focus(); this.suggest(); } });
+    this.star = tb('star', 'Добавить в закладки', () => this.toggleMark(), 'br-star');
+    this.extBtn = tb('external-link', `Открыть в ${OUTSIDE}`, () => this.openOutside());
     this.progress = h('div', { class: 'br-progress' });
     this.sugg = h('div', { class: 'br-sugg', hidden: true, role: 'listbox' });
-    const addrBox = h('div', { class: 'br-addrbox' }, this.lock, this.addr, this.star, this.progress, this.sugg);
+    const addrBox = h('div', { class: 'br-addrbox' }, this.lock, this.addr, this.clear, this.star, this.progress, this.sugg);
     this.win.toolbar.append(h('div', { class: 'tb-group' }, this.backBtn, this.fwdBtn), this.reloadBtn, addrBox,
       this.extBtn, tb('plus', 'Новая вкладка', () => this.newTab()), tb('ellipsis', 'Меню', (e) => contextMenu(e, this.menus().flatMap((m) => [{ label: m.label, items: m.items }]))));
     this.tabsEl = h('div', { class: 'tabs br-tabs' });
@@ -91,11 +128,13 @@ class Browser {
     this.bindAddr();
     this.win.el.addEventListener('keydown', (e) => this.key(e));
   }
+  placeholder() { return `Поиск в ${ENGINES[sys.settings.get('browser.search')]?.[0] || 'интернете'} или адрес`; }
   bindAddr() {
     const a = this.addr;
-    a.addEventListener('focus', () => { a.select(); this.addrFocused = true; });
-    a.addEventListener('blur', () => { this.addrFocused = false; setTimeout(() => { this.sugg.hidden = true; }, 150); this.renderAddr(); });
-    a.addEventListener('input', () => this.suggest());
+    // iOS places the caret after the focus event, so select once more on the next tick.
+    a.addEventListener('focus', () => { const v = a.value; a.select(); setTimeout(() => a.value === v && a.select()); this.addrFocused = true; this.clear.hidden = !a.value; });
+    a.addEventListener('blur', () => { this.addrFocused = false; this.clear.hidden = true; setTimeout(() => { this.sugg.hidden = true; }, 150); this.renderAddr(); });
+    a.addEventListener('input', () => { this.clear.hidden = !a.value; this.suggest(); });
     a.addEventListener('keydown', (e) => {
       const items = [...this.sugg.querySelectorAll('.br-sugg-item')];
       const cur = items.findIndex((x) => x.classList.contains('on'));
@@ -134,7 +173,7 @@ class Browser {
     this.pages.append(t.el);
     this.switchTo(t);
     this.navigate(t, url || sys.settings.get('browser.home') || 'nimbus://start', { record: false });
-    if (!url) setTimeout(() => this.addr.focus(), 50);
+    if (!url) this.addr.focus({ preventScroll: true }); // synchronous, so a tap on + brings up the iPad keyboard
     return t;
   }
   switchTo(t) {
@@ -159,12 +198,14 @@ class Browser {
         t.loading ? h('span', { class: 'br-spin' }) : t.url && /^https?:/.test(t.url) ? favicon(t.url, t.title) : sym(t.priv ? 'eye-off' : 'globe', 'sm'),
         h('span', { class: 'ellipsis' }, t.title || 'Без названия'),
         h('span', { class: 'x', role: 'button', 'aria-label': 'Закрыть вкладку', html: svgSym('x', 'sm'), onclick: (e) => { e.stopPropagation(); this.closeTab(t); } }));
-      el.addEventListener('contextmenu', (e) => { e.preventDefault(); contextMenu(e, [
+      const items = () => [
         { label: 'Обновить', action: () => this.reload(t) },
         { label: 'Дублировать', action: () => this.newTab(t.url) },
         { label: 'Закрыть другие вкладки', disabled: this.tabs.length < 2, action: () => this.tabs.filter((x) => x !== t).forEach((x) => this.closeTab(x)) },
         { divider: true }, { label: 'Закрыть', action: () => this.closeTab(t) },
-      ]); });
+      ];
+      el.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!el.dataset.longpress) contextMenu(e, items()); });
+      onLongPress(el, (e) => contextMenu(e, items()));
       return el;
     }), h('button', { class: 'tab-add', 'aria-label': 'Новая вкладка', html: svgSym('plus'), onclick: () => this.newTab() }));
   }
@@ -197,7 +238,8 @@ class Browser {
     if (this.marksBar.hidden) return;
     fill(this.marksBar, ...store.marks.slice(0, 30).map((m) => {
       const b = h('button', { class: 'br-mark', title: m.url, onclick: (e) => (e.metaKey || e.ctrlKey ? this.newTab(m.url) : this.open(m.url)) }, favicon(m.url, m.title), h('span', { class: 'ellipsis' }, m.title));
-      b.addEventListener('contextmenu', (e) => { e.preventDefault(); contextMenu(e, this.markMenu(m)); });
+      b.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!b.dataset.longpress) contextMenu(e, this.markMenu(m)); });
+      onLongPress(b, (e) => contextMenu(e, this.markMenu(m)));
       return b;
     }));
   }
@@ -222,11 +264,13 @@ class Browser {
     return e[1] + encodeURIComponent(s);
   }
   open(input, t = this.tab) { const url = this.resolve(input); if (url) this.navigate(t, url); }
-  navigate(t, url, { record = true, fromHistory = false } = {}) {
+  // outside: a site that refuses frames may open in the device's browser right away (only on a tap or Enter).
+  navigate(t, url, { record = true, fromHistory = false, outside = !fromHistory } = {}) {
     if (record && t.url && t.url !== url && !fromHistory) { t.back.push(t.url); t.fwd = []; }
     t.url = url; t.displayUrl = null;
+    if (t === this.tab && this.addrFocused) this.addr.blur(); // a tap on a tile or bookmark does not blur the field on iPad
     if (/^nimbus:\/\//.test(url)) { this.teardownEngine(t); this.renderInternal(t); }
-    else if (/^https?:/.test(url)) (this.server ? this.loadRemote(t, url) : this.loadFrame(t, url));
+    else if (/^https?:/.test(url)) (this.server ? this.loadRemote(t, url) : this.loadFrame(t, url, outside));
     else if (/^(javascript|data|file):/i.test(url)) { this.teardownEngine(t); this.errorPage(t, 'Адрес не открыт', 'Ссылки javascript:, data: и file: не открываются из адресной строки — это защита от вредоносных ссылок.'); }
     else { this.teardownEngine(t); this.errorPage(t, 'Неизвестный адрес', `Nimbus не знает, как открыть «${url}».`); }
     if (t === this.tab) { this.renderTabs(); this.renderChrome(); }
@@ -242,7 +286,7 @@ class Browser {
   reload(t = this.tab) {
     if (t.remote) this.send(t, { t: 'reload' });
     else if (t.frame) { t.loading = true; this.renderChrome(); t.frame.src = t.frameSrc; }
-    else this.navigate(t, t.url, { record: false });
+    else this.navigate(t, t.url, { record: false, outside: false });
   }
   stop() { const t = this.tab; if (t.frame) t.frame.src = 'about:blank'; t.loading = false; this.renderChrome(); this.renderTabs(); }
   focusPage() { (this.tab?.screen || this.tab?.frame)?.focus?.(); }
@@ -254,25 +298,41 @@ class Browser {
   }
 
   // ---------- frame engine (no server)
-  loadFrame(t, url) {
+  loadFrame(t, url, outside) {
     if (!sys.net.state().online) { this.teardownEngine(t); return this.errorPage(t, 'Нет подключения к интернету', sys.settings.get('net.offline') ? 'Включён авиарежим Nimbus (Пункт управления).' : 'Проверьте сеть устройства.'); }
     if (sys.settings.get('net.firewall') && sys.perms.status('browser', 'network') === 'denied') { this.teardownEngine(t); return this.errorPage(t, 'Доступ к сети запрещён', 'Браузеру запрещено пользоваться сетью: Настройки → Конфиденциальность → Сеть.'); }
     this.teardownEngine(t);
-    t.frameSrc = url;
     t.title = hostOf(url);
+    if (!t.priv) store.visit(url, t.title);
+    const src = store.frameSrc(url);
+    // window.open needs the tap or Enter that started this; without the UserActivation API, just try.
+    if (!src) return this.outsidePage(t, outside && navigator.userActivation?.isActive !== false);
+    t.frameSrc = src;
     // Sites run in their own origin, so allow-same-origin does not give them access to Nimbus.
-    t.frame = h('iframe', { class: 'br-frame', src: url, referrerpolicy: 'strict-origin-when-cross-origin', allow: 'fullscreen; clipboard-write; autoplay; encrypted-media; picture-in-picture', sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads', title: url });
+    t.frame = h('iframe', { class: 'br-frame', src, referrerpolicy: 'strict-origin-when-cross-origin', allow: 'fullscreen; clipboard-write; autoplay; encrypted-media; picture-in-picture', sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads', title: url });
     t.frame.addEventListener('load', () => { this.setLoading(t, false); });
     const note = h('div', { class: 'br-note' }, sym('info', 'sm'),
-      h('span', { class: 'grow' }, 'Без сервера Nimbus сайты открываются во встроенной рамке. Если страница осталась пустой или пишет, что отказано в подключении — сайт запрещает показ внутри других страниц.'),
-      h('button', { class: 'btn sm', onclick: () => this.openOutside(t) }, 'Открыть в браузере устройства'),
+      h('span', { class: 'grow' }, 'Страница пустая или пишет «отказано в подключении»? Значит, сайт не разрешает показывать себя внутри Nimbus.'),
+      h('button', { class: 'btn sm', onclick: () => { store.setFrame(url, false); this.teardownEngine(t); this.outsidePage(t, true); } }, `Открыть в ${OUTSIDE}`),
       h('button', { class: 'tb', 'aria-label': 'Скрыть', html: svgSym('x', 'sm'), onclick: () => { note.remove(); this.noteHidden = true; } }));
     fill(t.el, this.noteHidden ? null : note, t.frame);
-    if (!t.priv) store.visit(url, t.title);
     this.setLoading(t, true);
     setTimeout(() => { if (t.loading && t.frame?.isConnected) this.setLoading(t, false); }, 15000);
   }
   openOutside(t = this.tab) { if (/^https?:/.test(t.url)) window.open(t.url, '_blank', 'noopener'); }
+  // In place of an empty frame: the site opens in the device's browser, with a way to try it here anyway.
+  outsidePage(t, open) {
+    if (open) this.openOutside(t);
+    const host = hostOf(t.url);
+    fill(t.el, h('div', { class: 'empty br-error br-outside' },
+      h('span', { class: 'br-tile-ico', style: { background: letterColor(host) } }, host[0]?.toUpperCase() || '?'),
+      h('h2', {}, host),
+      h('p', { class: 'muted' }, `${open ? `Открыто в ${OUTSIDE}.` : `Откроется в ${OUTSIDE}.`} Этот сайт не разрешает показывать себя внутри других страниц, а без сервера Nimbus по-другому его не показать.`),
+      h('div', { class: 'btn-row' },
+        h('button', { class: 'btn primary', onclick: () => this.openOutside(t) }, open ? 'Открыть ещё раз' : `Открыть в ${OUTSIDE}`),
+        h('button', { class: 'btn', title: 'Попробовать показать сайт внутри Nimbus', onclick: () => { store.setFrame(t.url, true); this.navigate(t, t.url, { record: false, outside: false }); } }, 'Показать здесь'))));
+    this.setLoading(t, false);
+  }
 
   // ---------- local HTML files (from Finder): sandboxed, without access to Nimbus or the network origin
   async openFile(path) {
@@ -385,7 +445,7 @@ class Browser {
   errorPage(t, title, text) {
     t.title = title;
     fill(t.el, h('div', { class: 'empty br-error' }, sym('globe-lock'), h('h2', {}, title), h('p', { class: 'muted' }, text),
-      h('div', { class: 'btn-row' }, h('button', { class: 'btn', onclick: () => this.reload(t) }, 'Повторить'), /^https?:/.test(t.url) && !this.server ? h('button', { class: 'btn', onclick: () => this.openOutside(t) }, 'Открыть в браузере устройства') : null)));
+      h('div', { class: 'btn-row' }, h('button', { class: 'btn', onclick: () => this.reload(t) }, 'Повторить'), /^https?:/.test(t.url) && !this.server ? h('button', { class: 'btn', onclick: () => this.openOutside(t) }, `Открыть в ${OUTSIDE}`) : null)));
     this.setLoading(t, false);
   }
   renderInternal(t) {
@@ -408,7 +468,7 @@ class Browser {
       recent.length && !t.priv ? h('div', { class: 'br-tiles sm' }, recent.map((x) => h('button', { class: 'br-tile', onclick: () => this.open(x.url, t) }, favicon(x.url, x.title), h('span', { class: 'ellipsis' }, x.title)))) : null,
       h('p', { class: 'br-mode small muted' }, sym(this.server ? 'server' : 'info', 'sm'), this.server
         ? ' Страницы открываются в Chromium на сервере Nimbus: сайты не видят ваше устройство, загрузки проверяет Shield и сохраняет в «Загрузки».'
-        : ' Сервер Nimbus не подключён: страницы открываются во встроенной рамке. Многие сайты (поисковики, соцсети, банки) это запрещают — для них есть кнопка «Открыть в браузере устройства». Полноценный браузер работает в серверном режиме.'));
+        : ` Сервер Nimbus не подключён: страницы открываются внутри Nimbus, а сайты, которые это запрещают (поисковики, соцсети, банки), — сразу в ${OUTSIDE}. Видео YouTube играют здесь. Полноценный браузер работает в серверном режиме.`));
   }
   pageHistory(t) {
     const q = h('input', { class: 'field', type: 'search', placeholder: 'Поиск в истории', oninput: () => render() });
@@ -449,8 +509,8 @@ class Browser {
   pageAbout() {
     return h('div', { class: 'br-doc' }, h('h1', {}, 'Браузер Nimbus'),
       h('p', {}, `Режим: ${this.server ? 'Chromium на сервере Nimbus (полноценный веб, изоляция от устройства).' : 'встроенная рамка (без сервера).'}`),
-      h('p', {}, `Поисковая система: ${ENGINES[sys.settings.get('browser.search')]?.[0]}. Изменить: Настройки → Приложения → Браузер или команда «settings set browser.search google».`),
-      h('p', { class: 'muted' }, 'Ограничения режима без сервера: браузер не видит, по каким ссылкам вы переходите внутри страницы (кнопки «Назад/Вперёд» работают для адресов, открытых из адресной строки и закладок), не может искать текст на странице и не сохраняет её. Это защита браузеров, а не ошибка Nimbus.'));
+      h('p', {}, `Поисковая система: ${ENGINES[sys.settings.get('browser.search')]?.[0]}. Изменить: меню «Вид» → «Поисковая система» или команда «settings set browser.search google».`),
+      h('p', { class: 'muted' }, `Ограничения режима без сервера: многие сайты запрещают показывать себя внутри других страниц — они открываются в ${OUTSIDE}. Браузер не видит, по каким ссылкам вы переходите внутри страницы (кнопки «Назад/Вперёд» работают для адресов, открытых из адресной строки и закладок), не может искать текст на странице и не сохраняет её. Это защита браузеров, а не ошибка Nimbus.`));
   }
   async exportBookmarks() {
     const html = `<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n<TITLE>Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n<DL><p>\n${store.marks.map((m) => `  <DT><A HREF="${m.url.replace(/"/g, '&quot;')}">${m.title.replace(/</g, '&lt;')}</A>`).join('\n')}\n</DL><p>\n`;
@@ -493,11 +553,12 @@ class Browser {
         { label: 'Открыть адрес…', shortcut: M('L'), action: () => this.addr.focus() },
         { divider: true },
         { label: 'Закрыть вкладку', action: () => this.closeTab(t) },
-        { label: 'Открыть в браузере устройства', hidden: this.server, disabled: !/^https?:/.test(t?.url), action: () => this.openOutside() },
+        { label: `Открыть в ${OUTSIDE}`, hidden: this.server, disabled: !/^https?:/.test(t?.url), action: () => this.openOutside() },
       ] },
       { label: 'Вид', items: [
         { label: 'Обновить страницу', shortcut: M('R'), action: () => this.reload() },
         { label: 'Панель закладок', checked: sys.settings.get('browser.bookmarksBar'), action: () => sys.settings.set('browser.bookmarksBar', !sys.settings.get('browser.bookmarksBar')) },
+        { label: 'Поисковая система', items: Object.entries(ENGINES).map(([k, [name]]) => ({ label: name, checked: sys.settings.get('browser.search') === k, action: () => sys.settings.set('browser.search', k) })) },
       ] },
       { label: 'История', items: [
         { label: 'Назад', shortcut: M('['), disabled: this.backBtn.disabled, action: () => this.go(-1) },

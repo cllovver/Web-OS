@@ -43,7 +43,15 @@ export function onLongPress(el, fn) {
   el.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse') return;
     start = { x: e.clientX, y: e.clientY };
-    t = setTimeout(() => { t = null; el.dataset.longpress = '1'; fn(e); setTimeout(() => delete el.dataset.longpress, 400); }, sys.settings?.get('input.longPress') || 520);
+    t = setTimeout(() => {
+      t = null; el.dataset.longpress = '1'; fn(e); setTimeout(() => delete el.dataset.longpress, 400);
+      // The finger is still down: the click its release makes would land on whatever fn put under it (a menu item).
+      addEventListener('pointerup', () => {
+        const eat = (x) => { x.stopPropagation(); x.preventDefault(); };
+        addEventListener('click', eat, { capture: true, once: true });
+        setTimeout(() => removeEventListener('click', eat, true), 300);
+      }, { capture: true, once: true });
+    }, sys.settings?.get('input.longPress') || 520);
   });
   const cancel = (e) => { if (t && (!start || e.type !== 'pointermove' || Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10)) { clearTimeout(t); t = null; } };
   el.addEventListener('pointermove', cancel); el.addEventListener('pointerup', cancel); el.addEventListener('pointercancel', cancel);

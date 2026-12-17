@@ -284,6 +284,24 @@
 .br-error { flex: 1; }
 .br-error h2 { margin: 4px 0 0; color: var(--fg); }
 .br-error p { max-width: 460px; }
+.br-outside .br-tile-ico { width: 64px; height: 64px; font-size: 28px; margin-bottom: 4px; }
+.br-addrbox:focus-within .br-star { display: none; }
+.br-tabs { overflow-x: auto; scrollbar-width: none; }
+.br-tabs::-webkit-scrollbar { display: none; }
+@media (pointer: coarse) {
+  .win[data-app=browser] .win-toolbar > .tb, .win[data-app=browser] .tb-group .tb { height: 36px; min-width: 40px; }
+  .br-addrbox { height: 38px; }
+  .br-addr { font-size: 16px; }
+  .br-addrbox .tb { height: 32px; min-width: 32px; }
+  .br-tabs { height: 40px; }
+  .br-tabs .tab { min-width: 130px; font-size: var(--fs); }
+  .br-tabs .tab .x { width: 28px; height: 28px; opacity: .7; }
+  .br-tabs .tab-add { width: 40px; }
+  .br-sugg-item { height: 44px; font-size: 15px; }
+  .br-mark { height: 32px; padding: 0 10px; }
+  .br-note .btn { min-height: 32px; }
+  .br-note .tb { height: 32px; min-width: 32px; }
+}
 
 /* ---------------------------------------------------------------- Open / Save dialogs */
 .fdlg { display: flex; height: min(360px, 52vh); width: min(640px, 82vw); border-radius: var(--r-md); overflow: hidden; box-shadow: inset 0 0 0 .5px var(--line-strong); text-align: left; }
