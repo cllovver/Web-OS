@@ -1,9 +1,9 @@
 {
-  "version": "2.1.1",
+  "version": "2.1.2",
   "build": "2026.12",
   "date": "2026-12-17",
   "notes": [
-    "Forgot your password? The sign-in screen can now reset it with a recovery key",
+    "Forgot your password? The sign-in and lock screens can now reset it with a recovery key",
     "Recovery keys are shown once at setup and can be created in Settings → Users",
     "Without a key, you can erase Nimbus from the sign-in screen and set it up again"
   ]

@@ -217,7 +217,7 @@ function showLock(mode) {
       h('input', { type: 'text', name: 'username', value: acc.name, autocomplete: 'username', hidden: true, readonly: true }),
       guest ? h('button', { class: 'btn primary', type: 'submit', style: { minWidth: '160px' } }, 'Sign In') : h('div', { class: 'lk-field' }, input, go),
       msg,
-      !guest && !acc.server && mode === 'login' ? h('button', { type: 'button', class: 'lk-forgot', onclick: () => forgotPassword(acc) }, 'Forgot password?') : null);
+      !guest && !acc.server ? h('button', { type: 'button', class: 'lk-forgot', onclick: () => forgotPassword(acc, mode) }, 'Forgot password?') : null);
     let lockTimer = null;
     const showLocked = (ms) => {
       input.disabled = go.disabled = true;
@@ -284,7 +284,7 @@ function showLock(mode) {
 
 // ------------------------------------------------------------------ forgotten password
 // The password can't be bypassed: either the recovery key proves ownership, or everything is erased.
-async function forgotPassword(acc) {
+async function forgotPassword(acc, mode = 'login') {
   const how = await dialog({ title: 'Forgot your password?', icon: 'key-round', message: acc.rk
     ? 'Enter the recovery key you saved when you set up Nimbus (or created in Settings) to choose a new password. Your files stay as they are.'
     : "This account has no recovery key, so the password can't be reset. The only way back in is to erase Nimbus in this browser and set it up again: all accounts, files and settings will be deleted.",
@@ -301,7 +301,7 @@ async function forgotPassword(acc) {
       if (res.ok) return null;
       return res.lockedMs ? `Too many attempts. Try again in ${Math.ceil(res.lockedMs / 60e3)} min.` : res.error;
     } });
-    if (r) { await dialog({ title: 'Password changed', message: 'Sign in with your new password.', icon: 'check' }); showLock('login'); }
+    if (r) { await dialog({ title: 'Password changed', message: 'Sign in with your new password.', icon: 'check' }); showLock(mode); }
   }
   if (how === 'erase') {
     const typed = await prompt('Erase everything?', { message: 'All accounts, files, settings and apps in this browser will be deleted permanently. Type ERASE to confirm.', placeholder: 'ERASE', ok: 'Erase', validate: (v) => (v.trim().toUpperCase() === 'ERASE' ? null : 'Type ERASE to confirm') });
