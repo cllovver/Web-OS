@@ -29,7 +29,7 @@ export function appIcon(id) {
 }
 function calendarIcon() {
   const d = new Date();
-  const wd = d.toLocaleDateString('ru-RU', { weekday: 'short' }).replace('.', '').toUpperCase();
+  const wd = d.toLocaleDateString('en-US', { weekday: 'short' }).replace('.', '').toUpperCase();
   return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="${SQ}" fill="#fff"/><path d="${SQ}" fill="none" stroke="#000" stroke-opacity=".12"/><text x="50" y="30" text-anchor="middle" font-family="-apple-system,Inter,Segoe UI,sans-serif" font-size="15" font-weight="600" fill="#ef4444">${wd}</text><text x="50" y="76" text-anchor="middle" font-family="-apple-system,Inter,Segoe UI,sans-serif" font-size="46" font-weight="300" fill="#1d1d1f">${d.getDate()}</text></svg>`;
 }
 // Icons for installed apps live in the VFS; resolve them lazily.

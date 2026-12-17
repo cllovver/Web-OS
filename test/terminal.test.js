@@ -14,5 +14,5 @@ test('history expansion', () => {
   assert.equal(expandHistory('^x^y', h), 'grep y file.txt');
   assert.equal(expandHistory("echo '!!' [ a != b ]", h), "echo '!!' [ a != b ]");
   assert.equal(expandHistory('echo hi!', h), 'echo hi!');
-  assert.throws(() => expandHistory('!zzz', h), /событие не найдено/);
+  assert.throws(() => expandHistory('!zzz', h), /event not found/);
 });

@@ -26,7 +26,7 @@ export class Settings {
   }
   def(key) {
     const s = SCHEMA.get(key);
-    if (!s) throw err('EINVAL', `неизвестный параметр «${key}»`);
+    if (!s) throw err('EINVAL', `unknown setting “${key}”`);
     return s;
   }
   get(key) {
@@ -42,31 +42,31 @@ export class Settings {
     switch (s.type) {
       case 'bool':
         if (typeof value === 'string') { if (/^(true|on|yes|1|да|вкл)$/i.test(value)) value = true; else if (/^(false|off|no|0|нет|выкл)$/i.test(value)) value = false; }
-        if (typeof value !== 'boolean') throw bad('нужно true или false');
+        if (typeof value !== 'boolean') throw bad('expected true or false');
         break;
       case 'int': case 'number': {
         const n = Number(value);
-        if (!Number.isFinite(n)) throw bad('нужно число');
-        if (s.type === 'int' && !Number.isInteger(n)) throw bad('нужно целое число');
-        if (n < s.min || n > s.max) throw bad(`допустимо от ${s.min} до ${s.max}`);
+        if (!Number.isFinite(n)) throw bad('expected a number');
+        if (s.type === 'int' && !Number.isInteger(n)) throw bad('expected an integer');
+        if (n < s.min || n > s.max) throw bad(`allowed range is ${s.min} to ${s.max}`);
         value = n;
         break;
       }
       case 'enum':
         if (s.options.map(String).includes(String(value))) value = s.options.find((o) => String(o) === String(value));
-        else throw bad('варианты: ' + s.options.join(', '));
+        else throw bad('options: ' + s.options.join(', '));
         break;
       case 'string':
         value = String(value);
-        if (s.pattern && !s.pattern.test(value)) throw bad('неверный формат');
+        if (s.pattern && !s.pattern.test(value)) throw bad('invalid format');
         break;
       case 'list':
         if (typeof value === 'string') value = value.split(',').map((x) => x.trim()).filter(Boolean);
-        if (!Array.isArray(value)) throw bad('нужен список');
+        if (!Array.isArray(value)) throw bad('expected a list');
         break;
       case 'object':
-        if (typeof value === 'string') { try { value = JSON.parse(value); } catch { throw bad('нужен JSON-объект'); } }
-        if (!value || typeof value !== 'object' || Array.isArray(value)) throw bad('нужен объект');
+        if (typeof value === 'string') { try { value = JSON.parse(value); } catch { throw bad('expected a JSON object'); } }
+        if (!value || typeof value !== 'object' || Array.isArray(value)) throw bad('expected an object');
         break;
     }
     return value;
@@ -78,7 +78,7 @@ export class Settings {
   async set(key, value) {
     const s = this.def(key);
     value = this.validate(key, value);
-    if (s.admin && !sys.users?.isElevated?.()) throw err('EPERM', 'нужны права администратора', { needAdmin: true, key });
+    if (s.admin && !sys.users?.isElevated?.()) throw err('EPERM', 'administrator rights required', { needAdmin: true, key });
     const store = s.scope === 'system' ? this.system : this.user;
     if (JSON.stringify(store[key] ?? s.default) === JSON.stringify(value)) return value;
     store[key] = value;
@@ -111,7 +111,7 @@ export class Settings {
   list(prefix = '') { return [...SCHEMA.values()].filter((s) => s.key.startsWith(prefix)).map((s) => ({ ...s, value: this.get(s.key), changed: !this.isDefault(s.key) })); }
   export() { return { format: 'nimbus-settings', version: 1, exported: new Date().toISOString(), user: this.user, system: this.system }; }
   async import(obj) {
-    if (obj?.format !== 'nimbus-settings') throw err('EINVAL', 'это не файл настроек Nimbus');
+    if (obj?.format !== 'nimbus-settings') throw err('EINVAL', 'this is not a Nimbus settings file');
     let n = 0, skipped = 0;
     for (const [k, v] of Object.entries({ ...obj.user, ...obj.system })) {
       try { await this.set(k, v); n++; } catch { skipped++; }

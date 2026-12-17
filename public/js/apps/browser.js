@@ -11,10 +11,10 @@ import { basename, debounce, uid } from '../core/util.js';
 
 const ENGINES = {
   duckduckgo: ['DuckDuckGo', 'https://duckduckgo.com/?q='], google: ['Google', 'https://www.google.com/search?q='], bing: ['Bing', 'https://www.bing.com/search?q='],
-  yandex: ['Яндекс', 'https://ya.ru/search/?text='], wikipedia: ['Википедия', 'https://ru.wikipedia.org/w/index.php?search='],
+  yandex: ['Yandex', 'https://ya.ru/search/?text='], wikipedia: ['Wikipedia', 'https://en.wikipedia.org/w/index.php?search='],
 };
 const DEFAULT_BOOKMARKS = [
-  ['Википедия', 'https://ru.wikipedia.org/'], ['GitHub', 'https://github.com/'], ['YouTube', 'https://www.youtube.com/'],
+  ['Wikipedia', 'https://en.wikipedia.org/'], ['GitHub', 'https://github.com/'], ['YouTube', 'https://www.youtube.com/'],
   ['DuckDuckGo', 'https://duckduckgo.com/'], ['OpenStreetMap', 'https://www.openstreetmap.org/'], ['MDN', 'https://developer.mozilla.org/ru/'],
 ];
 // Sites that forbid being shown inside another page (X-Frame-Options / CSP frame-ancestors). Without the Nimbus
@@ -41,11 +41,11 @@ const youtubeEmbed = (url) => {
   } catch { return null; }
 };
 // The browser Nimbus itself runs in: where pages that refuse frames are opened.
-const OUTSIDE = /Safari/.test(navigator.userAgent) && !/Chrom|CriOS|FxiOS|Firefox|Edg|OPR|Android/.test(navigator.userAgent) ? 'Safari' : 'новой вкладке';
+const OUTSIDE = /Safari/.test(navigator.userAgent) && !/Chrom|CriOS|FxiOS|Firefox|Edg|OPR|Android/.test(navigator.userAgent) ? 'Safari' : 'a new tab';
 // The project's own browser server; only its key has to be entered.
 const DEFAULT_RELAY = 'https://nimbus-browser-ruby.vercel.app';
 const COARSE = matchMedia('(pointer: coarse)').matches;
-const INTERNAL = { start: 'Начальная страница', history: 'История', bookmarks: 'Закладки', downloads: 'Загрузки', about: 'О браузере' };
+const INTERNAL = { start: 'Start Page', history: 'History', bookmarks: 'Bookmarks', downloads: 'Downloads', about: 'About Browser' };
 const user = () => sys.users.current?.name || 'guest';
 const kHist = () => `browser.history.${user()}`, kMarks = () => `browser.bookmarks.${user()}`, kDl = () => `browser.downloads.${user()}`, kFrames = () => `browser.frames.${user()}`;
 const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
@@ -87,7 +87,7 @@ const store = {
 class Tab {
   constructor(br, { url, priv } = {}) {
     this.br = br; this.id = uid(); this.priv = !!priv;
-    this.title = 'Новая вкладка'; this.url = ''; this.loading = false;
+    this.title = 'New Tab'; this.url = ''; this.loading = false;
     this.back = []; this.fwd = [];
     this.el = h('div', { class: 'br-page' });
   }
@@ -98,7 +98,7 @@ class Browser {
     this.ctx = ctx;
     this.tabs = [];
     this.server = sys.mode === 'server';
-    this.win = ctx.openWindow({ title: 'Браузер', width: 1040, height: 700, minWidth: 380, minHeight: 300, chrome: 'unified', maximized: COARSE });
+    this.win = ctx.openWindow({ title: 'Browser', width: 1040, height: 700, minWidth: 380, minHeight: 300, chrome: 'unified', maximized: COARSE });
     this.win.menus = () => this.menus();
     this.win.sessionArgs = () => ({ url: this.tab?.url || undefined });
     this.win.titleEl.hidden = true;
@@ -114,22 +114,22 @@ class Browser {
   // ---------------------------------------------------------------- layout
   build() {
     const tb = (icon, label, fn, cls) => h('button', { class: ['tb', cls], 'aria-label': label, 'data-tip': label, html: svgSym(icon), onclick: fn });
-    this.backBtn = tb('chevron-left', 'Назад', () => this.go(-1));
-    this.fwdBtn = tb('chevron-right', 'Вперёд', () => this.go(1));
-    this.reloadBtn = tb('rotate-cw', 'Обновить', () => (this.tab.loading ? this.stop() : this.reload()));
+    this.backBtn = tb('chevron-left', 'Back', () => this.go(-1));
+    this.fwdBtn = tb('chevron-right', 'Forward', () => this.go(1));
+    this.reloadBtn = tb('rotate-cw', 'Reload', () => (this.tab.loading ? this.stop() : this.reload()));
     this.lock = h('span', { class: 'br-lock' });
     // No inputmode=url: the iPad URL keyboard has no space bar, and this field also takes searches.
-    this.addr = h('input', { class: 'br-addr', type: 'text', placeholder: this.placeholder(), enterkeyhint: 'go', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Адрес' });
-    this.clear = h('button', { class: 'tb br-clear', 'aria-label': 'Очистить', hidden: true, html: svgSym('circle-x', 'sm'), onpointerdown: (e) => e.preventDefault(), onclick: () => { this.addr.value = ''; this.addr.focus(); this.suggest(); } });
-    this.star = tb('star', 'Добавить в закладки', () => this.toggleMark(), 'br-star');
-    this.extBtn = tb('external-link', `Открыть в ${OUTSIDE}`, () => this.openOutside());
+    this.addr = h('input', { class: 'br-addr', type: 'text', placeholder: this.placeholder(), enterkeyhint: 'go', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Address' });
+    this.clear = h('button', { class: 'tb br-clear', 'aria-label': 'Clear', hidden: true, html: svgSym('circle-x', 'sm'), onpointerdown: (e) => e.preventDefault(), onclick: () => { this.addr.value = ''; this.addr.focus(); this.suggest(); } });
+    this.star = tb('star', 'Add Bookmark', () => this.toggleMark(), 'br-star');
+    this.extBtn = tb('external-link', `Open in ${OUTSIDE}`, () => this.openOutside());
     // For pages that take text in ways the browser server cannot see (canvas editors): brings up the iPad keyboard.
-    this.kbdBtn = tb('keyboard', 'Клавиатура', () => this.tab?.kbd?.focus({ preventScroll: true }));
+    this.kbdBtn = tb('keyboard', 'Keyboard', () => this.tab?.kbd?.focus({ preventScroll: true }));
     this.progress = h('div', { class: 'br-progress' });
     this.sugg = h('div', { class: 'br-sugg', hidden: true, role: 'listbox' });
     const addrBox = h('div', { class: 'br-addrbox' }, this.lock, this.addr, this.clear, this.star, this.progress, this.sugg);
     this.win.toolbar.append(h('div', { class: 'tb-group' }, this.backBtn, this.fwdBtn), this.reloadBtn, addrBox,
-      this.kbdBtn, this.extBtn, tb('plus', 'Новая вкладка', () => this.newTab()), tb('ellipsis', 'Меню', (e) => contextMenu(e, this.menus().flatMap((m) => [{ label: m.label, items: m.items }]))));
+      this.kbdBtn, this.extBtn, tb('plus', 'New Tab', () => this.newTab()), tb('ellipsis', 'Menu', (e) => contextMenu(e, this.menus().flatMap((m) => [{ label: m.label, items: m.items }]))));
     this.tabsEl = h('div', { class: 'tabs br-tabs' });
     this.marksBar = h('div', { class: 'br-marks' });
     this.pages = h('div', { class: 'br-pages' });
@@ -137,7 +137,7 @@ class Browser {
     this.bindAddr();
     this.win.el.addEventListener('keydown', (e) => this.key(e));
   }
-  placeholder() { return `Поиск в ${ENGINES[sys.settings.get('browser.search')]?.[0] || 'интернете'} или адрес`; }
+  placeholder() { return `Search ${ENGINES[sys.settings.get('browser.search')]?.[0] || 'the web'} or enter an address`; }
   bindAddr() {
     const a = this.addr;
     // iOS places the caret after the focus event, so select once more on the next tick.
@@ -168,7 +168,7 @@ class Browser {
     }
     const engine = ENGINES[sys.settings.get('browser.search')] || ENGINES.duckduckgo;
     fill(this.sugg,
-      h('button', { class: 'br-sugg-item', dataset: { url: this.addr.value }, onpointerdown: (e) => e.preventDefault(), onclick: () => { this.open(this.addr.value); this.addr.blur(); } }, sym('search', 'sm'), h('span', { class: 'ellipsis' }, `${this.addr.value} — поиск в ${engine[0]}`)),
+      h('button', { class: 'br-sugg-item', dataset: { url: this.addr.value }, onpointerdown: (e) => e.preventDefault(), onclick: () => { this.open(this.addr.value); this.addr.blur(); } }, sym('search', 'sm'), h('span', { class: 'ellipsis' }, `${this.addr.value} — search ${engine[0]}`)),
       ...res.map((x) => h('button', { class: 'br-sugg-item', dataset: { url: x.url }, onpointerdown: (e) => e.preventDefault(), onclick: () => { this.open(x.url); this.addr.blur(); } },
         sym(x.mark ? 'star' : 'history', 'sm'), h('span', { class: 'ellipsis' }, x.title || x.url), h('span', { class: 'ellipsis muted small' }, hostOf(x.url)))));
     this.sugg.hidden = false;
@@ -205,18 +205,18 @@ class Browser {
     fill(this.tabsEl, ...this.tabs.map((t) => {
       const el = h('div', { class: ['tab', t === this.active && 'on', t.priv && 'priv'], role: 'tab', title: t.url, onclick: () => this.switchTo(t), onauxclick: (e) => { if (e.button === 1) this.closeTab(t); } },
         t.loading ? h('span', { class: 'br-spin' }) : t.url && /^https?:/.test(t.url) ? favicon(t.url, t.title) : sym(t.priv ? 'eye-off' : 'globe', 'sm'),
-        h('span', { class: 'ellipsis' }, t.title || 'Без названия'),
-        h('span', { class: 'x', role: 'button', 'aria-label': 'Закрыть вкладку', html: svgSym('x', 'sm'), onclick: (e) => { e.stopPropagation(); this.closeTab(t); } }));
+        h('span', { class: 'ellipsis' }, t.title || 'Untitled'),
+        h('span', { class: 'x', role: 'button', 'aria-label': 'Close Tab', html: svgSym('x', 'sm'), onclick: (e) => { e.stopPropagation(); this.closeTab(t); } }));
       const items = () => [
-        { label: 'Обновить', action: () => this.reload(t) },
-        { label: 'Дублировать', action: () => this.newTab(t.url) },
-        { label: 'Закрыть другие вкладки', disabled: this.tabs.length < 2, action: () => this.tabs.filter((x) => x !== t).forEach((x) => this.closeTab(x)) },
-        { divider: true }, { label: 'Закрыть', action: () => this.closeTab(t) },
+        { label: 'Reload', action: () => this.reload(t) },
+        { label: 'Duplicate', action: () => this.newTab(t.url) },
+        { label: 'Close Other Tabs', disabled: this.tabs.length < 2, action: () => this.tabs.filter((x) => x !== t).forEach((x) => this.closeTab(x)) },
+        { divider: true }, { label: 'Close', action: () => this.closeTab(t) },
       ];
       el.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!el.dataset.longpress) contextMenu(e, items()); });
       onLongPress(el, (e) => contextMenu(e, items()));
       return el;
-    }), h('button', { class: 'tab-add', 'aria-label': 'Новая вкладка', html: svgSym('plus'), onclick: () => this.newTab() }));
+    }), h('button', { class: 'tab-add', 'aria-label': 'New Tab', html: svgSym('plus'), onclick: () => this.newTab() }));
   }
   renderChrome() {
     const t = this.tab;
@@ -224,11 +224,11 @@ class Browser {
     this.backBtn.disabled = !t.back.length && !(t.remote && t.canBack);
     this.fwdBtn.disabled = !t.fwd.length && !(t.remote && t.canFwd);
     this.reloadBtn.innerHTML = svgSym(t.loading ? 'x' : 'rotate-cw');
-    this.reloadBtn.setAttribute('aria-label', t.loading ? 'Остановить' : 'Обновить');
+    this.reloadBtn.setAttribute('aria-label', t.loading ? 'Stop' : 'Reload');
     this.progress.classList.toggle('on', t.loading);
     this.extBtn.hidden = this.server || !/^https?:/.test(t.url);
     this.kbdBtn.hidden = !COARSE || !t.screen?.isConnected;
-    this.win.setTitle(t.title || 'Браузер');
+    this.win.setTitle(t.title || 'Browser');
     this.renderAddr(); this.renderStar(); this.renderBookmarksBar();
   }
   renderAddr() {
@@ -238,7 +238,7 @@ class Browser {
     this.addr.value = internal ? '' : t.url;
     const secure = /^https:/.test(t.url);
     fill(this.lock, internal ? sym(t.priv ? 'eye-off' : 'search', 'sm') : /^blob:|^file:/.test(t.displayUrl || t.url) ? sym('file', 'sm') : sym(secure ? 'lock' : 'triangle-alert', 'sm'));
-    this.lock.dataset.tip = internal ? '' : secure ? 'Защищённое соединение (HTTPS)' : 'Соединение не защищено';
+    this.lock.dataset.tip = internal ? '' : secure ? 'Secure connection (HTTPS)' : 'Connection is not secure';
     if (t.displayUrl) this.addr.value = t.displayUrl;
   }
   renderStar() { const t = this.tab; if (!t) return; const m = /^https?:/.test(t.url) && store.marked(t.url); this.star.innerHTML = svgSym('star', m ? 'filled' : ''); this.star.classList.toggle('on', !!m); this.star.hidden = !/^https?:/.test(t.url); }
@@ -255,11 +255,11 @@ class Browser {
   }
   markMenu(m) {
     return [
-      { label: 'Открыть в новой вкладке', action: () => this.newTab(m.url) },
-      { label: 'Переименовать…', action: async () => { const n = await prompt('Название закладки', { value: m.title }); if (n) { m.title = n; store.saveMarks(); } } },
-      { label: 'Копировать адрес', action: () => sys.clipboard.copyText(m.url) },
+      { label: 'Open in New Tab', action: () => this.newTab(m.url) },
+      { label: 'Rename…', action: async () => { const n = await prompt('Bookmark name', { value: m.title }); if (n) { m.title = n; store.saveMarks(); } } },
+      { label: 'Copy Address', action: () => sys.clipboard.copyText(m.url) },
       { divider: true },
-      { label: 'Удалить', action: () => { store.marks = store.marks.filter((x) => x !== m); store.saveMarks(); } },
+      { label: 'Delete', action: () => { store.marks = store.marks.filter((x) => x !== m); store.saveMarks(); } },
     ];
   }
 
@@ -283,8 +283,8 @@ class Browser {
     if (t === this.tab && this.addrFocused) this.addr.blur(); // a tap on a tile or bookmark does not blur the field on iPad
     if (/^nimbus:\/\//.test(url)) { this.teardownEngine(t); this.renderInternal(t); }
     else if (/^https?:/.test(url)) (this.remoteMode ? this.loadRemote(t, url) : this.loadFrame(t, url, outside));
-    else if (/^(javascript|data|file):/i.test(url)) { this.teardownEngine(t); this.errorPage(t, 'Адрес не открыт', 'Ссылки javascript:, data: и file: не открываются из адресной строки — это защита от вредоносных ссылок.'); }
-    else { this.teardownEngine(t); this.errorPage(t, 'Неизвестный адрес', `Nimbus не знает, как открыть «${url}».`); }
+    else if (/^(javascript|data|file):/i.test(url)) { this.teardownEngine(t); this.errorPage(t, 'The address was not opened', "javascript:, data: and file: links don't open from the address bar: this protects you from malicious links."); }
+    else { this.teardownEngine(t); this.errorPage(t, 'Unknown address', `Nimbus doesn't know how to open “${url}”.`); }
     if (t === this.tab) { this.renderTabs(); this.renderChrome(); }
   }
   go(d) {
@@ -313,8 +313,8 @@ class Browser {
 
   // ---------- frame engine (no server)
   loadFrame(t, url, outside) {
-    if (!sys.net.state().online) { this.teardownEngine(t); return this.errorPage(t, 'Нет подключения к интернету', sys.settings.get('net.offline') ? 'Включён авиарежим Nimbus (Пункт управления).' : 'Проверьте сеть устройства.'); }
-    if (sys.settings.get('net.firewall') && sys.perms.status('browser', 'network') === 'denied') { this.teardownEngine(t); return this.errorPage(t, 'Доступ к сети запрещён', 'Браузеру запрещено пользоваться сетью: Настройки → Конфиденциальность → Сеть.'); }
+    if (!sys.net.state().online) { this.teardownEngine(t); return this.errorPage(t, 'No internet connection', sys.settings.get('net.offline') ? 'Nimbus airplane mode is on (Control Center).' : "Check the device's network."); }
+    if (sys.settings.get('net.firewall') && sys.perms.status('browser', 'network') === 'denied') { this.teardownEngine(t); return this.errorPage(t, 'Network access is blocked', "Browser isn't allowed to use the network: Settings → Privacy → Network."); }
     this.teardownEngine(t);
     t.title = hostOf(url);
     if (!t.priv) store.visit(url, t.title);
@@ -326,9 +326,9 @@ class Browser {
     t.frame = h('iframe', { class: 'br-frame', src, referrerpolicy: 'strict-origin-when-cross-origin', allow: 'fullscreen; clipboard-write; autoplay; encrypted-media; picture-in-picture', sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads', title: url });
     t.frame.addEventListener('load', () => { this.setLoading(t, false); });
     const note = h('div', { class: 'br-note' }, sym('info', 'sm'),
-      h('span', { class: 'grow' }, 'Страница пустая или пишет «отказано в подключении»? Значит, сайт не разрешает показывать себя внутри Nimbus.'),
-      h('button', { class: 'btn sm', onclick: () => { store.setFrame(url, false); this.teardownEngine(t); this.outsidePage(t, true); } }, `Открыть в ${OUTSIDE}`),
-      h('button', { class: 'tb', 'aria-label': 'Скрыть', html: svgSym('x', 'sm'), onclick: () => { note.remove(); this.noteHidden = true; } }));
+      h('span', { class: 'grow' }, "Is the page blank or saying “refused to connect”? Then the site doesn't allow being shown inside Nimbus."),
+      h('button', { class: 'btn sm', onclick: () => { store.setFrame(url, false); this.teardownEngine(t); this.outsidePage(t, true); } }, `Open in ${OUTSIDE}`),
+      h('button', { class: 'tb', 'aria-label': 'Hide', html: svgSym('x', 'sm'), onclick: () => { note.remove(); this.noteHidden = true; } }));
     fill(t.el, this.noteHidden ? null : note, t.frame);
     this.setLoading(t, true);
     setTimeout(() => { if (t.loading && t.frame?.isConnected) this.setLoading(t, false); }, 15000);
@@ -341,11 +341,11 @@ class Browser {
     fill(t.el, h('div', { class: 'empty br-error br-outside' },
       h('span', { class: 'br-tile-ico', style: { background: letterColor(host) } }, host[0]?.toUpperCase() || '?'),
       h('h2', {}, host),
-      h('p', { class: 'muted' }, 'Этот сайт запрещает показывать себя внутри других страниц. Введите ключ сервера браузера один раз, и такие сайты будут открываться прямо здесь, с сервера.'),
+      h('p', { class: 'muted' }, 'This site refuses to be shown inside other pages. Enter the browser server key once, and such sites will open right here, from the server.'),
       h('div', { class: 'btn-row' },
-        h('button', { class: 'btn primary', onclick: () => this.serverSettings() }, 'Показать здесь через сервер'),
-        h('button', { class: 'btn', onclick: () => this.openOutside(t) }, `Открыть в ${OUTSIDE}`),
-        h('button', { class: 'btn', title: 'Попробовать показать сайт внутри Nimbus', onclick: () => { store.setFrame(t.url, true); this.navigate(t, t.url, { record: false, outside: false }); } }, 'Показать здесь'))));
+        h('button', { class: 'btn primary', onclick: () => this.serverSettings() }, 'Show Here via Server'),
+        h('button', { class: 'btn', onclick: () => this.openOutside(t) }, `Open in ${OUTSIDE}`),
+        h('button', { class: 'btn', title: 'Try to show the site inside Nimbus', onclick: () => { store.setFrame(t.url, true); this.navigate(t, t.url, { record: false, outside: false }); } }, 'Show Here'))));
     this.setLoading(t, false);
   }
 
@@ -358,7 +358,7 @@ class Browser {
     t.url = 'nimbus://file'; t.displayUrl = path; t.title = basename(path);
     t.frame = h('iframe', { class: 'br-frame', src: t.blobUrl, sandbox: 'allow-popups', title: path });
     t.frameSrc = t.blobUrl;
-    fill(t.el, h('div', { class: 'br-note' }, sym('shield', 'sm'), h('span', { class: 'grow' }, 'Локальная страница показана в песочнице без скриптов и без доступа к вашим файлам. Чтобы запустить её как программу (со скриптами), откройте её в «Запуск программ».'), h('button', { class: 'btn sm', onclick: () => sys.apps.launch('runner', { path }) }, 'Запустить')), t.frame);
+    fill(t.el, h('div', { class: 'br-note' }, sym('shield', 'sm'), h('span', { class: 'grow' }, 'The local page is shown in a sandbox without scripts and without access to your files. To run it as a program (with scripts), open it in Runner.'), h('button', { class: 'btn sm', onclick: () => sys.apps.launch('runner', { path }) }, 'Run')), t.frame);
     this.renderTabs(); this.renderChrome();
   }
 
@@ -367,7 +367,7 @@ class Browser {
     if (!t.screen?.isConnected) {
       this.teardownEngine(t);
       t.canvas = h('canvas');
-      t.kbd = h('textarea', { class: 'br-kbd', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Ввод текста на странице' });
+      t.kbd = h('textarea', { class: 'br-kbd', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Type text on the page' });
       t.screen = h('div', { class: 'br-screen', tabindex: 0 }, t.canvas, t.kbd);
       fill(t.el, t.screen);
       this.bindRemote(t);
@@ -414,8 +414,8 @@ class Browser {
         if (!t.loading && !t.priv) store.visit(t.url, t.title);
       }
       if (m.t === 'edit') t.rects = m.rects || [];
-      if (m.t === 'toast') sys.notify.post({ app: 'browser', title: 'Браузер', body: m.message });
-      if (m.t === 'error') { t.ws = null; ws.close(); this.errorPage(t, 'Браузер на сервере недоступен', m.message); }
+      if (m.t === 'toast') sys.notify.post({ app: 'browser', title: 'Browser', body: m.message });
+      if (m.t === 'error') { t.ws = null; ws.close(); this.errorPage(t, 'The server browser is unavailable', m.message); }
       if (m.t === 'download') this.recordDownload(m.name, m.result || {}, t.url);
       if (m.t === 'file') this.saveFile(t, m);
     };
@@ -430,19 +430,19 @@ class Browser {
   // Two failed attempts in a row: say why if we can (the browser server answers plain requests, too).
   async remoteDown(t) {
     const relay = !this.server && store.relay;
-    let text = 'Сервер Nimbus не отвечает. Проверьте подключение к интернету.';
+    let text = "The Nimbus server isn't responding. Check your internet connection.";
     if (relay) {
       const host = hostOf(relay.url);
       const info = await fetch(`${relay.url}/api/browser`, { cache: 'no-store' }).then((r) => r.json().catch(() => ({ alien: true })), () => null);
-      text = !info ? `Сервер браузера ${host} не отвечает. Проверьте адрес и что проект на Vercel развёрнут (Deployments → Ready).`
-        : info.alien || info.nimbus !== 'browser-relay' ? `По адресу ${host} нет сервера браузера Nimbus. Проверьте адрес в настройках.`
-        : !info.ok ? `Сервер браузера ${host} работает, но не настроен: ${info.error}. Добавьте ключ в Vercel → Settings → Environment Variables и сделайте Redeploy.`
-        : `Сервер браузера ${host} работает, но не принял ключ. Ключ в Nimbus должен совпадать с NIMBUS_BROWSER_KEY в Vercel (после изменения переменной нужен Redeploy).`;
+      text = !info ? `The browser server ${host} isn't responding. Check the address, and that the Vercel project is deployed (Deployments → Ready).`
+        : info.alien || info.nimbus !== 'browser-relay' ? `There is no Nimbus browser server at ${host}. Check the address in the settings.`
+        : !info.ok ? `The browser server ${host} is running but not configured: ${info.error}. Add the key in Vercel → Settings → Environment Variables and Redeploy.`
+        : `The browser server ${host} is running but didn't accept the key. The key in Nimbus must match NIMBUS_BROWSER_KEY in Vercel (after changing the variable, Redeploy).`;
     }
     if (t.closed || t.ws) return;
-    this.errorPage(t, 'Нет связи с сервером браузера', text, relay ? [
-      ['Открыть без сервера', () => { this.teardownEngine(t); this.loadFrame(t, t.url, true); this.renderChrome(); }],
-      ['Настроить…', () => this.serverSettings()],
+    this.errorPage(t, 'No connection to the browser server', text, relay ? [
+      ['Open Without Server', () => { this.teardownEngine(t); this.loadFrame(t, t.url, true); this.renderChrome(); }],
+      ['Set Up…', () => this.serverSettings()],
     ] : []);
   }
   resizeRemote(t) {
@@ -530,7 +530,7 @@ class Browser {
     store.dls.unshift({ name, path: r.path, t: Date.now(), verdict: r.verdict, quarantined: !!r.quarantined, url });
     store.dls.length = Math.min(store.dls.length, 200);
     sys.kv.set(kDl(), store.dls);
-    sys.notify.post({ app: 'browser', title: r.quarantined ? 'Загрузка заблокирована Shield' : 'Загрузка завершена', body: r.quarantined ? `${name}: найдена угроза, файл помещён в карантин` : `${name} → Загрузки${r.verdict === 'suspicious' ? ' (подозрительный файл)' : ''}`, icon: r.quarantined ? 'shield-alert' : 'download' });
+    sys.notify.post({ app: 'browser', title: r.quarantined ? 'Download blocked by Shield' : 'Download complete', body: r.quarantined ? `${name}: a threat was found, the file was quarantined` : `${name} → Downloads${r.verdict === 'suspicious' ? ' (suspicious file)' : ''}`, icon: r.quarantined ? 'shield-alert' : 'download' });
     sys.bus.emit('fs', { op: 'write', path: r.path || '' });
     sys.bus.emit('browser', { what: 'downloads' });
   }
@@ -543,7 +543,7 @@ class Browser {
       r.path = await sys.fs.freeName(`${sys.fs.home()}/Downloads`, m.name);
       await sys.fs.write(r.path, new Blob([bytes]), { parents: true });
     } catch (e) {
-      if (e.code !== 'EVIRUS') return sys.notify.post({ app: 'browser', title: 'Загрузка не сохранена', body: `${m.name}: ${e.message}`, icon: 'download' });
+      if (e.code !== 'EVIRUS') return sys.notify.post({ app: 'browser', title: 'Download not saved', body: `${m.name}: ${e.message}`, icon: 'download' });
       r.path = null; r.quarantined = true;
     }
     this.recordDownload(m.name, r, t.url);
@@ -551,17 +551,17 @@ class Browser {
   // Connect a browser server (server/relay.js, e.g. on Vercel) so every site opens inside Nimbus.
   async serverSettings() {
     const cur = store.relay || {};
-    const r = await formDialog('Сервер браузера', [
-      { name: 'url', label: 'Адрес сервера', value: cur.url || DEFAULT_RELAY, placeholder: 'https://nimbus-browser.vercel.app', hint: 'Пусто — открывать сайты без сервера.' },
-      { name: 'key', label: 'Ключ доступа', value: cur.key || '', placeholder: 'Пусто — Nimbus создаст новый', hint: 'Тот же ключ задаётся на сервере в переменной NIMBUS_BROWSER_KEY.' },
+    const r = await formDialog('Browser Server', [
+      { name: 'url', label: 'Server address', value: cur.url || DEFAULT_RELAY, placeholder: 'https://nimbus-browser.vercel.app', hint: 'Leave empty to open sites without a server.' },
+      { name: 'key', label: 'Access key', value: cur.key || '', placeholder: 'Leave empty and Nimbus creates a new one', hint: 'The same key is set on the server in the NIMBUS_BROWSER_KEY variable.' },
     ], {
-      ok: 'Сохранить',
-      message: 'Сервер браузера показывает любые сайты прямо в Nimbus: страницу открывает Chromium на сервере, поэтому запрет «не показывать внутри других страниц» не мешает. Как запустить свой сервер на Vercel — в README проекта.',
+      ok: 'Save',
+      message: "The browser server shows any site right inside Nimbus: Chromium on the server opens the page, so the “don't show inside other pages” rule doesn't get in the way. How to run your own server on Vercel is in the project README.",
       validate: (v) => {
         const url = v.url.trim();
-        if (url) { try { if (!/^https?:$/.test(new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`).protocol)) throw 0; } catch { return 'Неверный адрес'; } }
+        if (url) { try { if (!/^https?:$/.test(new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`).protocol)) throw 0; } catch { return 'Invalid address'; } }
         const key = v.key.trim();
-        return key && !/^[\w-]{24,200}$/.test(key) ? 'Ключ — от 24 латинских букв, цифр, «-» и «_»' : null;
+        return key && !/^[\w-]{24,200}$/.test(key) ? 'The key is at least 24 Latin letters, digits, “-” and “_”' : null;
       },
     });
     if (!r) return;
@@ -572,7 +572,7 @@ class Browser {
     await sys.kv.set('browser.server', store.relay);
     if (!r.key.trim()) {
       sys.clipboard.copyText(key);
-      await prompt('Ключ создан', { value: key, ok: 'Готово', message: 'Ключ скопирован. Вставьте его в Vercel: проект → Settings → Environment Variables → NIMBUS_BROWSER_KEY, затем Deployments → Redeploy. Посмотреть ключ снова можно здесь же.' });
+      await prompt('Key created', { value: key, ok: 'Done', message: 'The key was copied. Paste it in Vercel: project → Settings → Environment Variables → NIMBUS_BROWSER_KEY, then Deployments → Redeploy. You can see the key again here.' });
     }
     for (const t of this.tabs) if (/^https?:/.test(t.url)) { this.teardownEngine(t); this.navigate(t, t.url, { record: false, outside: false }); }
     sys.bus.emit('browser', { what: 'server' });
@@ -582,81 +582,81 @@ class Browser {
   errorPage(t, title, text, more = []) {
     t.title = title;
     fill(t.el, h('div', { class: 'empty br-error' }, sym('globe-lock'), h('h2', {}, title), h('p', { class: 'muted' }, text),
-      h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', onclick: () => this.reload(t) }, 'Повторить'), /^https?:/.test(t.url) && !this.server ? h('button', { class: 'btn', onclick: () => this.openOutside(t) }, `Открыть в ${OUTSIDE}`) : null,
+      h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', onclick: () => this.reload(t) }, 'Try Again'), /^https?:/.test(t.url) && !this.server ? h('button', { class: 'btn', onclick: () => this.openOutside(t) }, `Open in ${OUTSIDE}`) : null,
         more.map(([label, fn]) => h('button', { class: 'btn', onclick: fn }, label)))));
     this.setLoading(t, false);
   }
   renderInternal(t) {
     const page = t.url.replace(/^nimbus:\/\//, '').split(/[?#/]/)[0] || 'start';
-    t.title = t.priv && page === 'start' ? 'Частный доступ' : INTERNAL[page] || 'Nimbus';
+    t.title = t.priv && page === 'start' ? 'Private browsing' : INTERNAL[page] || 'Nimbus';
     const r = { start: () => this.pageStart(t), history: () => this.pageHistory(t), bookmarks: () => this.pageBookmarks(t), downloads: () => this.pageDownloads(t), about: () => this.pageAbout(t) }[page];
-    if (!r) return this.errorPage(t, 'Нет такой страницы', t.url);
+    if (!r) return this.errorPage(t, 'No such page', t.url);
     fill(t.el, h('div', { class: 'br-internal' }, r()));
     if (t === this.tab) { this.renderTabs(); this.win.setTitle(t.title); }
   }
   pageStart(t) {
-    const q = h('input', { class: 'field br-search', type: 'search', placeholder: 'Поиск или адрес сайта', enterkeyhint: 'search', autocapitalize: 'off', onkeydown: (e) => { if (e.key === 'Enter') this.open(q.value, t); } });
+    const q = h('input', { class: 'field br-search', type: 'search', placeholder: 'Search or enter a website address', enterkeyhint: 'search', autocapitalize: 'off', onkeydown: (e) => { if (e.key === 'Enter') this.open(q.value, t); } });
     const recent = [...new Map(store.hist.map((x) => [hostOf(x.url), x])).values()].slice(0, 8);
     return h('div', { class: 'br-start' },
-      h('h1', {}, t.priv ? 'Частный доступ' : 'Избранное'),
-      t.priv ? h('p', { class: 'muted' }, 'В этой вкладке посещённые страницы не попадают в историю.') : null,
+      h('h1', {}, t.priv ? 'Private browsing' : 'Favorites'),
+      t.priv ? h('p', { class: 'muted' }, 'Pages you visit in this tab are not saved to history.') : null,
       q,
       h('div', { class: 'br-tiles' }, store.marks.slice(0, 12).map((m) => h('button', { class: 'br-tile', onclick: () => this.open(m.url, t) }, h('span', { class: 'br-tile-ico', style: { background: letterColor(hostOf(m.url)) } }, m.title[0]?.toUpperCase()), h('span', { class: 'ellipsis' }, m.title)))),
-      recent.length && !t.priv ? h('h3', {}, 'Недавно посещённые') : null,
+      recent.length && !t.priv ? h('h3', {}, 'Recently visited') : null,
       recent.length && !t.priv ? h('div', { class: 'br-tiles sm' }, recent.map((x) => h('button', { class: 'br-tile', onclick: () => this.open(x.url, t) }, favicon(x.url, x.title), h('span', { class: 'ellipsis' }, x.title)))) : null,
       h('p', { class: 'br-mode small muted' }, sym(this.remoteMode ? 'server' : 'info', 'sm'), this.server
-        ? ' Страницы открываются в Chromium на сервере Nimbus: сайты не видят ваше устройство, загрузки проверяет Shield и сохраняет в «Загрузки».'
-        : this.remoteMode ? ` Страницы открывает Chromium на сервере браузера ${hostOf(store.relay.url)}, поэтому внутри Nimbus показываются любые сайты. Загрузки проверяет Shield и сохраняет в «Загрузки».`
-        : ` Сервер браузера не подключён: страницы открываются внутри Nimbus, а сайты, которые это запрещают (поисковики, соцсети, банки), — сразу в ${OUTSIDE}. Видео YouTube играют здесь.`,
-        this.server ? null : h('button', { class: 'btn sm', onclick: () => this.serverSettings() }, this.remoteMode ? 'Сервер браузера…' : 'Подключить сервер браузера')));
+        ? " Pages open in Chromium on the Nimbus server: sites don't see your device, and downloads are scanned by Shield and saved to Downloads."
+        : this.remoteMode ? ` Pages are opened by Chromium on the browser server ${hostOf(store.relay.url)}, so any site is shown inside Nimbus. Downloads are scanned by Shield and saved to Downloads.`
+        : ` The browser server isn't connected: pages open inside Nimbus, and sites that refuse it (search engines, social networks, banks) show a card where you can enter the server key or open them in ${OUTSIDE}. YouTube videos play here.`,
+        this.server ? null : h('button', { class: 'btn sm', onclick: () => this.serverSettings() }, this.remoteMode ? 'Browser Server…' : 'Connect the browser server')));
   }
   pageHistory(t) {
-    const q = h('input', { class: 'field', type: 'search', placeholder: 'Поиск в истории', oninput: () => render() });
+    const q = h('input', { class: 'field', type: 'search', placeholder: 'Search history', oninput: () => render() });
     const list = h('div', { class: 'br-list' });
     const render = () => {
       const s = q.value.trim().toLowerCase();
       const items = store.hist.filter((x) => !s || x.url.toLowerCase().includes(s) || (x.title || '').toLowerCase().includes(s)).slice(0, 500);
       let day = '';
-      fill(list, items.length ? null : h('div', { class: 'empty' }, sym('history'), 'История пуста'), ...items.flatMap((x) => {
-        const d = new Date(x.t).toLocaleDateString('ru', { weekday: 'long', day: 'numeric', month: 'long' });
+      fill(list, items.length ? null : h('div', { class: 'empty' }, sym('history'), 'History is empty'), ...items.flatMap((x) => {
+        const d = new Date(x.t).toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
         const head = d !== day ? h('h3', {}, (day = d)) : null;
-        const row = h('div', { class: 'list-row' }, h('span', { class: 'muted small num' }, new Date(x.t).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' })), favicon(x.url, x.title),
+        const row = h('div', { class: 'list-row' }, h('span', { class: 'muted small num' }, new Date(x.t).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })), favicon(x.url, x.title),
           h('a', { href: '#', class: 'ellipsis grow', onclick: (e) => { e.preventDefault(); this.open(x.url, t); } }, x.title || x.url), h('span', { class: 'muted small ellipsis' }, hostOf(x.url)),
-          h('button', { class: 'tb', 'aria-label': 'Удалить из истории', html: svgSym('x', 'sm'), onclick: () => { store.hist = store.hist.filter((y) => y !== x); store.saveHist(); render(); } }));
+          h('button', { class: 'tb', 'aria-label': 'Remove from History', html: svgSym('x', 'sm'), onclick: () => { store.hist = store.hist.filter((y) => y !== x); store.saveHist(); render(); } }));
         return [head, row];
       }));
     };
     render();
-    return h('div', { class: 'br-doc' }, h('div', { class: 'row-flex' }, h('h1', { class: 'grow' }, 'История'),
-      h('button', { class: 'btn danger', onclick: () => { store.hist = []; store.saveHist(); render(); } }, 'Очистить историю')), q, list);
+    return h('div', { class: 'br-doc' }, h('div', { class: 'row-flex' }, h('h1', { class: 'grow' }, 'History'),
+      h('button', { class: 'btn danger', onclick: () => { store.hist = []; store.saveHist(); render(); } }, 'Clear History')), q, list);
   }
   pageBookmarks(t) {
     const list = h('div', { class: 'br-list' }, store.marks.map((m) => h('div', { class: 'list-row', oncontextmenu: (e) => { e.preventDefault(); contextMenu(e, this.markMenu(m)); } }, favicon(m.url, m.title),
       h('a', { href: '#', class: 'ellipsis grow', onclick: (e) => { e.preventDefault(); this.open(m.url, t); } }, m.title), h('span', { class: 'muted small ellipsis' }, m.url),
-      h('button', { class: 'tb', 'aria-label': 'Действия', html: svgSym('ellipsis', 'sm'), onclick: (e) => contextMenu(e, this.markMenu(m)) }))));
-    return h('div', { class: 'br-doc' }, h('div', { class: 'row-flex' }, h('h1', { class: 'grow' }, 'Закладки'),
-      h('button', { class: 'btn', onclick: () => this.exportBookmarks() }, 'Экспорт в HTML'), h('button', { class: 'btn', onclick: () => this.importBookmarks() }, 'Импорт…')),
-      store.marks.length ? list : h('div', { class: 'empty' }, sym('star'), 'Закладок нет. Нажмите ☆ в адресной строке.'));
+      h('button', { class: 'tb', 'aria-label': 'Actions', html: svgSym('ellipsis', 'sm'), onclick: (e) => contextMenu(e, this.markMenu(m)) }))));
+    return h('div', { class: 'br-doc' }, h('div', { class: 'row-flex' }, h('h1', { class: 'grow' }, 'Bookmarks'),
+      h('button', { class: 'btn', onclick: () => this.exportBookmarks() }, 'Export to HTML'), h('button', { class: 'btn', onclick: () => this.importBookmarks() }, 'Import…')),
+      store.marks.length ? list : h('div', { class: 'empty' }, sym('star'), 'No bookmarks. Tap ☆ in the address bar.'));
   }
   pageDownloads() {
-    return h('div', { class: 'br-doc' }, h('h1', {}, 'Загрузки'),
-      !this.remoteMode ? h('p', { class: 'muted' }, 'Без сервера браузера файлы скачиваются браузером устройства. Чтобы добавить их в Nimbus, перетащите файл в Finder или используйте «Загрузить файлы с устройства».') : null,
+    return h('div', { class: 'br-doc' }, h('h1', {}, 'Downloads'),
+      !this.remoteMode ? h('p', { class: 'muted' }, "Without a browser server, files are downloaded by the device's browser. To add them to Nimbus, drag the file into Finder or use “Upload Files from Device”.") : null,
       store.dls.length ? h('div', { class: 'br-list' }, store.dls.map((d) => h('div', { class: 'list-row' }, sym(d.quarantined ? 'shield-alert' : 'file-down', 'sm'),
-        h('span', { class: 'ellipsis grow' }, d.name), h('span', { class: 'muted small' }, d.quarantined ? 'в карантине' : fmtDate(d.t)),
-        d.path && !d.quarantined ? h('button', { class: 'btn sm', onclick: () => sys.apps.launch('finder', { path: d.path.replace(/\/[^/]*$/, ''), select: d.path }) }, 'Показать') : null)))
-        : h('div', { class: 'empty' }, sym('download'), 'Загрузок пока нет'));
+        h('span', { class: 'ellipsis grow' }, d.name), h('span', { class: 'muted small' }, d.quarantined ? 'in quarantine' : fmtDate(d.t)),
+        d.path && !d.quarantined ? h('button', { class: 'btn sm', onclick: () => sys.apps.launch('finder', { path: d.path.replace(/\/[^/]*$/, ''), select: d.path }) }, 'Show') : null)))
+        : h('div', { class: 'empty' }, sym('download'), 'No downloads yet'));
   }
   pageAbout() {
-    return h('div', { class: 'br-doc' }, h('h1', {}, 'Браузер Nimbus'),
-      h('p', {}, `Режим: ${this.server ? 'Chromium на сервере Nimbus (полноценный веб, изоляция от устройства).' : this.remoteMode ? `Chromium на сервере браузера ${hostOf(store.relay.url)} (полноценный веб, изоляция от устройства).` : 'встроенная рамка (без сервера).'}`),
-      h('p', {}, `Поисковая система: ${ENGINES[sys.settings.get('browser.search')]?.[0]}. Изменить: меню «Вид» → «Поисковая система» или команда «settings set browser.search google».`),
-      this.remoteMode ? null : h('p', { class: 'muted' }, `Ограничения режима без сервера: многие сайты запрещают показывать себя внутри других страниц — они открываются в ${OUTSIDE}. Браузер не видит, по каким ссылкам вы переходите внутри страницы (кнопки «Назад/Вперёд» работают для адресов, открытых из адресной строки и закладок), не может искать текст на странице и не сохраняет её. Это защита браузеров, а не ошибка Nimbus.`));
+    return h('div', { class: 'br-doc' }, h('h1', {}, 'Nimbus Browser'),
+      h('p', {}, `Mode: ${this.server ? 'Chromium on the Nimbus server (the full web, isolated from your device).' : this.remoteMode ? `Chromium on the browser server ${hostOf(store.relay.url)} (the full web, isolated from your device).` : 'built-in frame (no server).'}`),
+      h('p', {}, `Search engine: ${ENGINES[sys.settings.get('browser.search')]?.[0]}. To change it: View menu → Search Engine, or the command “settings set browser.search google”.`),
+      this.remoteMode ? null : h('p', { class: 'muted' }, `Limits without a server: many sites refuse to be shown inside other pages; for them you get a card with a button to open the site in ${OUTSIDE}. Browser can't see which links you follow inside a page (Back/Forward work for addresses opened from the address bar and bookmarks), can't search text on the page and doesn't save it. This is how browsers protect sites, not a Nimbus bug.`));
   }
   async exportBookmarks() {
     const html = `<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n<TITLE>Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n<DL><p>\n${store.marks.map((m) => `  <DT><A HREF="${m.url.replace(/"/g, '&quot;')}">${m.title.replace(/</g, '&lt;')}</A>`).join('\n')}\n</DL><p>\n`;
-    const path = await sys.fs.freeName(`${sys.fs.home()}/Documents`, 'Закладки.html');
+    const path = await sys.fs.freeName(`${sys.fs.home()}/Documents`, 'Bookmarks.html');
     await sys.fs.writeText(path, html);
-    sys.notify.post({ app: 'browser', title: 'Закладки сохранены', body: path.replace(sys.fs.home(), '~') });
+    sys.notify.post({ app: 'browser', title: 'Bookmarks saved', body: path.replace(sys.fs.home(), '~') });
   }
   async importBookmarks() {
     const { pickFiles } = await import('../shell/dnd.js');
@@ -686,33 +686,33 @@ class Browser {
   menus() {
     const t = this.tab, M = (k) => `Mod+${k}`;
     return [
-      { label: 'Файл', items: [
-        { label: 'Новая вкладка', shortcut: M('T'), action: () => this.newTab() },
-        { label: 'Новая частная вкладка', shortcut: 'Mod+Shift+N', action: () => this.newTab(null, { priv: true }) },
-        { label: 'Новое окно', action: () => sys.apps.launch('browser') },
-        { label: 'Открыть адрес…', shortcut: M('L'), action: () => this.addr.focus() },
+      { label: 'File', items: [
+        { label: 'New Tab', shortcut: M('T'), action: () => this.newTab() },
+        { label: 'New Private Tab', shortcut: 'Mod+Shift+N', action: () => this.newTab(null, { priv: true }) },
+        { label: 'New Window', action: () => sys.apps.launch('browser') },
+        { label: 'Open Location…', shortcut: M('L'), action: () => this.addr.focus() },
         { divider: true },
-        { label: 'Закрыть вкладку', action: () => this.closeTab(t) },
-        { label: `Открыть в ${OUTSIDE}`, hidden: this.server, disabled: !/^https?:/.test(t?.url), action: () => this.openOutside() },
-        { label: 'Сервер браузера…', hidden: this.server, action: () => this.serverSettings() },
+        { label: 'Close Tab', action: () => this.closeTab(t) },
+        { label: `Open in ${OUTSIDE}`, hidden: this.server, disabled: !/^https?:/.test(t?.url), action: () => this.openOutside() },
+        { label: 'Browser Server…', hidden: this.server, action: () => this.serverSettings() },
       ] },
-      { label: 'Вид', items: [
-        { label: 'Обновить страницу', shortcut: M('R'), action: () => this.reload() },
-        { label: 'Панель закладок', checked: sys.settings.get('browser.bookmarksBar'), action: () => sys.settings.set('browser.bookmarksBar', !sys.settings.get('browser.bookmarksBar')) },
-        { label: 'Поисковая система', items: Object.entries(ENGINES).map(([k, [name]]) => ({ label: name, checked: sys.settings.get('browser.search') === k, action: () => sys.settings.set('browser.search', k) })) },
+      { label: 'View', items: [
+        { label: 'Reload Page', shortcut: M('R'), action: () => this.reload() },
+        { label: 'Bookmarks Bar', checked: sys.settings.get('browser.bookmarksBar'), action: () => sys.settings.set('browser.bookmarksBar', !sys.settings.get('browser.bookmarksBar')) },
+        { label: 'Search Engine', items: Object.entries(ENGINES).map(([k, [name]]) => ({ label: name, checked: sys.settings.get('browser.search') === k, action: () => sys.settings.set('browser.search', k) })) },
       ] },
-      { label: 'История', items: [
-        { label: 'Назад', shortcut: M('['), disabled: this.backBtn.disabled, action: () => this.go(-1) },
-        { label: 'Вперёд', shortcut: M(']'), disabled: this.fwdBtn.disabled, action: () => this.go(1) },
-        { label: 'Начальная страница', action: () => this.navigate(t, 'nimbus://start') },
+      { label: 'History', items: [
+        { label: 'Back', shortcut: M('['), disabled: this.backBtn.disabled, action: () => this.go(-1) },
+        { label: 'Forward', shortcut: M(']'), disabled: this.fwdBtn.disabled, action: () => this.go(1) },
+        { label: 'Start Page', action: () => this.navigate(t, 'nimbus://start') },
         { divider: true },
-        { label: 'Вся история', shortcut: M('Y'), action: () => this.newTab('nimbus://history') },
-        { label: 'Загрузки', action: () => this.newTab('nimbus://downloads') },
+        { label: 'Show All History', shortcut: M('Y'), action: () => this.newTab('nimbus://history') },
+        { label: 'Downloads', action: () => this.newTab('nimbus://downloads') },
         ...store.hist.slice(0, 8).map((x) => ({ label: x.title || x.url, action: () => this.open(x.url) })),
       ] },
-      { label: 'Закладки', items: [
-        { label: /^https?:/.test(t?.url) && store.marked(t.url) ? 'Удалить закладку' : 'Добавить закладку', shortcut: M('D'), disabled: !/^https?:/.test(t?.url), action: () => this.toggleMark() },
-        { label: 'Все закладки', action: () => this.newTab('nimbus://bookmarks') },
+      { label: 'Bookmarks', items: [
+        { label: /^https?:/.test(t?.url) && store.marked(t.url) ? 'Remove Bookmark' : 'Add Bookmark', shortcut: M('D'), disabled: !/^https?:/.test(t?.url), action: () => this.toggleMark() },
+        { label: 'Show All Bookmarks', action: () => this.newTab('nimbus://bookmarks') },
         { divider: true },
         ...store.marks.slice(0, 15).map((m) => ({ label: m.title, action: () => this.open(m.url) })),
       ] },

@@ -43,21 +43,21 @@ export class MenuBar {
   systemMenu() {
     const u = sys.users.current;
     return [
-      { label: 'Об этой системе', icon: 'info', action: () => sys.apps.launch('sysinfo') },
+      { label: 'About This System', icon: 'info', action: () => sys.apps.launch('sysinfo') },
       { divider: true },
-      { label: 'Настройки…', icon: 'settings', shortcut: 'Mod+,', action: () => sys.apps.launch('settings') },
+      { label: 'Settings…', icon: 'settings', shortcut: 'Mod+,', action: () => sys.apps.launch('settings') },
       { label: 'App Store…', icon: 'shopping-bag', action: () => sys.apps.launch('appstore'), items: null },
       { divider: true },
-      { label: 'Недавние объекты', items: () => this.recentMenu() },
+      { label: 'Recent Items', items: () => this.recentMenu() },
       { divider: true },
-      { label: 'Диспетчер задач…', icon: 'activity', shortcut: 'Ctrl+Shift+Escape', action: () => sys.apps.launch('taskmgr') },
-      { label: 'Завершить принудительно…', action: () => sys.apps.launch('taskmgr', { tab: 'apps' }) },
+      { label: 'Task Manager…', icon: 'activity', shortcut: 'Ctrl+Shift+Escape', action: () => sys.apps.launch('taskmgr') },
+      { label: 'Force Quit…', action: () => sys.apps.launch('taskmgr', { tab: 'apps' }) },
       { divider: true },
-      { label: 'Режим сна', icon: 'moon', action: () => sys.power.sleep() },
-      { label: 'Перезагрузить…', icon: 'refresh-cw', action: () => sys.shell.restart() },
+      { label: 'Sleep', icon: 'moon', action: () => sys.power.sleep() },
+      { label: 'Restart…', icon: 'refresh-cw', action: () => sys.shell.restart() },
       { divider: true },
-      { label: 'Заблокировать экран', icon: 'lock', shortcut: 'Ctrl+Alt+L', action: () => sys.shell.lock() },
-      { label: `Завершить сеанс «${u?.fullName || ''}»…`, icon: 'log-out', action: () => sys.shell.logout() },
+      { label: 'Lock Screen', icon: 'lock', shortcut: 'Ctrl+Alt+L', action: () => sys.shell.lock() },
+      { label: `Log Out “${u?.fullName || ''}”…`, icon: 'log-out', action: () => sys.shell.logout() },
     ];
   }
   async recentMenuAsync() { return []; }
@@ -65,62 +65,62 @@ export class MenuBar {
     const apps = (kv.peek('recentApps', []) || []).map((id) => sys.apps.get(id)).filter(Boolean).slice(0, 6);
     const files = (kv.peek('recent.' + sys.users.current?.name, []) || []).slice(0, 8);
     return [
-      { head: 'Приложения' }, ...apps.map((a) => ({ label: a.name, icon: appIcon(a.icon), action: () => sys.apps.launch(a.id) })),
-      { divider: true }, { head: 'Документы' }, ...(files.length ? files.map((p) => ({ label: p.split('/').pop(), icon: 'file', action: () => sys.apps.open(p).catch((e) => sys.shell.toastError(e)) })) : [{ label: 'Нет недавних документов', disabled: true }]),
+      { head: 'Apps' }, ...apps.map((a) => ({ label: a.name, icon: appIcon(a.icon), action: () => sys.apps.launch(a.id) })),
+      { divider: true }, { head: 'Documents' }, ...(files.length ? files.map((p) => ({ label: p.split('/').pop(), icon: 'file', action: () => sys.apps.open(p).catch((e) => sys.shell.toastError(e)) })) : [{ label: 'No recent documents', disabled: true }]),
     ];
   }
   defaultMenus() {
     const home = sys.fs.home();
     const go = (p) => () => sys.apps.launch('finder', { path: p });
     return [
-      { label: 'Файл', items: [
-        { label: 'Новое окно Finder', shortcut: 'Mod+N', action: () => sys.apps.launch('finder') },
-        { label: 'Новая папка на рабочем столе', action: () => sys.shell.desktop.deskMenu({ clientX: innerWidth / 2, clientY: innerHeight / 2 })[0].action() },
-        { label: 'Найти…', shortcut: 'Mod+Space', action: () => sys.shell.spotlight() },
+      { label: 'File', items: [
+        { label: 'New Finder Window', shortcut: 'Mod+N', action: () => sys.apps.launch('finder') },
+        { label: 'New Folder on Desktop', action: () => sys.shell.desktop.deskMenu({ clientX: innerWidth / 2, clientY: innerHeight / 2 })[0].action() },
+        { label: 'Find…', shortcut: 'Mod+Space', action: () => sys.shell.spotlight() },
       ] },
-      { label: 'Правка', items: [
-        { label: 'Отменить', shortcut: 'Mod+Z', action: () => sys.fs.undo().catch((e) => sys.shell.toastError(e)) },
+      { label: 'Edit', items: [
+        { label: 'Undo', shortcut: 'Mod+Z', action: () => sys.fs.undo().catch((e) => sys.shell.toastError(e)) },
         { divider: true },
-        { label: 'Вставить', shortcut: 'Mod+V', disabled: !sys.clipboard.files, action: () => sys.clipboard.pasteFiles(join(home, 'Desktop')) },
-        { label: 'История буфера обмена', shortcut: 'Mod+Shift+V', action: () => sys.shell.clipboardHistory() },
+        { label: 'Paste', shortcut: 'Mod+V', disabled: !sys.clipboard.files, action: () => sys.clipboard.pasteFiles(join(home, 'Desktop')) },
+        { label: 'Clipboard History', shortcut: 'Mod+Shift+V', action: () => sys.shell.clipboardHistory() },
       ] },
-      { label: 'Вид', items: [
-        { label: 'Показывать значки на рабочем столе', checked: sys.settings.get('appearance.desktopIcons'), action: () => sys.settings.set('appearance.desktopIcons', !sys.settings.get('appearance.desktopIcons')) },
-        { label: 'Упорядочить по имени', action: () => sys.shell.desktop.arrange('name') },
-        { label: 'Упорядочить по типу', action: () => sys.shell.desktop.arrange('kind') },
+      { label: 'View', items: [
+        { label: 'Show Icons on Desktop', checked: sys.settings.get('appearance.desktopIcons'), action: () => sys.settings.set('appearance.desktopIcons', !sys.settings.get('appearance.desktopIcons')) },
+        { label: 'Sort by Name', action: () => sys.shell.desktop.arrange('name') },
+        { label: 'Sort by Kind', action: () => sys.shell.desktop.arrange('kind') },
       ] },
-      { label: 'Переход', items: [
-        { label: 'Домой', icon: 'home', action: go(home) }, { label: 'Рабочий стол', icon: 'monitor', action: go(join(home, 'Desktop')) },
-        { label: 'Документы', icon: 'file-text', action: go(join(home, 'Documents')) }, { label: 'Загрузки', icon: 'download', action: go(join(home, 'Downloads')) },
-        { label: 'Приложения', icon: 'layout-grid', action: go('/Applications') }, { label: 'Компьютер', icon: 'hard-drive', action: go('/') },
-        { divider: true }, { label: 'Корзина', icon: 'trash-2', action: go(join(home, '.Trash')) },
+      { label: 'Go', items: [
+        { label: 'Home', icon: 'home', action: go(home) }, { label: 'Desktop', icon: 'monitor', action: go(join(home, 'Desktop')) },
+        { label: 'Documents', icon: 'file-text', action: go(join(home, 'Documents')) }, { label: 'Downloads', icon: 'download', action: go(join(home, 'Downloads')) },
+        { label: 'Apps', icon: 'layout-grid', action: go('/Applications') }, { label: 'Computer', icon: 'hard-drive', action: go('/') },
+        { divider: true }, { label: 'Trash', icon: 'trash-2', action: go(join(home, '.Trash')) },
       ] },
     ];
   }
   windowMenu() {
     const w = sys.wm.active;
-    return { label: 'Окно', items: [
-      { label: 'Свернуть', shortcut: 'Mod+M', disabled: !w, action: () => w?.minimize() },
-      { label: 'Развернуть', disabled: !w || !w.resizable, action: () => w?.toggleMaximize() },
-      { label: 'Полный экран', shortcut: 'Ctrl+Mod+F', disabled: !w || !w.resizable, action: () => w?.setFullscreen() },
+    return { label: 'Window', items: [
+      { label: 'Minimize', shortcut: 'Mod+M', disabled: !w, action: () => w?.minimize() },
+      { label: 'Zoom', disabled: !w || !w.resizable, action: () => w?.toggleMaximize() },
+      { label: 'Full Screen', shortcut: 'Ctrl+Mod+F', disabled: !w || !w.resizable, action: () => w?.setFullscreen() },
       { divider: true },
-      { label: 'Окно влево', shortcut: 'Ctrl+Alt+ArrowLeft', disabled: !w, action: () => sys.wm.keySnap('left') },
-      { label: 'Окно вправо', shortcut: 'Ctrl+Alt+ArrowRight', disabled: !w, action: () => sys.wm.keySnap('right') },
-      { label: 'По центру', disabled: !w, action: () => w?.center() },
-      { label: 'Переместить на рабочий стол', disabled: !w || sys.wm.spaces.length < 2, items: () => sys.wm.spaces.map((_, i) => ({ label: `Рабочий стол ${i + 1}`, checked: w?.space === i, action: () => sys.wm.moveToSpace(w, i) })) },
+      { label: 'Move Window Left', shortcut: 'Ctrl+Alt+ArrowLeft', disabled: !w, action: () => sys.wm.keySnap('left') },
+      { label: 'Move Window Right', shortcut: 'Ctrl+Alt+ArrowRight', disabled: !w, action: () => sys.wm.keySnap('right') },
+      { label: 'Center', disabled: !w, action: () => w?.center() },
+      { label: 'Move to Desktop', disabled: !w || sys.wm.spaces.length < 2, items: () => sys.wm.spaces.map((_, i) => ({ label: `Desktop ${i + 1}`, checked: w?.space === i, action: () => sys.wm.moveToSpace(w, i) })) },
       { divider: true },
       { label: 'Mission Control', shortcut: 'F3', action: () => sys.wm.mission() },
-      { label: 'Новый рабочий стол', action: () => sys.wm.addSpace(true) },
-      { label: 'Показать рабочий стол', shortcut: 'Ctrl+Alt+D', action: () => sys.wm.showDesktop() },
+      { label: 'New Desktop', action: () => sys.wm.addSpace(true) },
+      { label: 'Show Desktop', shortcut: 'Ctrl+Alt+D', action: () => sys.wm.showDesktop() },
       { divider: true },
       ...sys.wm.wins.map((x) => ({ label: x.title, checked: x === w, action: () => x.focus() })),
     ] };
   }
   helpMenu(app) {
-    return { label: 'Справка', items: [
-      { label: 'Справка Nimbus', shortcut: 'F1', action: () => sys.apps.launch('help', app ? { topic: app.id } : {}) },
-      { label: 'Сочетания клавиш', action: () => sys.apps.launch('help', { topic: 'shortcuts' }) },
-      { label: 'Команды Терминала', action: () => sys.apps.launch('help', { topic: 'terminal' }) },
+    return { label: 'Help', items: [
+      { label: 'Nimbus Help', shortcut: 'F1', action: () => sys.apps.launch('help', app ? { topic: app.id } : {}) },
+      { label: 'Keyboard Shortcuts', action: () => sys.apps.launch('help', { topic: 'shortcuts' }) },
+      { label: 'Terminal Commands', action: () => sys.apps.launch('help', { topic: 'terminal' }) },
     ] };
   }
   renderMenus() {
@@ -128,20 +128,20 @@ export class MenuBar {
     const w = sys.wm.active;
     const app = w?.app;
     this.left.replaceChildren(
-      this.item('Nimbus', () => this.systemMenu(), { html: `<span class="mb-logo">${LOGO_MONO}</span>`, aria: 'Меню Nimbus' }),
+      this.item('Nimbus', () => this.systemMenu(), { html: `<span class="mb-logo">${LOGO_MONO}</span>`, aria: 'Nimbus Menu' }),
       this.item(app?.name || 'Finder', () => [
-        { label: `О программе «${app?.name || 'Finder'}»`, action: () => sys.apps.launch('appstore', { app: app?.id || 'finder' }) },
+        { label: `About “${app?.name || 'Finder'}”`, action: () => sys.apps.launch('appstore', { app: app?.id || 'finder' }) },
         { divider: true },
-        app?.id === 'finder' || !app ? { label: 'Очистить Корзину…', action: () => import('./fileops.js').then((m) => m.emptyTrash()) } : null,
-        { label: 'Скрыть окна', disabled: !app, action: () => sys.wm.windowsOf(app.id).forEach((x) => x.minimize()) },
-        { label: 'Скрыть остальные', action: () => sys.wm.wins.filter((x) => x.app?.id !== app?.id).forEach((x) => x.minimize()) },
+        app?.id === 'finder' || !app ? { label: 'Empty Trash…', action: () => import('./fileops.js').then((m) => m.emptyTrash()) } : null,
+        { label: 'Hide Windows', disabled: !app, action: () => sys.wm.windowsOf(app.id).forEach((x) => x.minimize()) },
+        { label: 'Hide Others', action: () => sys.wm.wins.filter((x) => x.app?.id !== app?.id).forEach((x) => x.minimize()) },
         { divider: true },
-        { label: `Завершить «${app?.name || 'Finder'}»`, shortcut: 'Mod+Q', disabled: !app, action: () => sys.apps.quit(app.id) },
+        { label: `Quit “${app?.name || 'Finder'}”`, shortcut: 'Mod+Q', disabled: !app, action: () => sys.apps.quit(app.id) },
       ], { bold: true }));
     let list = [];
     try { list = w?.menus ? w.menus() || [] : this.defaultMenus(); } catch (e) { console.error(e); }
-    // an app's own "Справка" menu is merged into the system one instead of appearing twice
-    const help = this.helpMenu(app), own = list.find((m) => m?.label === 'Справка');
+    // an app's own "Help" menu is merged into the system one instead of appearing twice
+    const help = this.helpMenu(app), own = list.find((m) => m?.label === 'Help');
     if (own) help.items = [...(typeof own.items === 'function' ? own.items() : own.items), { divider: true }, ...help.items];
     list = [...list.filter((m) => m && m !== own), this.windowMenu(), help];
     this.menus.replaceChildren(...list.map((m) => this.item(m.label, () => (typeof m.items === 'function' ? m.items() : m.items))));
@@ -151,28 +151,28 @@ export class MenuBar {
     const s = sys.settings;
     const net = sys.net.state();
     const items = [];
-    if (sys.users.isElevated()) items.push(h('button', { class: 'mb-item mb-elev', 'data-tip': 'Права администратора активны', html: svgSym('shield-alert'), onclick: () => menu([{ label: 'Права администратора активны', disabled: true }, { label: 'Отказаться от прав', action: () => sys.users.dropElevation() }], this.at(this.right)) }));
-    if (sys.notify.dndActive()) items.push(h('button', { class: 'mb-item', 'data-tip': 'Не беспокоить', html: svgSym('moon'), onclick: () => sys.shell.controlCenter() }));
-    if (sys.power.wake) items.push(h('button', { class: 'mb-item', 'data-tip': 'Экран не гаснет', html: svgSym('coffee'), onclick: () => s.set('power.keepAwake', false) }));
+    if (sys.users.isElevated()) items.push(h('button', { class: 'mb-item mb-elev', 'data-tip': 'Admin rights are active', html: svgSym('shield-alert'), onclick: () => menu([{ label: 'Admin rights are active', disabled: true }, { label: 'Give Up Rights', action: () => sys.users.dropElevation() }], this.at(this.right)) }));
+    if (sys.notify.dndActive()) items.push(h('button', { class: 'mb-item', 'data-tip': 'Do Not Disturb', html: svgSym('moon'), onclick: () => sys.shell.controlCenter() }));
+    if (sys.power.wake) items.push(h('button', { class: 'mb-item', 'data-tip': 'Keep Screen On', html: svgSym('coffee'), onclick: () => s.set('power.keepAwake', false) }));
     const b = sys.power.batteryInfo();
-    if (b) items.push(h('button', { class: 'mb-item', 'data-tip': `Аккумулятор: ${Math.round(b.level * 100)} %${b.charging ? ', заряжается' : ''}`, onclick: () => sys.apps.launch('settings', { pane: 'power' }) }, h('span', { class: 'small num' }, Math.round(b.level * 100) + '%'), sym(b.charging ? 'battery-charging' : b.level < 0.2 ? 'battery-low' : b.level > 0.8 ? 'battery-full' : 'battery-medium')));
-    const netBtn = h('button', { class: 'mb-item', 'aria-label': 'Сеть', html: svgSym(net.airplane ? 'plug-zap' : net.online ? 'wifi' : 'wifi-off') });
+    if (b) items.push(h('button', { class: 'mb-item', 'data-tip': `Battery: ${Math.round(b.level * 100)}%${b.charging ? ', charging' : ''}`, onclick: () => sys.apps.launch('settings', { pane: 'power' }) }, h('span', { class: 'small num' }, Math.round(b.level * 100) + '%'), sym(b.charging ? 'battery-charging' : b.level < 0.2 ? 'battery-low' : b.level > 0.8 ? 'battery-full' : 'battery-medium')));
+    const netBtn = h('button', { class: 'mb-item', 'aria-label': 'Network', html: svgSym(net.airplane ? 'plug-zap' : net.online ? 'wifi' : 'wifi-off') });
     netBtn.addEventListener('click', () => this.netPopover(netBtn));
-    const vol = h('button', { class: 'mb-item', 'aria-label': 'Звук', html: svgSym(s.get('sound.muted') || !s.get('sound.volume') ? 'volume-x' : s.get('sound.volume') < 40 ? 'volume-1' : 'volume-2') });
+    const vol = h('button', { class: 'mb-item', 'aria-label': 'Sound', html: svgSym(s.get('sound.muted') || !s.get('sound.volume') ? 'volume-x' : s.get('sound.volume') < 40 ? 'volume-1' : 'volume-2') });
     vol.addEventListener('click', () => this.volPopover(vol));
-    const cc = h('button', { class: 'mb-item', 'aria-label': 'Пункт управления', html: svgSym('sliders-horizontal'), onclick: () => sys.shell.controlCenter() });
+    const cc = h('button', { class: 'mb-item', 'aria-label': 'Control Center', html: svgSym('sliders-horizontal'), onclick: () => sys.shell.controlCenter() });
     const sp = h('button', { class: 'mb-item', 'aria-label': 'Spotlight', html: svgSym('search'), onclick: () => sys.shell.spotlight() });
     const u = sys.users.current;
-    const user = h('button', { class: 'mb-item', 'aria-label': 'Пользователь' }, avatarEl(u, 'sm'));
+    const user = h('button', { class: 'mb-item', 'aria-label': 'User' }, avatarEl(u, 'sm'));
     user.addEventListener('click', () => menu([
       { head: `${u.fullName} (${u.name})` },
-      { label: 'Сменить пользователя…', icon: 'users', action: () => sys.shell.lock('switch') },
-      { label: 'Заблокировать экран', icon: 'lock', action: () => sys.shell.lock() },
-      { label: 'Учётная запись…', icon: 'user', action: () => sys.apps.launch('settings', { pane: 'accounts' }) },
+      { label: 'Switch User…', icon: 'users', action: () => sys.shell.lock('switch') },
+      { label: 'Lock Screen', icon: 'lock', action: () => sys.shell.lock() },
+      { label: 'Account…', icon: 'user', action: () => sys.apps.launch('settings', { pane: 'accounts' }) },
       { divider: true },
-      { label: 'Завершить сеанс', icon: 'log-out', action: () => sys.shell.logout() },
+      { label: 'Log Out', icon: 'log-out', action: () => sys.shell.logout() },
     ], this.at(user)));
-    this.clock = h('button', { class: 'mb-item mb-clock', 'aria-label': 'Дата и время, уведомления', onclick: () => sys.shell.notificationCenter() });
+    this.clock = h('button', { class: 'mb-item mb-clock', 'aria-label': 'Date & time, notifications', onclick: () => sys.shell.notificationCenter() });
     const unread = sys.notify.unread();
     this.right.replaceChildren(...items, netBtn, vol, cc, sp, user, this.clock, unread ? h('span', { class: 'mb-badge', onclick: () => sys.shell.notificationCenter() }, unread > 99 ? '99+' : unread) : '');
     this.tick();
@@ -182,8 +182,8 @@ export class MenuBar {
     if (!this.clock) return;
     const s = sys.settings, d = new Date();
     const tz = s.get('time.zone'); const timeZone = tz && tz !== 'auto' ? tz : undefined;
-    let t = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: s.get('time.seconds') ? '2-digit' : undefined, hour12: !s.get('time.hour24'), timeZone });
-    const date = s.get('time.showDate') ? d.toLocaleDateString('ru-RU', { weekday: s.get('time.showWeekday') ? 'short' : undefined, day: 'numeric', month: 'short', timeZone }) : (s.get('time.showWeekday') ? d.toLocaleDateString('ru-RU', { weekday: 'short', timeZone }) : '');
+    let t = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: s.get('time.seconds') ? '2-digit' : undefined, hour12: !s.get('time.hour24'), timeZone });
+    const date = s.get('time.showDate') ? d.toLocaleDateString('en-US', { weekday: s.get('time.showWeekday') ? 'short' : undefined, day: 'numeric', month: 'short', timeZone }) : (s.get('time.showWeekday') ? d.toLocaleDateString('en-US', { weekday: 'short', timeZone }) : '');
     const text = (date ? date.replace(/\.$/, '') + '  ' : '') + t;
     if (this.clock.textContent !== text) this.clock.textContent = text;
   }
@@ -192,18 +192,18 @@ export class MenuBar {
     const kv2 = (k, v) => h('div', { class: 'row-flex small' }, h('span', { class: 'muted grow' }, k), h('b', {}, v ?? '—'));
     const result = h('div', { class: 'small muted' });
     popover(anchor, h('div', { class: 'col-flex', style: { width: '270px', gap: '8px' } },
-      h('div', { class: 'row-flex' }, h('b', { class: 'grow' }, 'Сеть'), h('span', { class: ['badge', st.online ? 'ok' : 'danger'] }, st.airplane ? 'Авиарежим' : st.online ? 'Подключено' : 'Нет сети')),
-      kv2('Тип соединения', st.type || st.effectiveType?.toUpperCase() || 'неизвестен'), kv2('Скорость (оценка браузера)', st.downlink != null ? st.downlink + ' Мбит/с' : null), kv2('Задержка (оценка)', st.rtt != null ? st.rtt + ' мс' : null),
-      h('label', { class: 'row-flex' }, h('span', { class: 'grow' }, 'Авиарежим Nimbus'), (() => { const sw = h('input', { type: 'checkbox', class: 'switch', checked: st.airplane }); sw.addEventListener('change', () => setSetting('net.offline', sw.checked).catch(() => { sw.checked = st.airplane; })); return sw; })()),
-      h('div', { class: 'btn-row' }, h('button', { class: 'btn sm', onclick: async (e) => { e.target.disabled = true; result.textContent = 'Измеряю…'; try { const r = await sys.net.speedTest(); result.textContent = `Задержка ${r.latency.toFixed(0)} мс · ${r.mbps.toFixed(1)} Мбит/с до ${r.server}`; } catch (x) { result.textContent = x.message; } e.target.disabled = false; } }, 'Проверить скорость'), h('button', { class: 'btn sm plain', onclick: () => sys.apps.launch('settings', { pane: 'network' }) }, 'Настройки сети…')),
+      h('div', { class: 'row-flex' }, h('b', { class: 'grow' }, 'Network'), h('span', { class: ['badge', st.online ? 'ok' : 'danger'] }, st.airplane ? 'Airplane mode' : st.online ? 'Connected' : 'No network')),
+      kv2('Connection type', st.type || st.effectiveType?.toUpperCase() || 'unknown'), kv2('Speed (browser estimate)', st.downlink != null ? st.downlink + ' Mbit/s' : null), kv2('Latency (estimate)', st.rtt != null ? st.rtt + ' ms' : null),
+      h('label', { class: 'row-flex' }, h('span', { class: 'grow' }, 'Nimbus airplane mode'), (() => { const sw = h('input', { type: 'checkbox', class: 'switch', checked: st.airplane }); sw.addEventListener('change', () => setSetting('net.offline', sw.checked).catch(() => { sw.checked = st.airplane; })); return sw; })()),
+      h('div', { class: 'btn-row' }, h('button', { class: 'btn sm', onclick: async (e) => { e.target.disabled = true; result.textContent = 'Measuring…'; try { const r = await sys.net.speedTest(); result.textContent = `Latency ${r.latency.toFixed(0)} ms · ${r.mbps.toFixed(1)} Mbit/s to ${r.server}`; } catch (x) { result.textContent = x.message; } e.target.disabled = false; } }, 'Test Speed'), h('button', { class: 'btn sm plain', onclick: () => sys.apps.launch('settings', { pane: 'network' }) }, 'Network Settings…')),
       result));
   }
   volPopover(anchor) {
     const s = sys.settings;
-    const sl = sliderEl({ min: 0, max: 100, value: s.get('sound.volume'), iconL: 'volume-1', iconR: 'volume-2', label: 'Громкость', onInput: (v) => { s.set('sound.volume', v); if (s.get('sound.muted')) s.set('sound.muted', false); sys.sound.apply(); }, onChange: () => { if (s.get('sound.feedback')) sys.sound.play('volume'); } });
-    popover(anchor, h('div', { class: 'col-flex', style: { width: '260px' } }, h('b', {}, 'Звук'), sl,
-      h('label', { class: 'row-flex' }, h('span', { class: 'grow' }, 'Без звука'), (() => { const sw = h('input', { type: 'checkbox', class: 'switch', checked: s.get('sound.muted') }); sw.addEventListener('change', () => { s.set('sound.muted', sw.checked).then(() => sys.sound.apply()); }); return sw; })()),
-      h('button', { class: 'btn sm plain', onclick: () => sys.apps.launch('settings', { pane: 'sound' }) }, 'Настройки звука…')));
+    const sl = sliderEl({ min: 0, max: 100, value: s.get('sound.volume'), iconL: 'volume-1', iconR: 'volume-2', label: 'Volume', onInput: (v) => { s.set('sound.volume', v); if (s.get('sound.muted')) s.set('sound.muted', false); sys.sound.apply(); }, onChange: () => { if (s.get('sound.feedback')) sys.sound.play('volume'); } });
+    popover(anchor, h('div', { class: 'col-flex', style: { width: '260px' } }, h('b', {}, 'Sound'), sl,
+      h('label', { class: 'row-flex' }, h('span', { class: 'grow' }, 'Mute'), (() => { const sw = h('input', { type: 'checkbox', class: 'switch', checked: s.get('sound.muted') }); sw.addEventListener('change', () => { s.set('sound.muted', sw.checked).then(() => sys.sound.apply()); }); return sw; })()),
+      h('button', { class: 'btn sm plain', onclick: () => sys.apps.launch('settings', { pane: 'sound' }) }, 'Sound Settings…')));
   }
 }
 export function avatarEl(u, size = '') {

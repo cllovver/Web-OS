@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><title>Фокус</title>
+<html lang="en"><head><meta charset="utf-8"><title>Focus</title>
 <style>
 body { height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; -webkit-user-select: none; user-select: none; }
 .modes { display: flex; gap: 6px; }
@@ -16,10 +16,10 @@ label { color: var(--fg2); font-size: 13px; display: flex; gap: 8px; align-items
 input[type=number] { width: 64px; }
 </style></head>
 <body>
-<div class="modes"><button data-m="work" class="on">Работа</button><button data-m="short">Перерыв</button><button data-m="long">Длинный перерыв</button></div>
+<div class="modes"><button data-m="work" class="on">Work</button><button data-m="short">Break</button><button data-m="long">Long Break</button></div>
 <div class="ring"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" cx="50" cy="50" r="44" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg><div class="time">25:00</div></div>
-<div class="ctl"><button class="primary" id="go">Старт</button><button id="reset">Сброс</button></div>
-<label>Работа, мин <input type="number" id="len" min="1" max="120" value="25"></label>
+<div class="ctl"><button class="primary" id="go">Start</button><button id="reset">Reset</button></div>
+<label>Work, min <input type="number" id="len" min="1" max="120" value="25"></label>
 <div class="stats" id="stats"></div>
 <script>
 const LEN = { work: 25, short: 5, long: 15 };
@@ -29,9 +29,9 @@ const fmt = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s 
 function draw() {
   $('.time').textContent = fmt(left);
   $('.fg').style.strokeDashoffset = String(276.5 * (1 - left / total));
-  $('#go').textContent = timer ? 'Пауза' : left < total ? 'Продолжить' : 'Старт';
-  nimbus.window.setTitle(timer ? fmt(left) + ' — Фокус' : 'Фокус');
-  $('#stats').textContent = 'Сегодня: ' + stats.done + ' сесс. · ' + stats.minutes + ' мин фокуса';
+  $('#go').textContent = timer ? 'Pause' : left < total ? 'Resume' : 'Start';
+  nimbus.window.setTitle(timer ? fmt(left) + ' — Focus' : 'Focus');
+  $('#stats').textContent = 'Today: ' + stats.done + ' sessions · ' + stats.minutes + ' min of focus';
 }
 function setMode(m) { mode = m; stop(); total = left = LEN[m] * 60; document.querySelectorAll('.modes button').forEach((b) => b.classList.toggle('on', b.dataset.m === m)); draw(); }
 function stop() { clearInterval(timer); timer = null; }
@@ -40,7 +40,7 @@ function tick() {
   if (left === 0) {
     stop();
     if (mode === 'work') { stats.done++; stats.minutes += LEN.work; nimbus.storage.set('stats', stats); }
-    nimbus.notify(mode === 'work' ? 'Время отдохнуть' : 'Пора за работу', mode === 'work' ? 'Сессия фокуса закончена.' : 'Перерыв закончился.').catch(() => nimbus.toast('Время вышло'));
+    nimbus.notify(mode === 'work' ? 'Time for a break' : 'Back to work', mode === 'work' ? 'The focus session is over.' : 'The break is over.').catch(() => nimbus.toast('Time is up'));
     setMode(mode === 'work' ? (stats.done % 4 === 0 ? 'long' : 'short') : 'work');
     return;
   }

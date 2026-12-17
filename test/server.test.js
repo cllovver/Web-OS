@@ -84,7 +84,7 @@ test('files: write, list, move, copy, delete, path traversal blocked', async () 
     assert.equal(r.status, 206); assert.equal(await r.text(), 'hello');
     assert.equal((await s.req('POST', '/api/fs/move', { body: { from: '/Documents/Привет.txt', to: '/Desktop/a.txt' } })).status, 200);
     assert.equal((await s.req('POST', '/api/fs/copy', { body: { from: '/Desktop/a.txt', to: '/Desktop/b.txt' } })).status, 200);
-    assert.deepEqual((await (await s.req('GET', '/api/fs/list?path=/Desktop')).json()).map((e) => e.name).sort(), ['a.txt', 'b.txt', 'Добро пожаловать.txt'].sort());
+    assert.deepEqual((await (await s.req('GET', '/api/fs/list?path=/Desktop')).json()).map((e) => e.name).sort(), ['a.txt', 'b.txt', 'Welcome.txt'].sort());
     assert.equal((await s.req('DELETE', '/api/fs?path=/Desktop/b.txt')).status, 200);
     assert.equal((await s.req('DELETE', '/api/fs?path=/Desktop')).status, 400, 'system folders are protected');
     // traversal: normalised to stay inside the store

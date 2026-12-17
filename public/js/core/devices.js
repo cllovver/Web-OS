@@ -45,7 +45,7 @@ export class Devices {
     else if (kind === 'usb') dev = await navigator.usb.requestDevice({ filters: [] });
     else if (kind === 'serial') dev = await navigator.serial.requestPort();
     if (!dev) return null;
-    const info = { kind, name: dev.name || dev.productName || (dev.getInfo ? `Порт ${JSON.stringify(dev.getInfo())}` : 'Устройство'), t: Date.now() };
+    const info = { kind, name: dev.name || dev.productName || (dev.getInfo ? `Port ${JSON.stringify(dev.getInfo())}` : 'Device'), t: Date.now() };
     this.paired.push(info);
     this.bus.emit('devices', 'paired');
     return info;

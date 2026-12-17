@@ -12,7 +12,7 @@ async function playwright() {
   for (const name of ['playwright-core', 'playwright']) {
     try { pw = await import(name); return pw; } catch {}
   }
-  throw new Error('playwright-core не установлен на сервере');
+  throw new Error('playwright-core is not installed on the server');
 }
 
 // Block the browser from reaching the server itself or the private network (SSRF protection).
@@ -101,14 +101,14 @@ class Session {
   async download(d) {
     try {
       const name = d.suggestedFilename().replace(/[\/\\]/g, '_');
-      this.send({ t: 'toast', message: `Загрузка: ${name}` });
+      this.send({ t: 'toast', message: `Download: ${name}` });
       const stream = await d.createReadStream();
       if (this.rb.saveDownload) return this.send({ t: 'download', name, result: await this.rb.saveDownload(name, stream) });
       const parts = [];
       let size = 0;
-      for await (const c of stream) { size += c.length; if (size > MAX_FILE) throw new Error('файл больше 25 МБ'); parts.push(c); }
+      for await (const c of stream) { size += c.length; if (size > MAX_FILE) throw new Error('the file is larger than 25 MB'); parts.push(c); }
       this.send({ t: 'file', name, data: Buffer.concat(parts).toString('base64') });
-    } catch (e) { this.send({ t: 'toast', message: 'Загрузка не удалась: ' + e.message }); }
+    } catch (e) { this.send({ t: 'toast', message: 'Download failed: ' + e.message }); }
   }
   async resize(m) {
     const w = Math.max(320, Math.min(1920, m.w | 0)), h = Math.max(240, Math.min(1400, m.h | 0)), dpr = Math.max(1, Math.min(2, +m.dpr || 1));
@@ -148,9 +148,9 @@ class Session {
       switch (m.t) {
         case 'nav': {
           const url = normalizeUrl(m.url);
-          if (await isBlockedUrl(url) && url !== 'about:blank') return this.send({ t: 'toast', message: 'Этот адрес заблокирован защитой' });
+          if (await isBlockedUrl(url) && url !== 'about:blank') return this.send({ t: 'toast', message: 'This address is blocked for protection' });
           this.send({ t: 'state', url, loading: true });
-          await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 }).catch((e) => this.send({ t: 'toast', message: 'Не открылось: ' + e.message.split('\n')[0] }));
+          await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 }).catch((e) => this.send({ t: 'toast', message: "Didn't open: " + e.message.split('\n')[0] }));
           break;
         }
         case 'back': await page.goBack().catch(() => {}); break;
@@ -203,7 +203,7 @@ export class RemoteBrowser {
         viewport: { width: 1024, height: 700 },
         deviceScaleFactor: 1,
         acceptDownloads: true,
-        locale: 'ru-RU',
+        locale: 'en-US',
         args: [...(e.args || []), '--no-sandbox', '--disable-dev-shm-usage'],
       });
       await ctx.route('**/*', async (route) => {
@@ -239,7 +239,7 @@ export class RemoteBrowser {
       if (!resumed) await (s.opening ||= s.open());
       else await s.opening;
     } catch (e) {
-      if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'error', message: 'Браузер на сервере не запустился: ' + e.message }));
+      if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'error', message: "The server browser didn't start: " + e.message }));
       ws.close(); s.close();
       return;
     }

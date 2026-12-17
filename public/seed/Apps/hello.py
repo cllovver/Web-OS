@@ -1,7 +1,7 @@
-# Python прямо в Nimbus (Pyodide). Нажми ▶ в Заметках или открой файл двойным тапом.
+# Python right in Nimbus (Pyodide). Double-tap the file to run it.
 import sys, math, random
 
-print(f"Python {sys.version.split()[0]} работает в песочнице Nimbus")
+print(f"Python {sys.version.split()[0]} is running in the Nimbus sandbox")
 print()
 for y in range(-6, 7):
     row = ""

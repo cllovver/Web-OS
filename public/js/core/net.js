@@ -39,10 +39,10 @@ export class Net {
     return null;
   }
   async fetch(url, opts = {}, { app = 'system', raw = false } = {}) {
-    if (!navigator.onLine) throw err('ENETDOWN', 'нет подключения к интернету');
-    if (sys.settings.get('net.offline')) throw err('ENETDOWN', 'включён авиарежим Nimbus');
+    if (!navigator.onLine) throw err('ENETDOWN', 'no internet connection');
+    if (sys.settings.get('net.offline')) throw err('ENETDOWN', 'Nimbus airplane mode is on');
     if (app !== 'system' && sys.settings.get('net.firewall') && sys.perms.status(app, 'network') !== 'granted') {
-      if (!(await sys.perms.request(app, 'network'))) throw err('EACCES', `сетевой экран запретил доступ приложению «${sys.apps.get(app)?.name || app}»`);
+      if (!(await sys.perms.request(app, 'network'))) throw err('EACCES', `the firewall blocked network access for “${sys.apps.get(app)?.name || app}”`);
     }
     let target = this.resolveUrl(url) || url;
     if (sys.settings.get('net.proxyEnabled') && sys.settings.get('net.proxy') && !raw) target = sys.settings.get('net.proxy') + encodeURIComponent(target);
@@ -57,7 +57,7 @@ export class Net {
     } catch (e) {
       this.stats.failed++;
       this.record({ app, url, status: 0, ms: performance.now() - t0, error: e.message });
-      throw err('EUNREACH', `${url}: ${e.message === 'Failed to fetch' ? 'сервер недоступен или запрещает такие запросы (CORS)' : e.message}`);
+      throw err('EUNREACH', `${url}: ${e.message === 'Failed to fetch' ? 'the server is unreachable or refuses such requests (CORS)' : e.message}`);
     }
   }
   record(e) { this.log.unshift({ t: Date.now(), ...e }); if (this.log.length > 200) this.log.pop(); this.bus.emit('net-request', e); }

@@ -29,7 +29,7 @@ class Host {
     const app = this.app;
     // Device and network permissions are fixed when the frame loads, so ask for the declared ones up front.
     const granted = {};
-    for (const p of app.permissions || []) if (DEVICE[p] || p === 'network') granted[p] = await sys.perms.request(this.id, p, `«${app.name}» запрашивает доступ при запуске`);
+    for (const p of app.permissions || []) if (DEVICE[p] || p === 'network') granted[p] = await sys.perms.request(this.id, p, `“${app.name}” asks for access at launch`);
     const allow = Object.entries(DEVICE).filter(([p]) => granted[p]).map(([, f]) => f).concat('fullscreen', 'autoplay', 'gamepad').join('; ');
     this.csp = granted.network ? "default-src * data: blob: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'" : "default-src data: blob: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'";
     const w = app.window || {};
@@ -49,7 +49,7 @@ class Host {
     const files = {};
     for (const e of await sys.fs.walk(dir, { sys: true, hidden: true })) if (e.type === 'file') files[e.path.slice(dir.length + 1)] = await sys.fs.read(e.path, { sys: true });
     const entry = this.app.entry || 'index.html';
-    if (!files[entry]) throw new Error(`в приложении нет файла ${entry}`);
+    if (!files[entry]) throw new Error(`the app has no file ${entry}`);
     sdkText ||= await fetch('js/sdk/nimbus-sdk.js').then((r) => r.text());
     const u = sys.users.current || {};
     this.frame.contentWindow.postMessage({
@@ -70,7 +70,7 @@ class Host {
     try { reply({ result: await this.rpc(String(m.method), Array.isArray(m.args) ? m.args : []) }); } catch (e) { reply({ error: e.message || String(e), code: e.code }); }
   }
   async need(perm, why) {
-    if (!(await sys.perms.request(this.id, perm, why))) { const e = new Error(`нет разрешения «${PERMS[perm].name}»`); e.code = 'EPERM'; throw e; }
+    if (!(await sys.perms.request(this.id, perm, why))) { const e = new Error(`no permission “${PERMS[perm].name}”`); e.code = 'EPERM'; throw e; }
   }
   async rpc(method, a) {
     const app = this.app;
@@ -80,36 +80,36 @@ class Host {
       case 'storage.set': case 'storage.remove': {
         const d = await sys.kv.get(this.dataKey, {});
         if (method === 'storage.set') d[String(a[0])] = a[1]; else delete d[String(a[0])];
-        if (JSON.stringify(d).length > 5e6) throw new Error('хранилище приложения переполнено (лимит 5 МБ)');
+        if (JSON.stringify(d).length > 5e6) throw new Error('the app storage is full (5 MB limit)');
         await sys.kv.set(this.dataKey, d); return true;
       }
       case 'files.open': {
         const o = a[0] || {};
-        const r = await openFile({ title: `${app.name}: открыть`, accept: Array.isArray(o.accept) ? o.accept.map(String) : [], multiple: !!o.multiple });
+        const r = await openFile({ title: `${app.name}: open`, accept: Array.isArray(o.accept) ? o.accept.map(String) : [], multiple: !!o.multiple });
         const paths = r ? [].concat(r) : [];
         return Promise.all(paths.map(async (p) => { const st = await sys.fs.stat(p); const data = await sys.fs.read(p); return { name: basename(p), path: p, size: st.size, type: data.type, data }; }));
       }
       case 'files.save': {
-        const p = await saveFile({ title: `${app.name}: сохранить`, name: basename(String(a[0] || 'Без имени')) });
+        const p = await saveFile({ title: `${app.name}: save`, name: basename(String(a[0] || 'Untitled')) });
         if (!p) return null;
         await sys.fs.write(p, a[1] instanceof Blob ? a[1] : String(a[1] ?? ''));
         return p;
       }
-      case 'files.read': await this.need('files', 'Прочитать файл'); return sys.fs.read(normPath(String(a[0])));
-      case 'files.write': await this.need('files', 'Сохранить файл'); await sys.fs.write(normPath(String(a[0])), a[1] instanceof Blob ? a[1] : String(a[1] ?? '')); return true;
-      case 'files.list': await this.need('files', 'Посмотреть папку'); return (await sys.fs.list(normPath(String(a[0] || sys.fs.home())))).map((e) => ({ name: e.name, type: e.type, size: e.size, mtime: e.mtime }));
+      case 'files.read': await this.need('files', 'Read a file'); return sys.fs.read(normPath(String(a[0])));
+      case 'files.write': await this.need('files', 'Save a file'); await sys.fs.write(normPath(String(a[0])), a[1] instanceof Blob ? a[1] : String(a[1] ?? '')); return true;
+      case 'files.list': await this.need('files', 'View a folder'); return (await sys.fs.list(normPath(String(a[0] || sys.fs.home())))).map((e) => ({ name: e.name, type: e.type, size: e.size, mtime: e.mtime }));
       case 'notify': await this.need('notifications'); sys.notify.post({ app: this.id, title: String(a[0] || app.name).slice(0, 120), body: String(a[1] || '').slice(0, 500) }); return true;
       case 'toast': sys.shell.toast(String(a[0]).slice(0, 200), { title: app.name, icon: 'info' }); return true;
       case 'clipboard.write': await sys.clipboard.copyText(String(a[0]), app.name); return true;
-      case 'clipboard.read': await this.need('clipboard', 'Прочитать буфер обмена'); return sys.clipboard.readText();
+      case 'clipboard.read': await this.need('clipboard', 'Read the clipboard'); return sys.clipboard.readText();
       case 'window.title': this.win.setTitle(String(a[0]).slice(0, 100)); return true;
       case 'window.resize': this.win.setGeometry({ w: Math.max(280, Math.min(innerWidth, +a[0] || this.win.w)), h: Math.max(200, Math.min(innerHeight - 60, +a[1] || this.win.h)) }); return true;
       case 'window.close': setTimeout(() => this.win.close()); return true;
-      case 'perm.status': if (!PERMS[a[0]]) throw new Error('неизвестное разрешение'); return sys.perms.status(this.id, a[0]);
-      case 'perm.request': if (!PERMS[a[0]]) throw new Error('неизвестное разрешение'); return sys.perms.request(this.id, a[0], String(a[1] || '').slice(0, 200));
-      case 'openUrl': { const u = String(a[0]); if (!/^https?:\/\//i.test(u)) throw new Error('можно открывать только http(s)-ссылки'); await sys.apps.launch('browser', { url: u }); return true; }
+      case 'perm.status': if (!PERMS[a[0]]) throw new Error('unknown permission'); return sys.perms.status(this.id, a[0]);
+      case 'perm.request': if (!PERMS[a[0]]) throw new Error('unknown permission'); return sys.perms.request(this.id, a[0], String(a[1] || '').slice(0, 200));
+      case 'openUrl': { const u = String(a[0]); if (!/^https?:\/\//i.test(u)) throw new Error('only http(s) links can be opened'); await sys.apps.launch('browser', { url: u }); return true; }
       case 'log': sys.log?.[a[0] === 'error' ? 'error' : 'info'](this.id, String(a[1]).slice(0, 1000)); return true;
-      default: throw new Error(`неизвестный метод ${method}`);
+      default: throw new Error(`unknown method ${method}`);
     }
   }
 }

@@ -64,18 +64,18 @@ export function fmtDate(t, opts = {}) {
   const tz = s?.get('time.zone'); const timeZone = tz && tz !== 'auto' ? tz : undefined;
   const d = new Date(t);
   const fmt = s?.get('time.dateFormat') || 'medium';
-  const time = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', hour12: !s?.get('time.hour24'), timeZone });
+  const time = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: !s?.get('time.hour24'), timeZone });
   if (opts.timeOnly) return time;
   if (opts.relative) {
     const sec = (Date.now() - d) / 1000;
-    if (sec < 60) return 'сейчас';
-    if (sec < 3600) return `${Math.floor(sec / 60)} мин назад`;
+    if (sec < 60) return 'now';
+    if (sec < 3600) return `${Math.floor(sec / 60)} min ago`;
     const today = new Date(); today.setHours(0, 0, 0, 0);
     if (d >= today) return time;
-    if (d >= today - 86400e3) return 'вчера, ' + time;
+    if (d >= today - 86400e3) return 'yesterday, ' + time;
   }
   if (fmt === 'iso') return new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeStyle: opts.date ? undefined : 'short', timeZone }).format(d);
-  const date = d.toLocaleDateString('ru-RU', fmt === 'short' ? { day: '2-digit', month: '2-digit', year: 'numeric', timeZone } : { day: 'numeric', month: 'short', year: 'numeric', timeZone });
+  const date = d.toLocaleDateString('en-US', fmt === 'short' ? { day: '2-digit', month: '2-digit', year: 'numeric', timeZone } : { day: 'numeric', month: 'short', year: 'numeric', timeZone });
   return opts.date ? date : `${date}, ${time}`;
 }
 // replaceChildren that skips null/false/undefined (like h()) and flattens arrays.

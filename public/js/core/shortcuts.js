@@ -4,36 +4,36 @@ import { sys } from './sys.js';
 
 export const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform) || (navigator.userAgent.includes('Mac') && 'ontouchend' in document);
 export const ACTIONS = {
-  'spotlight': { name: 'Поиск Spotlight', keys: ['Mod+Space', 'Alt+Space'] },
-  'launchpad': { name: 'Все приложения', keys: ['F4', 'Ctrl+Alt+A'] },
+  'spotlight': { name: 'Spotlight Search', keys: ['Mod+Space', 'Alt+Space'] },
+  'launchpad': { name: 'All Apps', keys: ['F4', 'Ctrl+Alt+A'] },
   'mission': { name: 'Mission Control', keys: ['F3', 'Ctrl+ArrowUp'] },
-  'desktop.prev': { name: 'Предыдущий рабочий стол', keys: ['Ctrl+ArrowLeft'] },
-  'desktop.next': { name: 'Следующий рабочий стол', keys: ['Ctrl+ArrowRight'] },
-  'desktop.new': { name: 'Новый рабочий стол', keys: ['Ctrl+Alt+Shift+D'] },
-  'desktop.show': { name: 'Показать рабочий стол', keys: ['Ctrl+Alt+D', 'F11'] },
-  'switcher': { name: 'Переключение окон', keys: ['Alt+Tab'] },
-  'window.cycle': { name: 'Окна текущего приложения', keys: ['Mod+`'] },
-  'window.close': { name: 'Закрыть окно', keys: ['Mod+W'] },
-  'app.quit': { name: 'Завершить приложение', keys: ['Mod+Q', 'Alt+F4'] },
-  'window.minimize': { name: 'Свернуть окно', keys: ['Mod+M'] },
-  'window.zoom': { name: 'Развернуть окно', keys: ['Ctrl+Alt+Enter'] },
-  'window.fullscreen': { name: 'Полный экран', keys: ['Ctrl+Mod+F'] },
-  'snap.left': { name: 'Окно влево', keys: ['Ctrl+Alt+ArrowLeft'] },
-  'snap.right': { name: 'Окно вправо', keys: ['Ctrl+Alt+ArrowRight'] },
-  'snap.up': { name: 'Окно на весь экран', keys: ['Ctrl+Alt+ArrowUp'] },
-  'snap.down': { name: 'Восстановить размер окна', keys: ['Ctrl+Alt+ArrowDown'] },
-  'snap.center': { name: 'Окно по центру', keys: ['Ctrl+Alt+C'] },
-  'terminal': { name: 'Открыть Терминал', keys: ['Ctrl+Alt+T'] },
-  'finder': { name: 'Открыть Finder', keys: ['Ctrl+Alt+E'] },
-  'taskmgr': { name: 'Диспетчер задач', keys: ['Ctrl+Shift+Escape', 'Ctrl+Alt+Escape'] },
-  'settings': { name: 'Настройки', keys: ['Mod+,'] },
-  'lock': { name: 'Заблокировать экран', keys: ['Ctrl+Alt+L'] },
-  'screenshot': { name: 'Снимок экрана', keys: ['Ctrl+Shift+S'] },
-  'clipboard': { name: 'История буфера обмена', keys: ['Mod+Shift+V'] },
-  'notifications': { name: 'Центр уведомлений', keys: ['Ctrl+Alt+N'] },
-  'controlcenter': { name: 'Пункт управления', keys: ['Ctrl+Alt+K'] },
-  'speak': { name: 'Произнести выделенный текст', keys: ['Alt+Escape'] },
-  'help': { name: 'Справка', keys: ['F1'] },
+  'desktop.prev': { name: 'Previous desktop', keys: ['Ctrl+ArrowLeft'] },
+  'desktop.next': { name: 'Next desktop', keys: ['Ctrl+ArrowRight'] },
+  'desktop.new': { name: 'New desktop', keys: ['Ctrl+Alt+Shift+D'] },
+  'desktop.show': { name: 'Show desktop', keys: ['Ctrl+Alt+D', 'F11'] },
+  'switcher': { name: 'Switch windows', keys: ['Alt+Tab'] },
+  'window.cycle': { name: 'Windows of the current app', keys: ['Mod+`'] },
+  'window.close': { name: 'Close window', keys: ['Mod+W'] },
+  'app.quit': { name: 'Quit app', keys: ['Mod+Q', 'Alt+F4'] },
+  'window.minimize': { name: 'Minimize window', keys: ['Mod+M'] },
+  'window.zoom': { name: 'Maximize window', keys: ['Ctrl+Alt+Enter'] },
+  'window.fullscreen': { name: 'Full screen', keys: ['Ctrl+Mod+F'] },
+  'snap.left': { name: 'Window to the left', keys: ['Ctrl+Alt+ArrowLeft'] },
+  'snap.right': { name: 'Window to the right', keys: ['Ctrl+Alt+ArrowRight'] },
+  'snap.up': { name: 'Fill the screen', keys: ['Ctrl+Alt+ArrowUp'] },
+  'snap.down': { name: 'Restore window size', keys: ['Ctrl+Alt+ArrowDown'] },
+  'snap.center': { name: 'Center window', keys: ['Ctrl+Alt+C'] },
+  'terminal': { name: 'Open Terminal', keys: ['Ctrl+Alt+T'] },
+  'finder': { name: 'Open Finder', keys: ['Ctrl+Alt+E'] },
+  'taskmgr': { name: 'Task Manager', keys: ['Ctrl+Shift+Escape', 'Ctrl+Alt+Escape'] },
+  'settings': { name: 'Settings', keys: ['Mod+,'] },
+  'lock': { name: 'Lock screen', keys: ['Ctrl+Alt+L'] },
+  'screenshot': { name: 'Screenshot', keys: ['Ctrl+Shift+S'] },
+  'clipboard': { name: 'Clipboard history', keys: ['Mod+Shift+V'] },
+  'notifications': { name: 'Notification Center', keys: ['Ctrl+Alt+N'] },
+  'controlcenter': { name: 'Control Center', keys: ['Ctrl+Alt+K'] },
+  'speak': { name: 'Speak selected text', keys: ['Alt+Escape'] },
+  'help': { name: 'Help', keys: ['F1'] },
 };
 
 const MODS = ['Ctrl', 'Alt', 'Shift', 'Meta'];
@@ -60,7 +60,7 @@ export function expand(combo) {
   return out.map(normalize);
 }
 const normalize = (c) => { const p = c.split('+'); const key = p.pop(); return [...MODS.filter((m) => p.includes(m)), key].join('+'); };
-export const pretty = (combo) => combo.split('+').map((p) => ({ Mod: IS_MAC ? '⌘' : 'Ctrl', Meta: IS_MAC ? '⌘' : 'Win', Ctrl: IS_MAC ? '⌃' : 'Ctrl', Alt: IS_MAC ? '⌥' : 'Alt', Shift: IS_MAC ? '⇧' : 'Shift', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Enter: '↩', Escape: 'Esc', Space: 'Пробел', Backspace: '⌫', Delete: '⌦', Tab: '⇥' }[p] || p)).join(IS_MAC ? '' : '+');
+export const pretty = (combo) => combo.split('+').map((p) => ({ Mod: IS_MAC ? '⌘' : 'Ctrl', Meta: IS_MAC ? '⌘' : 'Win', Ctrl: IS_MAC ? '⌃' : 'Ctrl', Alt: IS_MAC ? '⌥' : 'Alt', Shift: IS_MAC ? '⇧' : 'Shift', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Enter: '↩', Escape: 'Esc', Space: 'Space', Backspace: '⌫', Delete: '⌦', Tab: '⇥' }[p] || p)).join(IS_MAC ? '' : '+');
 
 export class Shortcuts {
   constructor(bus) { this.bus = bus; this.handlers = new Map(); this.map = new Map(); this.paused = false; }
@@ -98,7 +98,7 @@ export const speech = {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(String(text).slice(0, 2000));
     const v = this.voices().find((x) => x.voiceURI === sys.settings.get('a11y.voice'));
-    if (v) u.voice = v; else u.lang = 'ru-RU';
+    if (v) u.voice = v; else u.lang = 'en-US';
     u.rate = sys.settings.get('a11y.speechRate');
     u.volume = sys.sound?.volume ?? 1;
     speechSynthesis.speak(u);

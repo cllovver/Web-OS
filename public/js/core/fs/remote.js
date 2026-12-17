@@ -31,9 +31,9 @@ export class RemoteBackend {
         if (x.status === 200 || x.status === 409) {
           if (b.quarantined) return reject(err('EVIRUS', (b.scan?.threats || []).map((t) => t.name).join(', '), { scan: b.scan, quarantined: true }));
           resolve(b.entry ? out(b.entry) : null);
-        } else reject(err(x.status === 413 ? 'ENOSPC' : 'EINVAL', b.error || 'ошибка загрузки'));
+        } else reject(err(x.status === 413 ? 'ENOSPC' : 'EINVAL', b.error || 'upload failed'));
       };
-      x.onerror = () => reject(err('ENETDOWN', 'нет связи с сервером'));
+      x.onerror = () => reject(err('ENETDOWN', 'no connection to the server'));
       x.send(blob);
     });
   }

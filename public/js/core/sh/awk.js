@@ -18,11 +18,11 @@ function lex(src) {
     if (c === '\n') { t.push({ t: 'nl' }); i++; continue; }
     if (/\d/.test(c) || (c === '.' && /\d/.test(src[i + 1]))) { const m = /^(0x[0-9a-f]+|\d*\.?\d+(?:e[+-]?\d+)?)/i.exec(src.slice(i)); t.push({ t: 'num', v: Number(m[1]) }); i += m[1].length; continue; }
     if (c === '"') { let s = ''; i++; while (i < src.length && src[i] !== '"') { if (src[i] === '\\') { const n = src[++i]; s += { n: '\n', t: '\t', r: '\r', '\\': '\\', '"': '"', '/': '/', a: '\x07', b: '\b' }[n] ?? '\\' + n; i++; continue; } s += src[i++]; } i++; t.push({ t: 'str', v: s }); continue; }
-    if (c === '/' && !operand()) { let s = ''; i++; while (i < src.length && src[i] !== '/') { if (src[i] === '\\' && src[i + 1] === '/') { s += '/'; i += 2; continue; } if (src[i] === '\n') throw new AwkError('незакрытое регулярное выражение'); s += src[i++]; } i++; t.push({ t: 're', v: s }); continue; }
+    if (c === '/' && !operand()) { let s = ''; i++; while (i < src.length && src[i] !== '/') { if (src[i] === '\\' && src[i + 1] === '/') { s += '/'; i += 2; continue; } if (src[i] === '\n') throw new AwkError('unterminated regular expression'); s += src[i++]; } i++; t.push({ t: 're', v: s }); continue; }
     const m = /^[A-Za-z_]\w*/.exec(src.slice(i));
     if (m) { const w = m[0]; i += w.length; if (KW.has(w)) t.push({ t: 'kw', v: w === 'func' ? 'function' : w }); else if (BUILTIN.has(w)) t.push({ t: 'builtin', v: w }); else if (src[i] === '(') t.push({ t: 'func', v: w }); else t.push({ t: 'name', v: w }); continue; }
     const op = ['+=', '-=', '*=', '/=', '%=', '^=', '**', '==', '<=', '>=', '!=', '++', '--', '&&', '||', '>>', '!~'].find((o) => src.startsWith(o, i)) || c;
-    if (!'{}()[];,+-*/%^!><|?:~$=&'.includes(op[0]) || op === '&') throw new AwkError(`неожиданный символ «${c}»`);
+    if (!'{}()[];,+-*/%^!><|?:~$=&'.includes(op[0]) || op === '&') throw new AwkError(`unexpected character “${c}”`);
     t.push({ t: 'op', v: op === '**' ? '^' : op }); i += op.length;
   }
   t.push({ t: 'eof' });
@@ -35,7 +35,7 @@ function parse(src) {
   const is = (t, v) => peek().t === t && (v === undefined || peek().v === v);
   const op = (v) => is('op', v);
   const kw = (v) => is('kw', v);
-  const eat = (t, v) => { if (!is(t, v)) throw new AwkError(`ожидалось «${v ?? t}», а встретилось «${peek().v ?? peek().t}»`); return next(); };
+  const eat = (t, v) => { if (!is(t, v)) throw new AwkError(`expected “${v ?? t}” but found “${peek().v ?? peek().t}”`); return next(); };
   const nls = () => { while (is('nl') || op(';')) p++; };
   const optNl = () => { while (is('nl')) p++; };
   const prog = { begin: [], end: [], rules: [], funcs: {} };
@@ -50,7 +50,7 @@ function parse(src) {
   return prog;
 
   function block() { eat('op', '{'); const s = []; nls(); while (!op('}')) { s.push(stmt()); nls(); } next(); return { k: 'block', s }; }
-  function simpleEnd() { if (op(';') || is('nl')) { next(); return; } if (op('}') || is('eof')) return; throw new AwkError(`ожидался конец оператора, а встретилось «${peek().v ?? peek().t}»`); }
+  function simpleEnd() { if (op(';') || is('nl')) { next(); return; } if (op('}') || is('eof')) return; throw new AwkError(`expected the end of a statement but found “${peek().v ?? peek().t}”`); }
   function stmt() {
     if (op('{')) return block();
     if (kw('if')) { next(); eat('op', '('); const c = expr(); eat('op', ')'); optNl(); const a = stmt(); let b = null; const save = p; nls(); if (kw('else')) { next(); optNl(); b = stmt(); } else p = save; return { k: 'if', c, a, b }; }
@@ -74,7 +74,7 @@ function parse(src) {
         if (op('(')) { const save = p; next(); const list = [expr(true)]; while (op(',')) { next(); optNl(); list.push(expr(true)); } if (op(')') && !(peek(1).t === 'op' && !['>', '>>', '|', ';', '}'].includes(peek(1).v) && peek(1).t !== 'nl')) { next(); args = list; } else { p = save; args = exprList(); } }
         else args = exprList();
       }
-      let dest = null; if (op('>') || op('>>')) { const m = next().v; dest = { mode: m, e: concat(true) }; } else if (op('|')) throw new AwkError('вывод в команду через | не поддерживается');
+      let dest = null; if (op('>') || op('>>')) { const m = next().v; dest = { mode: m, e: concat(true) }; } else if (op('|')) throw new AwkError('output to a command with | is not supported');
       return { k: kind, args, dest };
     }
     if (kw('next')) { next(); return { k: 'next' }; }
@@ -83,7 +83,7 @@ function parse(src) {
     if (kw('break')) { next(); return { k: 'break' }; }
     if (kw('continue')) { next(); return { k: 'continue' }; }
     if (kw('delete')) { next(); const n = eat('name').v; if (op('[')) { next(); const idx = exprList(); eat('op', ']'); return { k: 'delete', n, idx }; } return { k: 'delete', n }; }
-    if (kw('getline')) throw new AwkError('getline не поддерживается');
+    if (kw('getline')) throw new AwkError('getline is not supported');
     return { k: 'expr', e: expr() };
   }
   function exprList() { const l = [expr(true)]; while (op(',')) { next(); optNl(); l.push(expr(true)); } return l; }
@@ -117,7 +117,7 @@ function parse(src) {
     if (x.t === 'str') return { k: 'lit', v: x.v };
     if (x.t === 're') return { k: 're', v: x.v };
     if (x.t === 'op' && x.v === '$') return { k: 'field', e: incdec() };
-    if (x.t === 'op' && x.v === '(') { const e = expr(); if (op(',')) { const l = [e]; while (op(',')) { next(); l.push(expr()); } eat('op', ')'); if (!kw('in')) throw new AwkError('ожидалось in'); next(); return { k: 'in', key: { k: 'multi', l }, arr: eat('name').v }; } eat('op', ')'); return { k: 'group', e }; }
+    if (x.t === 'op' && x.v === '(') { const e = expr(); if (op(',')) { const l = [e]; while (op(',')) { next(); l.push(expr()); } eat('op', ')'); if (!kw('in')) throw new AwkError('expected in'); next(); return { k: 'in', key: { k: 'multi', l }, arr: eat('name').v }; } eat('op', ')'); return { k: 'group', e }; }
     if (x.t === 'builtin') {
       const args = [];
       if (op('(')) { next(); optNl(); while (!op(')')) { args.push(expr()); optNl(); if (op(',')) { next(); optNl(); } } next(); }
@@ -125,7 +125,7 @@ function parse(src) {
     }
     if (x.t === 'func') { eat('op', '('); const args = []; optNl(); while (!op(')')) { args.push(expr()); optNl(); if (op(',')) { next(); optNl(); } } next(); return { k: 'call', n: x.v, args }; }
     if (x.t === 'name') { if (op('[')) { next(); const idx = exprList(); eat('op', ']'); return { k: 'index', n: x.v, idx }; } return { k: 'var', n: x.v }; }
-    throw new AwkError(`неожиданное «${x.v ?? (x.t === 'nl' ? 'перевод строки' : x.t)}»`);
+    throw new AwkError(`unexpected “${x.v ?? (x.t === 'nl' ? 'newline' : x.t)}”`);
   }
 }
 
@@ -136,7 +136,7 @@ const bool = (v) => (typeof v === 'number' ? v !== 0 : v != null && v !== '' && 
 
 export async function runAwk(src, inputs, { FS = ' ', vars = {}, out, writeFile } = {}) {
   let prog;
-  try { prog = parse(src); } catch (e) { throw new Error('awk: синтаксическая ошибка: ' + e.message); }
+  try { prog = parse(src); } catch (e) { throw new Error('awk: syntax error: ' + e.message); }
   const G = { FS, OFS: ' ', ORS: '\n', RS: '\n', NR: 0, NF: 0, FNR: 0, FILENAME: '', SUBSEP: '\x1c', RSTART: 0, RLENGTH: -1, OFMT: '%.6g', ...vars };
   const arrays = {};
   let rec = '', fields = [];
@@ -163,7 +163,7 @@ export async function runAwk(src, inputs, { FS = ' ', vars = {}, out, writeFile 
     if (l.k === 'var') return setVar(l.n, v);
     if (l.k === 'field') { setField(num(await ev(l.e)), v); return v; }
     if (l.k === 'index') { arr(l.n).set(await key(l.idx), v); return v; }
-    throw new AwkError('нельзя присвоить значение');
+    throw new AwkError("can't assign a value");
   };
   const compare = (a, b) => {
     const an = typeof a === 'number' || isNumStr(a), bn = typeof b === 'number' || isNumStr(b);
@@ -180,14 +180,14 @@ export async function runAwk(src, inputs, { FS = ' ', vars = {}, out, writeFile 
       case 'var': return getVar(e.n) ?? '';
       case 'index': { const m = arr(e.n); const k = await key(e.idx); if (!m.has(k)) m.set(k, ''); return m.get(k); }
       case 'in': { const k = e.key.k === 'multi' ? await key(e.key.l) : str(await ev(e.key)); return arr(e.arr).has(k) ? 1 : 0; }
-      case 'assign': { let v = await ev(e.r); if (e.o !== '=') { const cur = num(await ev(e.l)); const b = num(v); v = { '+=': cur + b, '-=': cur - b, '*=': cur * b, '/=': b ? cur / b : (() => { throw new AwkError('деление на ноль'); })(), '%=': cur % b, '^=': cur ** b }[e.o]; } return assignTo(e.l, v); }
+      case 'assign': { let v = await ev(e.r); if (e.o !== '=') { const cur = num(await ev(e.l)); const b = num(v); v = { '+=': cur + b, '-=': cur - b, '*=': cur * b, '/=': b ? cur / b : (() => { throw new AwkError('division by zero'); })(), '%=': cur % b, '^=': cur ** b }[e.o]; } return assignTo(e.l, v); }
       case 'cond': return bool(await ev(e.c)) ? ev(e.a) : ev(e.b);
       case 'or': return bool(await ev(e.l)) || bool(await ev(e.r)) ? 1 : 0;
       case 'and': return bool(await ev(e.l)) && bool(await ev(e.r)) ? 1 : 0;
       case 'match': { const s = str(await ev(e.l)); const re = e.r.k === 're' ? toRe({ re: e.r.v }) : toRe(await ev(e.r)); return re.test(s) !== e.neg ? 1 : 0; }
       case 'cmp': { const c = compare(await ev(e.l), await ev(e.r)); return ({ '<': c < 0, '<=': c <= 0, '>': c > 0, '>=': c >= 0, '==': c === 0, '!=': c !== 0 }[e.o]) ? 1 : 0; }
       case 'cat': return str(await ev(e.l), G.CONVFMT || '%.6g') + str(await ev(e.r), G.CONVFMT || '%.6g');
-      case 'bin': { const a = num(await ev(e.l)), b = num(await ev(e.r)); switch (e.o) { case '+': return a + b; case '-': return a - b; case '*': return a * b; case '/': if (!b) throw new AwkError('деление на ноль'); return a / b; case '%': return a % b; case '^': return a ** b; } break; }
+      case 'bin': { const a = num(await ev(e.l)), b = num(await ev(e.r)); switch (e.o) { case '+': return a + b; case '-': return a - b; case '*': return a * b; case '/': if (!b) throw new AwkError('division by zero'); return a / b; case '%': return a % b; case '^': return a ** b; } break; }
       case 'not': return bool(await ev(e.e)) ? 0 : 1;
       case 'neg': return -num(await ev(e.e));
       case 'num': return num(await ev(e.e));
@@ -195,7 +195,7 @@ export async function runAwk(src, inputs, { FS = ' ', vars = {}, out, writeFile 
       case 'post': { const v = num(await ev(e.e)); await assignTo(e.e, v + (e.o === '++' ? 1 : -1)); return v; }
       case 'call': return e.b ? builtin(e) : callUser(e);
     }
-    throw new AwkError('неизвестное выражение ' + e.k);
+    throw new AwkError('unknown expression ' + e.k);
   }
   async function builtin(e) {
     const a = e.args; const v = async (k) => ev(a[k]);
@@ -221,14 +221,14 @@ export async function runAwk(src, inputs, { FS = ' ', vars = {}, out, writeFile 
       case 'sin': return Math.sin(num(await v(0))); case 'cos': return Math.cos(num(await v(0))); case 'atan2': return Math.atan2(num(await v(0)), num(await v(1)));
       case 'rand': return Math.random(); case 'srand': return 0;
       case 'systime': return Math.floor(Date.now() / 1000);
-      case 'strftime': return new Date((a.length > 1 ? num(await v(1)) : Date.now() / 1000) * 1000).toLocaleString('ru');
-      case 'system': throw new AwkError('system() недоступна в Nimbus');
+      case 'strftime': return new Date((a.length > 1 ? num(await v(1)) : Date.now() / 1000) * 1000).toLocaleString('en-US');
+      case 'system': throw new AwkError('system() is not available in Nimbus');
     }
   }
   async function callUser(e) {
     const f = prog.funcs[e.n];
-    if (!f) throw new AwkError(`функция ${e.n} не определена`);
-    if (frames.length > 200) throw new AwkError('слишком глубокая рекурсия');
+    if (!f) throw new AwkError(`function ${e.n} is not defined`);
+    if (frames.length > 200) throw new AwkError('recursion too deep');
     const fr = {};
     for (let k = 0; k < f.params.length; k++) {
       const x = e.args[k];

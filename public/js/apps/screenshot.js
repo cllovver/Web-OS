@@ -1,17 +1,17 @@
 // Screenshot: captures the screen, a window or an area through the browser's screen capture (where it exists),
 // with a delay timer; on iPad, where Safari has no screen capture, it imports the iPad's own screenshots.
 // Either way the picture opens in a markup editor (pen, marker, arrow, box, text, crop) and is saved to
-// ~/Pictures/Снимки экрана.
+// ~/Pictures/Screenshots.
 import { sys } from '../core/sys.js';
 import { h, svgSym, fill, sym } from '../ui/dom.js';
 import { limitNote, dialog } from '../ui/components.js';
 import { IS_MAC } from '../core/shortcuts.js';
 
 const CAN_CAPTURE = !!navigator.mediaDevices?.getDisplayMedia;
-const DIR = () => sys.fs.home() + '/Pictures/Снимки экрана';
+const DIR = () => sys.fs.home() + '/Pictures/Screenshots';
 const COLORS = ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#007aff', '#af52de', '#000000', '#ffffff'];
-const TOOLS = [['pen', 'Перо', 'pencil'], ['marker', 'Маркер', 'highlighter'], ['arrow', 'Стрелка', 'move-up-right'], ['rect', 'Рамка', 'square'], ['text', 'Текст', 'type'], ['crop', 'Обрезка', 'crop']];
-const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} в ${p(d.getHours())}.${p(d.getMinutes())}.${p(d.getSeconds())}`; };
+const TOOLS = [['pen', 'Pen', 'pencil'], ['marker', 'Highlighter', 'highlighter'], ['arrow', 'Arrow', 'move-up-right'], ['rect', 'Box', 'square'], ['text', 'Text', 'type'], ['crop', 'Crop', 'crop']];
+const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} at ${p(d.getHours())}.${p(d.getMinutes())}.${p(d.getSeconds())}`; };
 
 async function grabFrame(win) {
   // Chrome can offer "this tab" first; the frame is cropped to the window or area afterwards.
@@ -28,30 +28,30 @@ async function grabFrame(win) {
 class Screenshot {
   constructor(ctx) {
     this.ctx = ctx;
-    this.win = ctx.openWindow({ title: 'Снимок экрана', width: 560, height: 420, minWidth: 340, minHeight: 300, chrome: 'unified' });
+    this.win = ctx.openWindow({ title: 'Screenshot', width: 560, height: 420, minWidth: 340, minHeight: 300, chrome: 'unified' });
     this.delay = 0;
     this.start();
   }
   start() {
-    this.win.setTitle('Снимок экрана');
+    this.win.setTitle('Screenshot');
     fill(this.win.toolbar, h('span', { class: 'grow' }));
     const opt = (icon, title, desc, fn) => h('button', { class: 'ss-opt', onclick: fn }, sym(icon), h('b', {}, title), h('span', { class: 'xs muted' }, desc));
-    const delaySeg = h('div', { class: 'seg sm' }, [[0, 'Сразу'], [3, '3 с'], [5, '5 с'], [10, '10 с']].map(([v, l]) => h('button', { class: v === this.delay && 'on', onclick: (e) => { this.delay = v; for (const b of delaySeg.children) b.classList.toggle('on', b === e.currentTarget); } }, l)));
+    const delaySeg = h('div', { class: 'seg sm' }, [[0, 'None'], [3, '3 s'], [5, '5 s'], [10, '10 s']].map(([v, l]) => h('button', { class: v === this.delay && 'on', onclick: (e) => { this.delay = v; for (const b of delaySeg.children) b.classList.toggle('on', b === e.currentTarget); } }, l)));
     fill(this.win.body, h('div', { class: 'ss-start' },
       CAN_CAPTURE ? h('div', { class: 'ss-opts' },
-        opt('monitor', 'Весь экран', 'Nimbus целиком', () => this.capture('screen')),
-        opt('app-window', 'Окно', 'Выберите окно щелчком', () => this.capture('window')),
-        opt('scan', 'Область', 'Выделите прямоугольник', () => this.capture('area'))) : null,
-      CAN_CAPTURE ? h('div', { class: 'row-flex ss-delay' }, h('span', { class: 'small muted' }, 'Задержка'), delaySeg) : null,
-      CAN_CAPTURE ? h('p', { class: 'xs muted' }, 'Браузер спросит, что показать: выберите эту вкладку. Снимок сохраняется в «Изображения → Снимки экрана».')
-        : limitNote('Safari на iPad не даёт сайтам снимать экран. Сделайте снимок кнопками iPad (верхняя кнопка + громкость вверх) или Apple Pencil (смахните из угла экрана), затем импортируйте его сюда — он откроется в редакторе разметки.', 'Снимок экрана на iPad'),
+        opt('monitor', 'Entire Screen', 'All of Nimbus', () => this.capture('screen')),
+        opt('app-window', 'Window', 'Click a window to choose it', () => this.capture('window')),
+        opt('scan', 'Area', 'Select a rectangle', () => this.capture('area'))) : null,
+      CAN_CAPTURE ? h('div', { class: 'row-flex ss-delay' }, h('span', { class: 'small muted' }, 'Timer'), delaySeg) : null,
+      CAN_CAPTURE ? h('p', { class: 'xs muted' }, 'The browser will ask what to share: choose this tab. The screenshot is saved to Pictures → Screenshots.')
+        : limitNote("Safari on iPad doesn't let sites capture the screen. Take a screenshot with the iPad buttons (top button + volume up) or Apple Pencil (swipe from a screen corner), then import it here and it opens in the markup editor.", 'Screenshots on iPad'),
       h('div', { class: 'row-flex', style: { gap: '8px', justifyContent: 'center' } },
-        h('button', { class: CAN_CAPTURE ? 'btn' : 'btn primary', onclick: () => this.importShot() }, 'Импортировать снимок…'),
-        h('button', { class: 'btn', onclick: () => sys.apps.open(DIR()).catch(() => sys.fs.mkdirp(DIR()).then(() => sys.apps.open(DIR()))) }, 'Открыть папку'))));
+        h('button', { class: CAN_CAPTURE ? 'btn' : 'btn primary', onclick: () => this.importShot() }, 'Import Screenshot…'),
+        h('button', { class: 'btn', onclick: () => sys.apps.open(DIR()).catch(() => sys.fs.mkdirp(DIR()).then(() => sys.apps.open(DIR()))) }, 'Open Folder'))));
   }
   importShot() {
     const input = h('input', { type: 'file', accept: 'image/*', hidden: true });
-    input.onchange = async () => { const f = input.files[0]; input.remove(); if (!f) return; const bmp = await createImageBitmap(f).catch(() => null); if (!bmp) return sys.shell?.toastError?.(new Error('Не удалось открыть изображение')); const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; c.getContext('2d').drawImage(bmp, 0, 0); this.edit(c); };
+    input.onchange = async () => { const f = input.files[0]; input.remove(); if (!f) return; const bmp = await createImageBitmap(f).catch(() => null); if (!bmp) return sys.shell?.toastError?.(new Error("Couldn't open the image")); const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; c.getContext('2d').drawImage(bmp, 0, 0); this.edit(c); };
     document.body.append(input); input.click();
   }
   async capture(mode) {
@@ -73,7 +73,7 @@ class Screenshot {
       canvas.getContext('2d').drawImage(full, rect.left * kx, rect.top * ky, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
     }
     const path = await this.saveCanvas(canvas);
-    if (path) sys.notify.post({ app: 'screenshot', title: 'Снимок экрана', body: path.split('/').pop(), icon: 'camera', transient: true, sound: false, onClick: () => sys.apps.open(path) });
+    if (path) sys.notify.post({ app: 'screenshot', title: 'Screenshot', body: path.split('/').pop(), icon: 'camera', transient: true, sound: false, onClick: () => sys.apps.open(path) });
     this.edit(canvas, path);
   }
   countdown(n) {
@@ -85,7 +85,7 @@ class Screenshot {
   pickWindow() {
     return new Promise((res) => {
       this.win.el.style.visibility = 'hidden';
-      const cover = h('div', { class: 'ss-cover win-pick' }, h('div', { class: 'ss-hint' }, 'Щёлкните окно · Esc — отмена'));
+      const cover = h('div', { class: 'ss-cover win-pick' }, h('div', { class: 'ss-hint' }, 'Click a window · Esc to cancel'));
       const hl = h('div', { class: 'ss-hl' }); cover.append(hl);
       const at = (e) => sys.wm.visible().filter((w) => w !== this.win).sort((a, b) => b.el.style.zIndex - a.el.style.zIndex).find((w) => { const r = w.el.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
       cover.onpointermove = (e) => { const w = at(e); hl.hidden = !w; if (w) { const r = w.el.getBoundingClientRect(); Object.assign(hl.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); } };
@@ -100,7 +100,7 @@ class Screenshot {
     return new Promise((res) => {
       this.win.el.style.visibility = 'hidden';
       const box = h('div', { class: 'ss-box' });
-      const cover = h('div', { class: 'ss-cover' }, h('div', { class: 'ss-hint' }, 'Выделите область · Esc — отмена'), box);
+      const cover = h('div', { class: 'ss-cover' }, h('div', { class: 'ss-hint' }, 'Select an area · Esc to cancel'), box);
       let x0, y0, r = null;
       cover.onpointerdown = (e) => { x0 = e.clientX; y0 = e.clientY; cover.setPointerCapture(e.pointerId); };
       cover.onpointermove = (e) => { if (x0 == null) return; r = { left: Math.min(x0, e.clientX), top: Math.min(y0, e.clientY), width: Math.abs(e.clientX - x0), height: Math.abs(e.clientY - y0) }; Object.assign(box.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', display: 'block' }); };
@@ -114,27 +114,27 @@ class Screenshot {
   async saveCanvas(canvas, path) {
     const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
     if (!blob) return null;
-    try { await sys.fs.mkdirp(DIR()); path = path || await sys.fs.freeName(DIR(), `Снимок экрана ${stamp()}.png`); await sys.fs.write(path, blob); return path; } catch (e) { sys.shell?.toastError?.(e); return null; }
+    try { await sys.fs.mkdirp(DIR()); path = path || await sys.fs.freeName(DIR(), `Screenshot ${stamp()}.png`); await sys.fs.write(path, blob); return path; } catch (e) { sys.shell?.toastError?.(e); return null; }
   }
 
   // ---------------------------------------------------------------- markup editor
   edit(src, path) {
     this.path = path || null;
-    this.win.setTitle(path ? path.split('/').pop() : 'Новый снимок');
+    this.win.setTitle(path ? path.split('/').pop() : 'New Screenshot');
     if (this.win.state === 'normal') { this.win.w = Math.min(innerWidth - 40, Math.max(760, this.win.w)); this.win.h = Math.min(innerHeight - 120, Math.max(560, this.win.h)); this.win.apply?.(); }
     const base = document.createElement('canvas'); base.width = src.width; base.height = src.height; base.getContext('2d').drawImage(src, 0, 0);
     this.base = base; this.shapes = []; this.redo = []; this.tool = 'pen'; this.color = COLORS[0]; this.crop = null;
     this.cv = h('canvas', { class: 'ss-canvas' }); this.cv.width = base.width; this.cv.height = base.height;
     const tb = (icon, label, fn) => h('button', { class: 'tb', 'aria-label': label, 'data-tip': label, html: svgSym(icon), onclick: fn });
     this.toolSeg = h('div', { class: 'tb-group' }, TOOLS.map(([v, l, icon]) => h('button', { class: ['tb', v === this.tool && 'on'], 'aria-label': l, 'data-tip': l, dataset: { v }, html: svgSym(icon), onclick: () => this.setTool(v) })));
-    this.colorRow = h('div', { class: 'ss-colors' }, COLORS.map((c) => h('button', { class: ['ss-color', c === this.color && 'on'], style: { background: c }, 'aria-label': `Цвет ${c}`, onclick: (e) => { this.color = c; for (const b of this.colorRow.children) b.classList.toggle('on', b === e.currentTarget); } })));
-    fill(this.win.toolbar, tb('chevron-left', 'Новый снимок', () => this.start()), this.toolSeg, this.colorRow, h('span', { class: 'grow' }),
-      tb('undo-2', 'Отменить', () => this.undo()), tb('copy', 'Скопировать', () => this.copy()),
-      h('button', { class: 'btn sm primary', onclick: () => this.save() }, 'Сохранить'));
+    this.colorRow = h('div', { class: 'ss-colors' }, COLORS.map((c) => h('button', { class: ['ss-color', c === this.color && 'on'], style: { background: c }, 'aria-label': `Color ${c}`, onclick: (e) => { this.color = c; for (const b of this.colorRow.children) b.classList.toggle('on', b === e.currentTarget); } })));
+    fill(this.win.toolbar, tb('chevron-left', 'New Screenshot', () => this.start()), this.toolSeg, this.colorRow, h('span', { class: 'grow' }),
+      tb('undo-2', 'Undo', () => this.undo()), tb('copy', 'Copy', () => this.copy()),
+      h('button', { class: 'btn sm primary', onclick: () => this.save() }, 'Save'));
     fill(this.win.body, h('div', { class: 'ss-edit' }, this.cv));
     this.draw();
     this.bindCanvas();
-    this.win.menus = () => [{ label: 'Правка', items: [{ label: 'Отменить', shortcut: 'Mod+Z', action: () => this.undo() }, { label: 'Скопировать', action: () => this.copy() }, { label: 'Сохранить', shortcut: 'Mod+S', action: () => this.save() }] }];
+    this.win.menus = () => [{ label: 'Edit', items: [{ label: 'Undo', shortcut: 'Mod+Z', action: () => this.undo() }, { label: 'Copy', action: () => this.copy() }, { label: 'Save', shortcut: 'Mod+S', action: () => this.save() }] }];
     this.win.body.tabIndex = -1;
     this.win.body.onkeydown = (e) => { const mod = IS_MAC ? e.metaKey : e.ctrlKey; if (mod && e.key === 'z') { e.preventDefault(); this.undo(); } else if (mod && e.key === 's') { e.preventDefault(); this.save(); } };
   }
@@ -146,7 +146,7 @@ class Screenshot {
       cv.setPointerCapture(e.pointerId);
       const [x, y] = this.pos(e), k = this.cv.width / cv.getBoundingClientRect().width;
       if (this.tool === 'text') {
-        const t = await dialog({ title: 'Текст', body: h('input', { class: 'field', id: 'ss-text' }), buttons: [{ label: 'Отмена', value: null }, { label: 'Добавить', primary: true, value: () => document.getElementById('ss-text').value }] });
+        const t = await dialog({ title: 'Text', body: h('input', { class: 'field', id: 'ss-text' }), buttons: [{ label: 'Cancel', value: null }, { label: 'Add', primary: true, value: () => document.getElementById('ss-text').value }] });
         if (t) { this.shapes.push({ t: 'text', x, y, text: t, color: this.color, size: 22 * k }); this.draw(); }
         return;
       }
@@ -184,10 +184,10 @@ class Screenshot {
   }
   draw() { const g = this.cv.getContext('2d'); g.clearRect(0, 0, this.cv.width, this.cv.height); g.drawImage(this.base, 0, 0); for (const s of this.shapes) if (s.t !== 'cropmark') this.paint(g, s); if (this.cur) this.paint(g, this.cur); }
   flatten() { const c = document.createElement('canvas'); c.width = this.cv.width; c.height = this.cv.height; const g = c.getContext('2d'); g.drawImage(this.base, 0, 0); for (const s of this.shapes) if (s.t !== 'cropmark') this.paint(g, s); return c; }
-  async save() { const p = await this.saveCanvas(this.flatten(), this.path); if (p) { this.path = p; this.win.setTitle(p.split('/').pop()); sys.shell?.toast?.(p.split('/').pop(), { title: 'Снимок сохранён', icon: 'camera' }); } }
+  async save() { const p = await this.saveCanvas(this.flatten(), this.path); if (p) { this.path = p; this.win.setTitle(p.split('/').pop()); sys.shell?.toast?.(p.split('/').pop(), { title: 'Screenshot saved', icon: 'camera' }); } }
   async copy() {
     const blob = await new Promise((r) => this.flatten().toBlob(r, 'image/png'));
-    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); sys.shell?.toast?.('Изображение в буфере обмена', { title: 'Скопировано', icon: 'copy' }); } catch { sys.shell?.toastError?.(new Error('Браузер не разрешил скопировать картинку. Сохраните снимок и поделитесь файлом.')); }
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); sys.shell?.toast?.('Image is on the clipboard', { title: 'Copied', icon: 'copy' }); } catch { sys.shell?.toastError?.(new Error("The browser didn't allow copying the image. Save the screenshot and share the file.")); }
   }
 }
 

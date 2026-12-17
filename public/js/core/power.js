@@ -3,9 +3,9 @@
 import { sys } from './sys.js';
 
 export const POWER_MODES = {
-  saver: { name: 'Энергосбережение', desc: 'Без прозрачности и анимаций, фоновые службы реже' },
-  balanced: { name: 'Сбалансированный', desc: 'Обычная работа' },
-  performance: { name: 'Высокая производительность', desc: 'Службы и мониторы обновляются чаще' },
+  saver: { name: 'Power saving', desc: 'No transparency or animations, background services run less often' },
+  balanced: { name: 'Balanced', desc: 'Normal operation' },
+  performance: { name: 'High performance', desc: 'Services and monitors refresh more often' },
 };
 
 export class Power {
@@ -35,7 +35,7 @@ export class Power {
   checkAutoSaver() {
     const b = this.battery;
     const want = !!(b && sys.settings.get('power.autoSaver') && !b.charging && b.level <= 0.2);
-    if (want !== this.autoSaver) { this.autoSaver = want; this.apply(); if (want) sys.notify.post({ app: 'settings', title: 'Включено энергосбережение', body: `Заряд ${Math.round(b.level * 100)} %`, icon: 'battery-low' }); }
+    if (want !== this.autoSaver) { this.autoSaver = want; this.apply(); if (want) sys.notify.post({ app: 'settings', title: 'Power saving is on', body: `Battery ${Math.round(b.level * 100)}%`, icon: 'battery-low' }); }
   }
   async setKeepAwake(on) {
     try {

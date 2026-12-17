@@ -10,8 +10,8 @@ import { scan } from '../scanner.js';
 const SYSTEM_DIRS = ['/System', '/etc', '/Users', '/Applications', '/Library', '/var'];
 export const HOME_DIRS = ['Desktop', 'Documents', 'Downloads', 'Pictures', 'Music', 'Movies', 'Apps', 'Public'];
 export const DISPLAY = {
-  Desktop: 'Рабочий стол', Documents: 'Документы', Downloads: 'Загрузки', Pictures: 'Изображения', Music: 'Музыка', Movies: 'Видео',
-  Apps: 'Программы', Notes: 'Заметки', Public: 'Общие', '.Trash': 'Корзина', Applications: 'Приложения', Users: 'Пользователи', System: 'Система', tmp: 'Временные',
+  Desktop: 'Desktop', Documents: 'Documents', Downloads: 'Downloads', Pictures: 'Pictures', Music: 'Music', Movies: 'Movies',
+  Apps: 'Apps', Notes: 'Notes', Public: 'Public', '.Trash': 'Trash', Applications: 'Applications', Users: 'Users', System: 'System', tmp: 'Temporary',
 };
 const toBlob = (data, name) => data instanceof Blob ? data : new Blob([data ?? ''], { type: mimeOf(name) });
 
@@ -171,7 +171,7 @@ export class VFS {
       const id = crypto.randomUUID();
       const root = this.mounts.find((x) => x.point === '/').backend;
       await root.qput?.({ id, path: p, name: basename(p), date: Date.now(), threats: r.threats, size: blob.size, blob, user: this.user() });
-      sys.log?.warn('shield', `Угроза в ${p}: ${r.threats.map((t) => t.name).join(', ')}`);
+      sys.log?.warn('shield', `Threat in ${p}: ${r.threats.map((t) => t.name).join(', ')}`);
       this.bus.emit('shield', { type: 'blocked', path: p, threats: r.threats, id });
       throw err('EVIRUS', r.threats.map((t) => t.name).join(', '), { scan: r, quarantined: true });
     }
@@ -207,8 +207,8 @@ export class VFS {
   // Remove permanently (rm). Use trash() for the user-facing delete.
   async remove(p, opts = {}) {
     p = normPath(p);
-    if (this.mounts.some((x) => x.point === p)) throw err('EBUSY', `${p} — точка монтирования`);
-    if (this.isProtected(p) && !opts.sys) throw err('EPERM', `${p} — системная папка`);
+    if (this.mounts.some((x) => x.point === p)) throw err('EBUSY', `${p} is a mount point`);
+    if (this.isProtected(p) && !opts.sys) throw err('EPERM', `${p} is a system folder`);
     this.check(p, 'w', opts); this.checkParent(p, opts);
     const { b, rel } = this.resolve(p);
     await b.remove(rel);
@@ -223,7 +223,7 @@ export class VFS {
   }
   async copy(from, to, opts = {}) {
     from = normPath(from); to = normPath(to);
-    if (isInside(to, from)) throw err('EINVAL', 'нельзя копировать папку в саму себя');
+    if (isInside(to, from)) throw err('EINVAL', 'can\'t copy a folder into itself');
     this.check(from, 'r', opts);
     if (await this.exists(to)) { if (!opts.overwrite) throw err('EEXIST', to); await this.remove(to, opts); }
     this.checkParent(to, opts);
@@ -246,8 +246,8 @@ export class VFS {
   async move(from, to, opts = {}) {
     from = normPath(from); to = normPath(to);
     if (from === to) return this.stat(to);
-    if (isInside(to, from)) throw err('EINVAL', 'нельзя переместить папку в саму себя');
-    if (this.isProtected(from) && !opts.sys) throw err('EPERM', `${from} — системная папка`);
+    if (isInside(to, from)) throw err('EINVAL', 'can\'t move a folder into itself');
+    if (this.isProtected(from) && !opts.sys) throw err('EPERM', `${from} is a system folder`);
     this.check(from, 'w', opts); this.checkParent(from, opts); this.checkParent(to, opts);
     if (await this.exists(to)) { if (!opts.overwrite) throw err('EEXIST', to); await this.remove(to, opts); }
     const A = this.resolve(from), B = this.resolve(to);
@@ -259,7 +259,7 @@ export class VFS {
     return this.stat(to);
   }
   rename(p, name, opts) {
-    if (!name || /[/\0]/.test(name) || name === '.' || name === '..') throw err('EINVAL', `«${name}» — недопустимое имя`);
+    if (!name || /[/\0]/.test(name) || name === '.' || name === '..') throw err('EINVAL', `“${name}” is not a valid name`);
     return this.move(p, join(dirname(p), name), opts);
   }
   async freeName(dir, name) {
@@ -285,12 +285,12 @@ export class VFS {
   async chmod(p, mode, opts) {
     p = normPath(p);
     const st = await this.stat(p);
-    if (!this.isRoot(opts) && st.owner !== this.user()) throw err('EPERM', 'менять права может только владелец');
+    if (!this.isRoot(opts) && st.owner !== this.user()) throw err('EPERM', 'only the owner can change permissions');
     this.setMeta(p, { mode: mode & 0o777 });
   }
   async chown(p, owner, opts) {
-    if (!this.isRoot(opts)) throw err('EPERM', 'менять владельца может только администратор (sudo)');
-    if (!sys.users.get(owner) && owner !== 'root') throw err('EINVAL', `нет пользователя ${owner}`);
+    if (!this.isRoot(opts)) throw err('EPERM', 'only an administrator can change the owner (sudo)');
+    if (!sys.users.get(owner) && owner !== 'root') throw err('EINVAL', `no such user: ${owner}`);
     await this.stat(p);
     this.setMeta(p, { owner });
   }
@@ -321,7 +321,7 @@ export class VFS {
   async putBack(name) {
     const idx = await this.trashIndex();
     const info = idx[name];
-    if (!info) throw err('ENOENT', 'неизвестно, откуда удалён объект');
+    if (!info) throw err('ENOENT', 'unknown original location of the item');
     await this.mkdirp(dirname(info.from));
     const target = (await this.exists(info.from)) ? await this.freeName(dirname(info.from), basename(info.from)) : info.from;
     await this.move(join(this.trashDir(), name), target, { journal: false });
@@ -426,7 +426,7 @@ export class VFS {
     await this.mkdirp(dirname(target));
     await this.write(target, q.blob, { noScan: true, sys: true });
     await this.rootBackend().qdel(id);
-    sys.log?.notice('shield', `Восстановлено из карантина: ${target}`);
+    sys.log?.notice('shield', `Restored from quarantine: ${target}`);
     return target;
   }
   purgeQuarantined(id) { return this.rootBackend().qdel(id); }
@@ -437,7 +437,7 @@ export class VFS {
     const id = crypto.randomUUID();
     await this.rootBackend().qput?.({ id, path: p, name: basename(p), date: Date.now(), threats, size: blob.size, blob, user: this.user() });
     await this.remove(p, { sys: true });
-    sys.log?.warn('shield', `В карантин: ${p}`);
+    sys.log?.warn('shield', `Quarantined: ${p}`);
     this.bus.emit('shield', { type: 'quarantined', path: p, threats, id });
     return id;
   }

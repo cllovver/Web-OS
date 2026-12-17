@@ -82,7 +82,7 @@ export class Shell {
   async run(src, io) {
     let ast;
     try { ast = parse(src); }
-    catch (e) { if (e instanceof ShSyntaxError) { io.err(`nsh: синтаксическая ошибка: ${e.message}\n`); this.status = 2; return 2; } throw e; }
+    catch (e) { if (e instanceof ShSyntaxError) { io.err(`nsh: syntax error: ${e.message}\n`); this.status = 2; return 2; } throw e; }
     try { this.status = await this.execList(ast, io); }
     catch (e) {
       if (e instanceof Signal) { if (e.kind === 'exit' || e.kind === 'return') this.status = e.status; else this.status = 0; if (e.kind === 'exit') throw e; }
@@ -198,7 +198,7 @@ export class Shell {
         return 0;
       }
     }
-    throw new Error('неизвестный узел ' + node.type);
+    throw new Error('unknown node ' + node.type);
   }
 
   async execSimple(node, io) {
@@ -243,11 +243,11 @@ export class Shell {
     if (ext != null) return ext;
     const names = [...COMMANDS.keys(), ...Object.keys(BUILTINS), ...this.functions.keys(), ...this.aliases.keys()];
     const sug = suggest(name, names);
-    io.err(`nsh: команда не найдена: ${name}${sug.length ? `\n  Возможно, вы имели в виду: ${sug.join(', ')}` : ''}\n  Список команд: help · поиск по описанию: apropos <слово>\n`);
+    io.err(`nsh: command not found: ${name}${sug.length ? `\n  Did you mean: ${sug.join(', ')}` : ''}\n  List of commands: help · search by description: apropos <word>\n`);
     return 127;
   }
   async callFunction(name, args, io) {
-    if (this.depth > 200) { io.err(`nsh: ${name}: слишком глубокая рекурсия\n`); return 1; }
+    if (this.depth > 200) { io.err(`nsh: ${name}: recursion too deep\n`); return 1; }
     const saved = this.positional; const frame = new Map();
     this.positional = args; this.locals.push(frame); this.depth++;
     try { return await this.exec(this.functions.get(name), io); }
@@ -292,25 +292,25 @@ export class Shell {
     if (e instanceof UsageError || e.usage) {
       io.err(`${name}: ${e.message}\n`);
       const c = cmd || COMMANDS.get(name);
-      if (c?.usage) io.err(`Использование: ${String(c.usage).split('\n')[0]}\nПодробнее: man ${c.aliasOf || c.name}\n`);
+      if (c?.usage) io.err(`Usage: ${String(c.usage).split('\n')[0]}\nMore: man ${c.aliasOf || c.name}\n`);
       return 2;
     }
     io.err(`${name}: ${e.message}\n`);
-    if (e.code === 'EACCES' || e.code === 'EPERM') io.err(`  Подсказка: повторите с sudo, если у вас есть пароль администратора.\n`);
+    if (e.code === 'EACCES' || e.code === 'EPERM') io.err(`  Tip: run it again with sudo if you have an administrator password.\n`);
     return e.status ?? 1;
   }
   async runScript(path, args, io, { source = false } = {}) {
     let text;
     try { text = await this.fs.readText(path); }
     catch (e) { io.err(`nsh: ${path}: ${e.message}\n`); return 127; }
-    if (/\0/.test(text.slice(0, 512))) { io.err(`nsh: ${path}: это двоичный файл, а не сценарий. Откройте его командой open.\n`); return 126; }
+    if (/\0/.test(text.slice(0, 512))) { io.err(`nsh: ${path}: this is a binary file, not a script. Open it with the open command.\n`); return 126; }
     if (source) { const saved = this.positional; if (args.length) this.positional = args; try { return await this.run(text, io); } finally { if (args.length) this.positional = saved; } }
     const c = this.child();
     c.positional = args; c.set('0', path);
     try { return await c.execList(parse(text), io); }
     catch (e) {
       if (e instanceof Signal) return e.status;
-      if (e instanceof ShSyntaxError) { io.err(`${path}: синтаксическая ошибка: ${e.message}\n`); return 2; }
+      if (e instanceof ShSyntaxError) { io.err(`${path}: syntax error: ${e.message}\n`); return 2; }
       throw e;
     }
   }
@@ -345,7 +345,7 @@ export class Shell {
       else if (target === '/dev/stdout') sink = io.out;
       else {
         const f = { path: target === '/dev/clipboard' ? null : this.resolve(target), clip: target === '/dev/clipboard', append, buf: '' };
-        if (f.path && (await this.fs.stat(f.path).catch(() => null))?.type === 'dir') throw Object.assign(new Error(`${target}: это папка`), { code: 'EISDIR' });
+        if (f.path && (await this.fs.stat(f.path).catch(() => null))?.type === 'dir') throw Object.assign(new Error(`${target}: is a folder`), { code: 'EISDIR' });
         if (f.path && !append) await this.fs.writeText(f.path, ''); // create / truncate now, like a real shell
         files.push(f); sink = (s) => { f.buf += s; };
       }
@@ -484,7 +484,7 @@ export class Shell {
     const m = /^[A-Za-z_]\w*/.exec(s.slice(i + 1));
     if (m) {
       const v = this.lookup(m[0]);
-      if (v == null && this.opts.nounset) throw new Error(`${m[0]}: переменная не задана`);
+      if (v == null && this.opts.nounset) throw new Error(`${m[0]}: unbound variable`);
       return { end: i + 1 + m[0].length, value: v ?? '' };
     }
     return { end: i + 1, value: null };
@@ -511,10 +511,10 @@ export class Shell {
   async param(body, io) {
     if (body.startsWith('#') && body.length > 1) return String((this.paramValue(body.slice(1)) ?? '').length);
     const m = /^([A-Za-z_]\w*|[0-9]+|[?#$!@*])(.*)$/s.exec(body);
-    if (!m) throw new Error(`\${${body}}: неверная подстановка`);
+    if (!m) throw new Error(`\${${body}}: bad substitution`);
     const [, name, rest] = m;
     const v = this.paramValue(name);
-    if (!rest) { if (v == null && this.opts.nounset) throw new Error(`${name}: переменная не задана`); return v ?? ''; }
+    if (!rest) { if (v == null && this.opts.nounset) throw new Error(`${name}: unbound variable`); return v ?? ''; }
     const ex = (w) => this.expandStr(w, io);
     let r;
     if ((r = /^(:?)([-=+?])(.*)$/s.exec(rest))) {
@@ -523,7 +523,7 @@ export class Shell {
       if (op === '-') return unset ? ex(word) : v;
       if (op === '=') { if (unset) { const w = await ex(word); this.set(name, w); return w; } return v; }
       if (op === '+') return unset ? '' : ex(word);
-      if (op === '?') { if (unset) throw new Error(`${name}: ${(await ex(word)) || 'параметр не задан или пуст'}`); return v; }
+      if (op === '?') { if (unset) throw new Error(`${name}: ${(await ex(word)) || 'parameter null or not set'}`); return v; }
     }
     const val = v ?? '';
     if ((r = /^(##?|%%?)(.*)$/s.exec(rest))) {
@@ -548,7 +548,7 @@ export class Shell {
       let len = this.arith(await ex(r[2]));
       return len < 0 ? val.slice(off, val.length + len) : val.slice(off, off + len);
     }
-    throw new Error(`\${${body}}: неверная подстановка`);
+    throw new Error(`\${${body}}: bad substitution`);
   }
   paramValue(name) {
     if (/^\d+$/.test(name)) return name === '0' ? this.special('0') : this.positional[Number(name) - 1];
@@ -630,7 +630,7 @@ export function arith(src, sh) {
   const re = /\s*(0x[0-9a-f]+|\d+|[A-Za-z_]\w*|\*\*=?|<<=?|>>=?|&&|\|\||[<>=!]=|\+\+|--|[-+*/%&|^]=|[-+*/%()<>!~&|^?:,=])/giy;
   let m; let pos = 0;
   src = String(src).trim();
-  while (pos < src.length) { re.lastIndex = pos; m = re.exec(src); if (!m) throw new Error(`ошибка в выражении: «${src.slice(pos)}»`); toks.push(m[1]); pos = re.lastIndex; while (src[pos] === ' ') pos++; }
+  while (pos < src.length) { re.lastIndex = pos; m = re.exec(src); if (!m) throw new Error(`error in expression: “${src.slice(pos)}”`); toks.push(m[1]); pos = re.lastIndex; while (src[pos] === ' ') pos++; }
   let p = 0;
   const peek = () => toks[p], next = () => toks[p++];
   const val = (t) => { if (/^\d/.test(t)) return t.startsWith('0x') || t.startsWith('0X') ? parseInt(t, 16) : parseInt(t, 10); const v = sh?.lookup(t) ?? sh?.get(t); return v == null || v === '' ? 0 : (/^-?\d+$/.test(v.trim()) ? parseInt(v, 10) : arith(v, sh)); };
@@ -642,8 +642,8 @@ export function arith(src, sh) {
       case '==': return a === b ? 1 : 0; case '!=': return a !== b ? 1 : 0; case '<': return a < b ? 1 : 0; case '>': return a > b ? 1 : 0;
       case '<=': return a <= b ? 1 : 0; case '>=': return a >= b ? 1 : 0; case '<<': return a << b; case '>>': return a >> b;
       case '+': return a + b; case '-': return a - b; case '*': return a * b;
-      case '/': if (!b) throw new Error('деление на ноль'); return Math.trunc(a / b);
-      case '%': if (!b) throw new Error('деление на ноль'); return a % b;
+      case '/': if (!b) throw new Error('division by zero'); return Math.trunc(a / b);
+      case '%': if (!b) throw new Error('division by zero'); return a % b;
       case '**': return a ** b;
     }
   };
@@ -656,7 +656,7 @@ export function arith(src, sh) {
     }
     return ternary();
   }
-  function ternary() { const c = bin(0); if (peek() === '?') { p++; const a = assign(); if (next() !== ':') throw new Error('ожидалось «:»'); const b = assign(); return c ? a : b; } return c; }
+  function ternary() { const c = bin(0); if (peek() === '?') { p++; const a = assign(); if (next() !== ':') throw new Error('expected “:”'); const b = assign(); return c ? a : b; } return c; }
   function bin(lvl) {
     if (lvl >= BIN.length) return unary();
     let a = bin(lvl + 1);
@@ -672,15 +672,15 @@ export function arith(src, sh) {
   }
   function postfix() {
     const t = next();
-    if (t === undefined) throw new Error('неожиданный конец выражения');
-    if (t === '(') { const v = comma(); if (next() !== ')') throw new Error('ожидалась «)»'); return v; }
+    if (t === undefined) throw new Error('unexpected end of expression');
+    if (t === '(') { const v = comma(); if (next() !== ')') throw new Error('expected “)”'); return v; }
     if (/^[A-Za-z_]/.test(t)) { const v = val(t); if (peek() === '++' || peek() === '--') { const op = next(); setv(t, v + (op === '++' ? 1 : -1)); } return v; }
     if (/^\d/.test(t)) return val(t);
-    throw new Error(`неожиданный символ «${t}» в выражении`);
+    throw new Error(`unexpected character “${t}” in expression`);
   }
   if (!toks.length) return 0;
   const v = comma();
-  if (p < toks.length) throw new Error(`лишний символ «${toks[p]}» в выражении`);
+  if (p < toks.length) throw new Error(`extra character “${toks[p]}” in expression`);
   return v;
 }
 
@@ -688,13 +688,13 @@ export function arith(src, sh) {
 async function evalTest(sh, args, dbl) {
   let p = 0;
   const fileStat = async (f) => { try { return await sh.fs.stat(sh.resolve(f)); } catch { return null; } };
-  const num = (v) => { if (!/^\s*-?\d+\s*$/.test(v)) throw new UsageError(`${v}: ожидалось целое число`); return parseInt(v, 10); };
+  const num = (v) => { if (!/^\s*-?\d+\s*$/.test(v)) throw new UsageError(`${v}: integer expected`); return parseInt(v, 10); };
   async function or() { let v = await and(); while (args[p] === (dbl ? '||' : '-o')) { p++; const r = await and(); v = v || r; } return v; }
   async function and() { let v = await not(); while (args[p] === (dbl ? '&&' : '-a')) { p++; const r = await not(); v = v && r; } return v; }
   async function not() { if (args[p] === '!') { p++; return !(await not()); } return prim(); }
   async function prim() {
     const a = args[p];
-    if (a === '(') { p++; const v = await or(); if (args[p++] !== ')') throw new UsageError('ожидалась «)»'); return v; }
+    if (a === '(') { p++; const v = await or(); if (args[p++] !== ')') throw new UsageError('expected “)”'); return v; }
     const op = args[p + 1];
     const BINOPS = ['=', '==', '!=', '<', '>', '-eq', '-ne', '-lt', '-le', '-gt', '-ge', '-nt', '-ot', '=~'];
     if (op !== undefined && BINOPS.includes(op) && args[p + 2] !== undefined) {
@@ -721,7 +721,7 @@ async function evalTest(sh, args, dbl) {
         case '-x': { const s = await fileStat(v); return !!s && (s.type === 'dir' || /\.(nsh|sh)$/.test(s.name) || ((s.mode ?? 0) & 0o111) !== 0); }
         case '-L': case '-h': return false;
         case '-v': return sh.vars.has(v);
-        default: throw new UsageError(`${a}: неизвестная проверка`);
+        default: throw new UsageError(`${a}: unknown test`);
       }
     }
     p++;
@@ -729,7 +729,7 @@ async function evalTest(sh, args, dbl) {
   }
   if (!args.length) return false;
   const v = await or();
-  if (p < args.length) throw new UsageError(`лишний аргумент «${args[p]}»`);
+  if (p < args.length) throw new UsageError(`extra argument “${args[p]}”`);
   return v;
 }
 
@@ -739,71 +739,71 @@ export const BUILTIN_DOCS = {};
 const B = (names, doc, fn) => { for (const n of [].concat(names)) { BUILTINS[n] = fn; BUILTIN_DOCS[n] = { name: n, group: 'shell', builtin: true, aliases: [].concat(names).filter((x) => x !== n), ...doc }; } };
 export const BUILTINS = {};
 
-B('cd', { summary: 'Сменить текущую папку', usage: 'cd [папка | - | ~]', desc: 'Без аргумента переходит в домашнюю папку. «cd -» возвращает в предыдущую папку. Переменная CDPATH не поддерживается.', examples: [['cd ~/Documents', ''], ['cd ..', 'на уровень выше'], ['cd -', 'назад']] }, async function (args, io) {
+B('cd', { summary: 'Change the current folder', usage: 'cd [folder | - | ~]', desc: 'Without an argument, goes to the home folder. “cd -” returns to the previous folder. The CDPATH variable is not supported.', examples: [['cd ~/Documents', ''], ['cd ..', 'one level up'], ['cd -', 'back']] }, async function (args, io) {
   let t = args[0];
   if (t === '-') { t = this.get('OLDPWD') || this.cwd; io.out(t + '\n'); }
   const p = this.resolve(t ?? '~');
   const st = await this.fs.stat(p);
-  if (st.type !== 'dir') throw Object.assign(new Error(`${t}: это не папка`), { code: 'ENOTDIR' });
+  if (st.type !== 'dir') throw Object.assign(new Error(`${t}: not a folder`), { code: 'ENOTDIR' });
   await this.fs.list(p); // permission check
   this.set('OLDPWD', this.cwd); this.cwd = p; this.vars.set('PWD', p);
   this.hooks.cwdChanged?.(p);
   return 0;
 });
-B('pwd', { summary: 'Показать текущую папку', usage: 'pwd' }, function (args, io) { io.out(this.cwd + '\n'); });
-B('pushd', { summary: 'Перейти в папку, запомнив текущую в стеке', usage: 'pushd папка' }, async function (args, io) { const prev = this.cwd; const st = await BUILTINS.cd.call(this, args, io); if (!st) { this.dirStack.push(prev); io.out([this.cwd, ...[...this.dirStack].reverse()].join(' ') + '\n'); } return st; });
-B('popd', { summary: 'Вернуться в папку из стека pushd', usage: 'popd' }, async function (args, io) { const d = this.dirStack.pop(); if (!d) { io.err('popd: стек папок пуст\n'); return 1; } return BUILTINS.cd.call(this, [d], io); });
-B('dirs', { summary: 'Показать стек папок', usage: 'dirs' }, function (args, io) { io.out([this.cwd, ...[...this.dirStack].reverse()].join(' ') + '\n'); });
-B('export', { summary: 'Экспортировать переменные в окружение команд', usage: 'export [ИМЯ[=значение]…]', examples: [['export EDITOR=textedit', '']] }, function (args, io) {
+B('pwd', { summary: 'Show the current folder', usage: 'pwd' }, function (args, io) { io.out(this.cwd + '\n'); });
+B('pushd', { summary: 'Go to a folder, remembering the current one on a stack', usage: 'pushd folder' }, async function (args, io) { const prev = this.cwd; const st = await BUILTINS.cd.call(this, args, io); if (!st) { this.dirStack.push(prev); io.out([this.cwd, ...[...this.dirStack].reverse()].join(' ') + '\n'); } return st; });
+B('popd', { summary: 'Return to a folder from the pushd stack', usage: 'popd' }, async function (args, io) { const d = this.dirStack.pop(); if (!d) { io.err('popd: the folder stack is empty\n'); return 1; } return BUILTINS.cd.call(this, [d], io); });
+B('dirs', { summary: 'Show the folder stack', usage: 'dirs' }, function (args, io) { io.out([this.cwd, ...[...this.dirStack].reverse()].join(' ') + '\n'); });
+B('export', { summary: 'Export variables to the environment of commands', usage: 'export [NAME[=value]…]', examples: [['export EDITOR=textedit', '']] }, function (args, io) {
   if (!args.length || args[0] === '-p') { for (const k of [...this.exported].sort()) if (this.vars.has(k)) io.out(`export ${k}=${quote(this.vars.get(k))}\n`); return 0; }
-  for (const a of args) { const m = /^([A-Za-z_]\w*)(?:=(.*))?$/s.exec(a); if (!m) { io.err(`export: «${a}»: недопустимое имя\n`); return 1; } if (m[2] !== undefined) this.set(m[1], m[2]); this.exported.add(m[1]); }
+  for (const a of args) { const m = /^([A-Za-z_]\w*)(?:=(.*))?$/s.exec(a); if (!m) { io.err(`export: “${a}”: not a valid name\n`); return 1; } if (m[2] !== undefined) this.set(m[1], m[2]); this.exported.add(m[1]); }
 });
-B('unset', { summary: 'Удалить переменную или функцию', usage: 'unset [-f] ИМЯ…' }, function (args) {
+B('unset', { summary: 'Remove a variable or function', usage: 'unset [-f] NAME…' }, function (args) {
   const f = args[0] === '-f'; for (const a of args.filter((x) => !x.startsWith('-'))) { if (f) this.functions.delete(a); else { this.vars.delete(a); this.exported.delete(a); } }
 });
-B(['set'], { summary: 'Параметры оболочки и позиционные аргументы', usage: 'set [-euxf] [+euxf] [-- арг…]', opts: [['-e', 'остановить сценарий при первой ошибке'], ['-u', 'ошибка при обращении к пустой переменной'], ['-x', 'печатать команды перед выполнением'], ['-f', 'отключить подстановку * и ?']] }, function (args, io) {
+B(['set'], { summary: 'Shell options and positional arguments', usage: 'set [-euxf] [+euxf] [-- arg…]', opts: [['-e', 'stop the script at the first error'], ['-u', 'error on using an unset variable'], ['-x', 'print commands before running them'], ['-f', 'turn off * and ? expansion']] }, function (args, io) {
   if (!args.length) { for (const [k, v] of [...this.vars].sort()) io.out(`${k}=${quote(v)}\n`); return 0; }
   const map = { e: 'errexit', u: 'nounset', x: 'xtrace', f: 'noglob' };
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === '--') { this.positional = args.slice(i + 1); return 0; }
-    if (a === '-o' || a === '+o') { const o = args[++i]; if (o in this.opts) this.opts[o] = a === '-o'; else if (o === 'pipefail') {} else throw new UsageError(`неизвестный параметр ${o}`); continue; }
+    if (a === '-o' || a === '+o') { const o = args[++i]; if (o in this.opts) this.opts[o] = a === '-o'; else if (o === 'pipefail') {} else throw new UsageError(`unknown option ${o}`); continue; }
     if (/^[-+][euxf]+$/.test(a)) { for (const ch of a.slice(1)) this.opts[map[ch]] = a[0] === '-'; continue; }
     this.positional = args.slice(i); return 0;
   }
 });
-B('shift', { summary: 'Сдвинуть позиционные аргументы', usage: 'shift [n]' }, function (args) { const n = Number(args[0] ?? 1); if (n > this.positional.length) return 1; this.positional = this.positional.slice(n); });
-B('alias', { summary: 'Создать или показать псевдоним команды', usage: 'alias [имя[=команда]…]', examples: [["alias ll='ls -la'", '']] }, function (args, io) {
+B('shift', { summary: 'Shift positional arguments', usage: 'shift [n]' }, function (args) { const n = Number(args[0] ?? 1); if (n > this.positional.length) return 1; this.positional = this.positional.slice(n); });
+B('alias', { summary: 'Create or show a command alias', usage: 'alias [name[=command]…]', examples: [["alias ll='ls -la'", '']] }, function (args, io) {
   if (!args.length) { for (const [k, v] of [...this.aliases].sort()) io.out(`alias ${k}=${quote(v)}\n`); return 0; }
   let st = 0;
-  for (const a of args) { const i = a.indexOf('='); if (i < 0) { if (this.aliases.has(a)) io.out(`alias ${a}=${quote(this.aliases.get(a))}\n`); else { io.err(`alias: ${a}: не найден\n`); st = 1; } } else this.aliases.set(a.slice(0, i), a.slice(i + 1)); }
+  for (const a of args) { const i = a.indexOf('='); if (i < 0) { if (this.aliases.has(a)) io.out(`alias ${a}=${quote(this.aliases.get(a))}\n`); else { io.err(`alias: ${a}: not found\n`); st = 1; } } else this.aliases.set(a.slice(0, i), a.slice(i + 1)); }
   this.hooks.aliasesChanged?.(this.aliases);
   return st;
 });
-B('unalias', { summary: 'Удалить псевдоним', usage: 'unalias [-a] имя…' }, function (args) { if (args[0] === '-a') this.aliases.clear(); else for (const a of args) this.aliases.delete(a); this.hooks.aliasesChanged?.(this.aliases); });
-B(['source', '.'], { summary: 'Выполнить сценарий в текущей оболочке', usage: 'source файл [арг…]', desc: 'Переменные, функции и псевдонимы из файла остаются в текущей оболочке. Так загружается ~/.nshrc.' }, async function (args, io) {
-  if (!args[0]) throw new UsageError('нужен файл');
+B('unalias', { summary: 'Remove an alias', usage: 'unalias [-a] name…' }, function (args) { if (args[0] === '-a') this.aliases.clear(); else for (const a of args) this.aliases.delete(a); this.hooks.aliasesChanged?.(this.aliases); });
+B(['source', '.'], { summary: 'Run a script in the current shell', usage: 'source file [arg…]', desc: 'Variables, functions and aliases from the file stay in the current shell. This is how ~/.nshrc is loaded.' }, async function (args, io) {
+  if (!args[0]) throw new UsageError('file required');
   return this.runScript(this.resolve(args[0]), args.slice(1), io, { source: true });
 });
-B('eval', { summary: 'Выполнить строку как команду', usage: 'eval строка…' }, function (args, io) { return this.run(args.join(' '), io); });
-B('exit', { summary: 'Выйти из оболочки или сценария', usage: 'exit [код]' }, function (args) { throw new Signal('exit', 1, Number(args[0] ?? this.status) & 255); });
-B('return', { summary: 'Вернуться из функции', usage: 'return [код]' }, function (args) { throw new Signal('return', 1, Number(args[0] ?? this.status) & 255); });
-B('break', { summary: 'Прервать цикл', usage: 'break [n]' }, function (args) { throw new Signal('break', Number(args[0] ?? 1)); });
-B('continue', { summary: 'Перейти к следующей итерации цикла', usage: 'continue [n]' }, function (args) { throw new Signal('continue', Number(args[0] ?? 1)); });
-B('local', { summary: 'Объявить локальную переменную функции', usage: 'local имя[=значение]…' }, function (args, io) {
+B('eval', { summary: 'Run a string as a command', usage: 'eval string…' }, function (args, io) { return this.run(args.join(' '), io); });
+B('exit', { summary: 'Exit the shell or script', usage: 'exit [code]' }, function (args) { throw new Signal('exit', 1, Number(args[0] ?? this.status) & 255); });
+B('return', { summary: 'Return from a function', usage: 'return [code]' }, function (args) { throw new Signal('return', 1, Number(args[0] ?? this.status) & 255); });
+B('break', { summary: 'Break out of a loop', usage: 'break [n]' }, function (args) { throw new Signal('break', Number(args[0] ?? 1)); });
+B('continue', { summary: 'Continue with the next loop iteration', usage: 'continue [n]' }, function (args) { throw new Signal('continue', Number(args[0] ?? 1)); });
+B('local', { summary: 'Declare a local function variable', usage: 'local name[=value]…' }, function (args, io) {
   const frame = this.locals[this.locals.length - 1];
-  if (!frame) { io.err('local: можно использовать только внутри функции\n'); return 1; }
+  if (!frame) { io.err('local: can only be used inside a function\n'); return 1; }
   for (const a of args) { const [k, ...v] = a.split('='); if (!frame.has(k)) frame.set(k, this.vars.get(k)); this.vars.set(k, v.length ? v.join('=') : (this.vars.get(k) ?? '')); }
 });
-B(['declare', 'typeset'], { summary: 'Объявить переменные', usage: 'declare [-x] [-p] имя[=значение]…' }, function (args, io) {
+B(['declare', 'typeset'], { summary: 'Declare variables', usage: 'declare [-x] [-p] name[=value]…' }, function (args, io) {
   const x = args.includes('-x'); const names = args.filter((a) => !a.startsWith('-'));
   if (!names.length) return BUILTINS.set.call(this, [], io);
   const frame = this.locals[this.locals.length - 1];
   for (const a of names) { const [k, ...v] = a.split('='); if (frame && !frame.has(k)) frame.set(k, this.vars.get(k)); if (v.length) this.set(k, v.join('=')); else if (!this.vars.has(k)) this.set(k, ''); if (x) this.exported.add(k); }
 });
-B('readonly', { summary: 'Задать переменную (в nsh не защищается от изменения)', usage: 'readonly имя=значение' }, function (args) { for (const a of args) { const [k, ...v] = a.split('='); if (v.length) this.set(k, v.join('=')); } });
-B('let', { summary: 'Вычислить арифметические выражения', usage: 'let выражение…', examples: [['let i=i+1', '']] }, function (args) { let v = 0; for (const a of args) v = this.arith(a); return v ? 0 : 1; });
-B('read', { summary: 'Прочитать строку из ввода в переменные', usage: 'read [-r] [-s] [-p подсказка] [имя…]', opts: [['-p текст', 'показать подсказку'], ['-s', 'не показывать ввод (пароли)'], ['-r', 'не обрабатывать \\']], examples: [['read -p "Имя: " name', ''], ['cat list.txt | while read line; do echo "> $line"; done', '']] }, async function (args, io) {
+B('readonly', { summary: 'Set a variable (nsh does not protect it from changes)', usage: 'readonly name=value' }, function (args) { for (const a of args) { const [k, ...v] = a.split('='); if (v.length) this.set(k, v.join('=')); } });
+B('let', { summary: 'Evaluate arithmetic expressions', usage: 'let expression…', examples: [['let i=i+1', '']] }, function (args) { let v = 0; for (const a of args) v = this.arith(a); return v ? 0 : 1; });
+B('read', { summary: 'Read a line of input into variables', usage: 'read [-r] [-s] [-p prompt] [name…]', opts: [['-p text', 'show a prompt'], ['-s', "don't show the input (passwords)"], ['-r', "don't process \\"]], examples: [['read -p "Name: " name', ''], ['cat list.txt | while read line; do echo "> $line"; done', '']] }, async function (args, io) {
   const { flags, rest } = getopts(args, 'rsp:n:t:');
   let line;
   if (io.stdin?.piped) line = io.stdin.line();
@@ -814,58 +814,58 @@ B('read', { summary: 'Прочитать строку из ввода в пер�
   const parts = line.trim().split(IFS_WS);
   names.forEach((n, k) => this.set(n, k === names.length - 1 ? parts.slice(k).join(' ') : (parts[k] ?? '')));
 });
-B(['test', '['], { summary: 'Проверить условие', usage: 'test выражение\n[ выражение ]', desc: 'Код возврата 0 — условие истинно. Строки: = != -z -n. Числа: -eq -ne -lt -le -gt -ge. Файлы: -e -f -d -s -r -w -x, -nt -ot. Логика: ! -a -o ( ).', examples: [['[ -f notes.txt ] && echo есть', ''], ['test "$a" -gt 5', '']] }, async function (args, io) {
-  if (this._testName === '[' || args[args.length - 1] === ']') { if (args[args.length - 1] !== ']') throw new UsageError('нет закрывающей «]»'); args = args.slice(0, -1); }
+B(['test', '['], { summary: 'Check a condition', usage: 'test expression\n[ expression ]', desc: 'Exit code 0 means the condition is true. Strings: = != -z -n. Numbers: -eq -ne -lt -le -gt -ge. Files: -e -f -d -s -r -w -x, -nt -ot. Logic: ! -a -o ( ).', examples: [['[ -f notes.txt ] && echo exists', ''], ['test "$a" -gt 5', '']] }, async function (args, io) {
+  if (this._testName === '[' || args[args.length - 1] === ']') { if (args[args.length - 1] !== ']') throw new UsageError('missing closing “]”'); args = args.slice(0, -1); }
   return (await evalTest(this, args, false)) ? 0 : 1;
 });
-B('[[', { summary: 'Расширенная проверка условия', usage: '[[ выражение ]]', desc: 'Как [ ], но поддерживает && || внутри, == и != с шаблонами (*, ?) и =~ с регулярными выражениями (совпадение в $BASH_REMATCH).', examples: [['[[ $f == *.txt && -s $f ]]', '']] }, async function (args) {
-  if (args[args.length - 1] !== ']]') throw new UsageError('нет закрывающей «]]»');
+B('[[', { summary: 'Extended condition check', usage: '[[ expression ]]', desc: 'Like [ ], but supports && || inside, == and != with patterns (*, ?) and =~ with regular expressions (match in $BASH_REMATCH).', examples: [['[[ $f == *.txt && -s $f ]]', '']] }, async function (args) {
+  if (args[args.length - 1] !== ']]') throw new UsageError('missing closing “]]”');
   return (await evalTest(this, args.slice(0, -1), true)) ? 0 : 1;
 });
-B('true', { summary: 'Ничего не делать, успешно', usage: 'true' }, () => 0);
-B(':', { summary: 'Пустая команда (успех)', usage: ':' }, () => 0);
-B('false', { summary: 'Ничего не делать, с ошибкой', usage: 'false' }, () => 1);
-B(['type', 'which', 'command'], { summary: 'Показать, что выполнится под этим именем', usage: 'type имя…\nwhich имя…\ncommand [-v] имя [арг…]' }, async function (args, io) {
+B('true', { summary: 'Do nothing, successfully', usage: 'true' }, () => 0);
+B(':', { summary: 'Empty command (success)', usage: ':' }, () => 0);
+B('false', { summary: 'Do nothing, with an error', usage: 'false' }, () => 1);
+B(['type', 'which', 'command'], { summary: 'Show what runs under this name', usage: 'type name…\nwhich name…\ncommand [-v] name [arg…]' }, async function (args, io) {
   if (this._cmdName === 'command' && args[0] !== '-v' && args[0] !== '-V') { // command name args: run, bypassing functions
     const [n, ...r] = args; if (!n) return 0;
     if (BUILTINS[n]) return BUILTINS[n].call(this, r, io);
     const c = COMMANDS.get(n); if (c) return this.runCommand(c, n, r, io, {});
-    io.err(`command: ${n}: не найдена\n`); return 127;
+    io.err(`command: ${n}: not found\n`); return 127;
   }
   let st = 0;
   for (const n of args.filter((a) => a !== '-v' && a !== '-V' && a !== '-a')) {
-    if (this.aliases.has(n)) io.out(`${n} — псевдоним для «${this.aliases.get(n)}»\n`);
-    else if (this.functions.has(n)) io.out(`${n} — функция\n`);
-    else if (BUILTINS[n]) io.out(`${n} — встроенная команда оболочки\n`);
-    else if (COMMANDS.has(n)) io.out(this._cmdName === 'which' ? `/System/bin/${n}\n` : `${n} — команда Nimbus (/System/bin/${n})\n`);
-    else if (await this.hooks.isApp?.(n)) io.out(`${n} — приложение (откроется в окне)\n`);
-    else { io.err(`${n}: не найдено\n`); st = 1; }
+    if (this.aliases.has(n)) io.out(`${n} is an alias for “${this.aliases.get(n)}”\n`);
+    else if (this.functions.has(n)) io.out(`${n} is a function\n`);
+    else if (BUILTINS[n]) io.out(`${n} is a shell builtin\n`);
+    else if (COMMANDS.has(n)) io.out(this._cmdName === 'which' ? `/System/bin/${n}\n` : `${n} is a Nimbus command (/System/bin/${n})\n`);
+    else if (await this.hooks.isApp?.(n)) io.out(`${n} is an app (opens in a window)\n`);
+    else { io.err(`${n}: not found\n`); st = 1; }
   }
   return st;
 });
-B('builtin', { summary: 'Выполнить встроенную команду', usage: 'builtin имя [арг…]' }, function (args, io) { const [n, ...r] = args; if (!BUILTINS[n]) { io.err(`builtin: ${n}: не встроенная команда\n`); return 1; } return BUILTINS[n].call(this, r, io); });
-B('exec', { summary: 'Выполнить команду (в nsh — как обычный вызов)', usage: 'exec команда [арг…]' }, function (args, io) { return args.length ? this.call(args, io) : 0; });
-B('time', { summary: 'Измерить время выполнения команды', usage: 'time команда [арг…]' }, async function (args, io) {
+B('builtin', { summary: 'Run a builtin command', usage: 'builtin name [arg…]' }, function (args, io) { const [n, ...r] = args; if (!BUILTINS[n]) { io.err(`builtin: ${n}: not a shell builtin\n`); return 1; } return BUILTINS[n].call(this, r, io); });
+B('exec', { summary: 'Run a command (in nsh, same as a normal call)', usage: 'exec command [arg…]' }, function (args, io) { return args.length ? this.call(args, io) : 0; });
+B('time', { summary: 'Time a command', usage: 'time command [arg…]' }, async function (args, io) {
   const t0 = performance.now(); const st = args.length ? await this.call(args, io) : 0;
   const s = (performance.now() - t0) / 1000;
   io.err(`\nreal\t${Math.floor(s / 60)}m${(s % 60).toFixed(3)}s\n`); return st;
 });
-B('jobs', { summary: 'Список фоновых задач', usage: 'jobs' }, function (args, io) {
-  for (const j of this.jobs) io.out(`[${j.id}]  ${j.state === 'running' ? 'Выполняется' : j.state === 'killed' ? 'Прервано   ' : 'Готово     '}  ${j.cmd}\n`);
+B('jobs', { summary: 'List background jobs', usage: 'jobs' }, function (args, io) {
+  for (const j of this.jobs) io.out(`[${j.id}]  ${j.state === 'running' ? 'Running    ' : j.state === 'killed' ? 'Killed     ' : 'Done       '}  ${j.cmd}\n`);
   this.jobs = this.jobs.filter((j) => j.state === 'running');
 });
-B(['wait', 'fg'], { summary: 'Дождаться фоновой задачи', usage: 'wait [%n]\nfg [%n]' }, async function (args, io) {
+B(['wait', 'fg'], { summary: 'Wait for a background job', usage: 'wait [%n]\nfg [%n]' }, async function (args, io) {
   const pick = args[0] ? this.jobs.filter((j) => String(j.id) === args[0].replace('%', '') || String(j.pid) === args[0]) : this.jobs;
   await Promise.race([Promise.all(pick.map((j) => j.promise)), new Promise((_, rej) => io.signal?.addEventListener('abort', () => rej(new Interrupt()), { once: true }))]);
   return pick[pick.length - 1]?.status ?? 0;
 });
-B('history', { summary: 'История команд', usage: 'history [-c] [n]', opts: [['-c', 'очистить историю']], desc: '!! повторяет последнюю команду, !n — команду с номером n, !текст — последнюю, начинающуюся с текста. Ctrl+R — поиск по истории.' }, async function (args, io) {
+B('history', { summary: 'Command history', usage: 'history [-c] [n]', opts: [['-c', 'clear the history']], desc: '!! repeats the last command, !n the command with number n, !text the last one starting with text. Ctrl+R searches the history.' }, async function (args, io) {
   if (args[0] === '-c') { await this.hooks.clearHistory?.(); return 0; }
   const h = (await this.hooks.history?.()) || [];
   const n = Number(args[0]) || h.length;
   h.slice(-n).forEach((c, k) => io.out(`${String(h.length - Math.min(n, h.length) + k + 1).padStart(5)}  ${c}\n`));
 });
-B('help', { summary: 'Список команд или справка по одной', usage: 'help [команда]' }, async function (args, io) {
+B('help', { summary: 'List of commands, or help for one', usage: 'help [command]' }, async function (args, io) {
   if (args[0]) return this.call(['man', args[0]], io);
   return this.call(['commands'], io);
 });

@@ -17,12 +17,12 @@ export function zipList(buf) {
   const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
   let eocd = -1;
   for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-  if (eocd < 0) throw new Error('Это не ZIP-архив или он повреждён');
+  if (eocd < 0) throw new Error('This is not a ZIP archive, or it is damaged');
   const count = dv.getUint16(eocd + 10, true);
   let p = dv.getUint32(eocd + 16, true);
   const out = [];
   for (let i = 0; i < count; i++) {
-    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('Повреждён каталог ZIP');
+    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('The ZIP directory is damaged');
     const flags = dv.getUint16(p + 8, true), method = dv.getUint16(p + 10, true);
     const time = dv.getUint16(p + 12, true), date = dv.getUint16(p + 14, true);
     const crc = dv.getUint32(p + 16, true), csize = dv.getUint32(p + 20, true), size = dv.getUint32(p + 24, true);
@@ -45,15 +45,15 @@ function decodeCp866(b) {
 export async function zipExtract(buf, entry) {
   const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
   const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
-  if (entry.encrypted) throw new Error(`${entry.name}: архив защищён паролем`);
+  if (entry.encrypted) throw new Error(`${entry.name}: the archive is password-protected`);
   const p = entry.local;
   const start = p + 30 + dv.getUint16(p + 26, true) + dv.getUint16(p + 28, true);
   const data = u8.subarray(start, start + entry.csize);
   let out;
   if (entry.method === 0) out = data.slice();
   else if (entry.method === 8) out = await inflateRaw(data);
-  else throw new Error(`${entry.name}: неподдерживаемый метод сжатия (${entry.method})`);
-  if (crc32(out) !== entry.crc) throw new Error(`${entry.name}: контрольная сумма не совпадает`);
+  else throw new Error(`${entry.name}: unsupported compression method (${entry.method})`);
+  if (crc32(out) !== entry.crc) throw new Error(`${entry.name}: checksum mismatch`);
   return out;
 }
 // files: [{ name, data (Uint8Array|Blob|string), mtime?, dir? }]
@@ -153,7 +153,7 @@ export function archiveType(name, u8) {
 export async function openArchive(name, blob) {
   let u8 = await u8of(blob);
   let type = archiveType(name, u8);
-  if (!type) throw new Error('Неизвестный формат архива (поддерживаются ZIP, TAR, TGZ, GZ)');
+  if (!type) throw new Error('Unknown archive format (ZIP, TAR, TGZ and GZ are supported)');
   if (type === 'tgz') { u8 = await gunzip(u8); type = 'tar'; }
   if (type === 'gz') {
     const inner = name.replace(/\.gz$/i, '') || 'file';

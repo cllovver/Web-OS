@@ -108,11 +108,11 @@ export function dialog(o) {
   });
 }
 export const alertBox = (title, message, icon) => dialog({ title, message, icon });
-export const confirmBox = (title, message, { ok = 'OK', danger = false, icon } = {}) => dialog({ title, message, icon, buttons: [{ label: 'Отмена', value: false }, { label: ok, value: true, primary: !danger, danger }] });
+export const confirmBox = (title, message, { ok = 'OK', danger = false, icon } = {}) => dialog({ title, message, icon, buttons: [{ label: 'Cancel', value: false }, { label: ok, value: true, primary: !danger, danger }] });
 export async function prompt(title, { value = '', placeholder = '', message, ok = 'OK', type = 'text', validate, select } = {}) {
   const input = h('input', { class: 'field', type, value, placeholder, autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
   setTimeout(() => { input.focus(); if (select) input.setSelectionRange(...select); else input.select(); }, 40);
-  return dialog({ title, message, body: input, buttons: [{ label: 'Отмена', value: null }, { label: ok, value: () => input.value, primary: true }], validate: validate ? (v) => validate(v) : null });
+  return dialog({ title, message, body: input, buttons: [{ label: 'Cancel', value: null }, { label: ok, value: () => input.value, primary: true }], validate: validate ? (v) => validate(v) : null });
 }
 // A form dialog: fields [{name, label, type, value, options, placeholder}] → object | null
 export async function formDialog(title, fields, { ok = 'OK', message, validate, wide = true } = {}) {
@@ -127,7 +127,7 @@ export async function formDialog(title, fields, { ok = 'OK', message, validate, 
     return h('label', { class: 'col-flex', style: { gap: '4px', flexDirection: f.type === 'checkbox' ? 'row' : 'column', alignItems: f.type === 'checkbox' ? 'center' : 'stretch', justifyContent: 'space-between' } }, h('span', { class: 'small muted' }, f.label), el, f.hint ? h('span', { class: 'xs faint' }, f.hint) : null);
   }));
   const read = () => Object.fromEntries(Object.entries(inputs).map(([k, el]) => [k, el.type === 'checkbox' ? el.checked : el.value]));
-  return dialog({ title, message, body, wide, buttons: [{ label: 'Отмена', value: null }, { label: ok, value: read, primary: true }], validate });
+  return dialog({ title, message, body, wide, buttons: [{ label: 'Cancel', value: null }, { label: ok, value: read, primary: true }], validate });
 }
 // Sheet attached to a window (macOS style)
 export function sheet(win, build) {
@@ -217,7 +217,7 @@ export function searchField(placeholder, oninput, attrs = {}) {
 export async function setSetting(key, value) {
   try { return await sys.settings.set(key, value); }
   catch (e) {
-    if (e.needAdmin) return sys.users.withAdmin(() => sys.settings.set(key, value), 'Изменение системного параметра').catch(() => null);
+    if (e.needAdmin) return sys.users.withAdmin(() => sys.settings.set(key, value), 'Changing a system setting').catch(() => null);
     sys.shell?.toastError?.(e);
     throw e;
   }
@@ -244,7 +244,7 @@ export function row(label, control, { desc, icon, color, onclick, stack, cls } =
 export function group(title, rows, desc) {
   return h('section', {}, title ? h('div', { class: 'group-title' }, title) : null, h('div', { class: 'group' }, rows.filter(Boolean)), desc ? h('div', { class: 'group-desc' }, desc) : null);
 }
-export function limitNote(text, title = 'Ограничение браузера') { return h('div', { class: 'limit' }, sym('triangle-alert'), h('div', {}, h('b', {}, title + '. '), text)); }
+export function limitNote(text, title = 'Browser limitation') { return h('div', { class: 'limit' }, sym('triangle-alert'), h('div', {}, h('b', {}, title + '. '), text)); }
 export function tipNote(text) { return h('div', { class: 'tip' }, sym('info'), h('div', {}, text)); }
 export function progressBar(frac) { const i = h('i', { style: { width: (frac * 100) + '%' } }); const el = h('div', { class: 'progress' }, i); el.set = (f) => { i.style.width = (f * 100) + '%'; }; return el; }
 export function sortableTable(cols, rows, { onRow, onDbl, onContext: ctx, sort: s0, rowKey, selected } = {}) {
@@ -256,7 +256,7 @@ export function sortableTable(cols, rows, { onRow, onDbl, onContext: ctx, sort: 
     thead.replaceChildren(h('tr', {}, cols.map((c) => h('th', { class: ['sortable', c.r && 'r'], style: { width: c.w }, onclick: () => { sort = { key: c.key, desc: sort.key === c.key ? !sort.desc : !!c.descFirst }; render(); } }, c.label, sort.key === c.key ? sym(sort.desc ? 'chevron-down' : 'chevron-up') : null))));
     const col = cols.find((c) => c.key === sort.key);
     const v = (r) => col?.sortValue ? col.sortValue(r) : r[sort.key];
-    const sorted = [...rows].sort((a, b) => { const x = v(a), y = v(b); const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), 'ru', { numeric: true }); return sort.desc ? -c : c; });
+    const sorted = [...rows].sort((a, b) => { const x = v(a), y = v(b); const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), 'en-US', { numeric: true }); return sort.desc ? -c : c; });
     tbody.replaceChildren(...sorted.map((r) => {
       const tr = h('tr', { class: selected?.(r) ? 'sel' : '' }, cols.map((c) => h('td', { class: c.r ? 'r' : '', title: typeof r[c.key] === 'string' ? r[c.key] : '' }, c.render ? c.render(r) : (r[c.key] ?? ''))));
       if (onRow) tr.addEventListener('click', (e) => onRow(r, e, tr));

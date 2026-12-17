@@ -59,8 +59,8 @@ export class ProcessManager {
   async kill(pid, signal = 'TERM') {
     const p = this.get(pid);
     if (!p) throw err('ESRCH', String(pid));
-    if (p.critical && signal !== 'FORCE') throw err('EPERM', `${p.name} — системный процесс`);
-    if (p.user !== (sys.users?.current?.name) && p.user !== 'root' && !sys.users?.isElevated()) throw err('EPERM', 'процесс другого пользователя');
+    if (p.critical && signal !== 'FORCE') throw err('EPERM', `${p.name} is a system process`);
+    if (p.user !== (sys.users?.current?.name) && p.user !== 'root' && !sys.users?.isElevated()) throw err('EPERM', 'process of another user');
     if (signal === 'STOP') return this.suspend(p);
     if (signal === 'CONT') return this.resume(p);
     if (signal === 'TERM' && p.onTerm) { const ok = await p.onTerm(); if (ok === false) return false; }
@@ -90,17 +90,17 @@ export class ProcessManager {
     const p = this.spawn({ name, kind: 'service', critical: s.critical, user: 'root', icon: s.icon });
     s.proc = p; s.state = 'running'; s.since = Date.now();
     p.atExit(() => { s.state = 'stopped'; s.proc = null; s.stop?.(); this.bus.emit('service', { name, state: 'stopped' }); });
-    try { await s.start?.(p); } catch (e) { sys.log?.error('proc', `служба ${name} не запустилась: ${e.message}`); await this.reap(p, 1); s.state = 'failed'; throw e; }
-    sys.log?.info('proc', `служба ${name} запущена (pid ${p.pid})`);
+    try { await s.start?.(p); } catch (e) { sys.log?.error('proc', `service ${name} failed to start: ${e.message}`); await this.reap(p, 1); s.state = 'failed'; throw e; }
+    sys.log?.info('proc', `service ${name} started (pid ${p.pid})`);
     this.bus.emit('service', { name, state: 'running' });
     return s;
   }
   async stop(name) {
     const s = this.services.get(name);
     if (!s) throw err('ESRCH', name);
-    if (s.critical && !sys.users?.isElevated()) throw err('EPERM', `${name} — системная служба`);
+    if (s.critical && !sys.users?.isElevated()) throw err('EPERM', `${name} is a system service`);
     if (s.proc) await this.reap(s.proc, 0);
-    sys.log?.info('proc', `служба ${name} остановлена`);
+    sys.log?.info('proc', `service ${name} stopped`);
   }
   async restart(name) { await this.stop(name).catch(() => {}); return this.start(name); }
 

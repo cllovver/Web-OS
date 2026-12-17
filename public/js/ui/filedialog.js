@@ -9,8 +9,8 @@ import { DISPLAY } from '../core/vfs.js';
 
 function places() {
   const home = sys.fs.home();
-  return [[home, 'home', sys.users.current?.name || 'Дом'], [join(home, 'Desktop'), 'monitor', 'Рабочий стол'], [join(home, 'Documents'), 'file-text', 'Документы'],
-    [join(home, 'Downloads'), 'download', 'Загрузки'], [join(home, 'Pictures'), 'image', 'Изображения'], [join(home, 'Music'), 'music', 'Музыка'], [join(home, 'Movies'), 'film', 'Видео'], ['/', 'hard-drive', 'Nimbus HD']];
+  return [[home, 'home', sys.users.current?.name || 'Home'], [join(home, 'Desktop'), 'monitor', 'Desktop'], [join(home, 'Documents'), 'file-text', 'Documents'],
+    [join(home, 'Downloads'), 'download', 'Downloads'], [join(home, 'Pictures'), 'image', 'Pictures'], [join(home, 'Music'), 'music', 'Music'], [join(home, 'Movies'), 'film', 'Movies'], ['/', 'hard-drive', 'Nimbus HD']];
 }
 
 // accept: array of extensions ('txt') or kinds ('image', 'text'…); empty = everything.
@@ -27,7 +27,7 @@ function browser({ start, accept = [], multiple = false, foldersOnly = false, fo
     const parts = cur.split('/').filter(Boolean);
     fill(crumbs, h('button', { class: 'btn plain sm', onclick: () => go('/') }, 'Nimbus HD'), parts.map((p, k) => [sym('chevron-right', 'sm'), h('button', { class: 'btn plain sm', onclick: () => go('/' + parts.slice(0, k + 1).join('/')) }, DISPLAY[p] || p)]));
     items = (await sys.fs.list(cur).catch(() => [])).filter((e) => !e.name.startsWith('.') && (!foldersOnly || e.type === 'dir'))
-      .sort((a, b) => (a.type === 'dir') - (b.type === 'dir') ? (b.type === 'dir') - (a.type === 'dir') : a.name.localeCompare(b.name, 'ru', { numeric: true }));
+      .sort((a, b) => (a.type === 'dir') - (b.type === 'dir') ? (b.type === 'dir') - (a.type === 'dir') : a.name.localeCompare(b.name, 'en-US', { numeric: true }));
     fill(list, items.length ? items.map((e) => {
       const enabled = ok(e);
       const row = h('button', { class: ['fdlg-row', sel.has(e.path) && 'sel'], disabled: !enabled, role: 'option', 'aria-selected': String(sel.has(e.path)),
@@ -36,7 +36,7 @@ function browser({ start, accept = [], multiple = false, foldersOnly = false, fo
         h('span', { class: 'fdlg-ico', html: e.type === 'dir' ? folderIcon(e.name) : fileIcon(e) }), h('span', { class: 'ellipsis grow' }, DISPLAY[e.name] && dirname(e.path) === sys.fs.home() ? DISPLAY[e.name] : e.name),
         h('span', { class: 'small muted num' }, e.type === 'dir' ? '' : humanSize(e.size)), h('span', { class: 'small muted' }, fmtDate(e.mtime)));
       return row;
-    }) : h('div', { class: 'empty small' }, 'Папка пуста'));
+    }) : h('div', { class: 'empty small' }, 'Folder is empty'));
   };
   const go = (p) => { cur = p; sel.clear(); onPick?.([], false); render(); };
   render();
@@ -44,32 +44,32 @@ function browser({ start, accept = [], multiple = false, foldersOnly = false, fo
 }
 
 // → array of paths (multiple) / one path / null
-export async function openFile({ title = 'Открыть', accept = [], multiple = false, start, folders = false } = {}) {
+export async function openFile({ title = 'Open', accept = [], multiple = false, start, folders = false } = {}) {
   let picked = [];
   const b = browser({ start: start || join(sys.fs.home(), 'Documents'), accept, multiple, folders, onPick: (p, dbl) => { picked = p; if (dbl) b.el.closest('.alert')?.querySelector('.btn.primary')?.click(); } });
-  const res = await dialog({ title, wide: true, body: b.el, buttons: [{ label: 'Отмена', value: null }, { label: 'Открыть', value: () => picked, primary: true }], validate: (v) => (!v.length ? 'Выберите файл' : null) });
+  const res = await dialog({ title, wide: true, body: b.el, buttons: [{ label: 'Cancel', value: null }, { label: 'Open', value: () => picked, primary: true }], validate: (v) => (!v.length ? 'Choose a file' : null) });
   if (!res?.length) return null;
   return multiple ? res : res[0];
 }
 
 // → full path or null. Asks before replacing an existing file.
-export async function saveFile({ title = 'Сохранить', name = 'Без названия.txt', dir } = {}) {
-  const field = h('input', { class: 'field', value: name, autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Имя файла' });
+export async function saveFile({ title = 'Save', name = 'Untitled.txt', dir } = {}) {
+  const field = h('input', { class: 'field', value: name, autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'File name' });
   const b = browser({ start: dir || join(sys.fs.home(), 'Documents'), onPick: (p) => { if (p[0]) field.value = basename(p[0]); } });
   setTimeout(() => { field.focus(); const dot = field.value.lastIndexOf('.'); field.setSelectionRange(0, dot > 0 ? dot : field.value.length); }, 60);
-  const body = h('div', { class: 'col-flex', style: { gap: '10px' } }, h('label', { class: 'row-flex', style: { gap: '8px' } }, h('span', { class: 'small muted' }, 'Имя:'), field), b.el);
-  return dialog({ title, wide: true, body, buttons: [{ label: 'Отмена', value: null }, { label: 'Сохранить', value: () => join(b.dir, field.value.trim()), primary: true }],
+  const body = h('div', { class: 'col-flex', style: { gap: '10px' } }, h('label', { class: 'row-flex', style: { gap: '8px' } }, h('span', { class: 'small muted' }, 'Name:'), field), b.el);
+  return dialog({ title, wide: true, body, buttons: [{ label: 'Cancel', value: null }, { label: 'Save', value: () => join(b.dir, field.value.trim()), primary: true }],
     validate: async (p) => {
       const n = basename(p);
-      if (!n || /[/\0]/.test(field.value) || n === '.' || n === '..') return 'Недопустимое имя файла';
+      if (!n || /[/\0]/.test(field.value) || n === '.' || n === '..') return 'Invalid file name';
       const st = await sys.fs.stat(p).catch(() => null);
-      if (st?.type === 'dir') return 'Это папка';
-      if (st && !(await dialog({ title: `«${n}» уже существует`, message: 'Заменить его?', buttons: [{ label: 'Отмена', value: false }, { label: 'Заменить', value: true, danger: true }] }))) return 'Выберите другое имя';
+      if (st?.type === 'dir') return 'This is a folder';
+      if (st && !(await dialog({ title: `“${n}” already exists`, message: 'Replace it?', buttons: [{ label: 'Cancel', value: false }, { label: 'Replace', value: true, danger: true }] }))) return 'Choose another name';
       return null;
     } });
 }
 
-export async function chooseFolder({ title = 'Выберите папку', start } = {}) {
+export async function chooseFolder({ title = 'Choose a folder', start } = {}) {
   const b = browser({ start: start || sys.fs.home(), foldersOnly: true });
-  return dialog({ title, wide: true, body: b.el, buttons: [{ label: 'Отмена', value: null }, { label: 'Выбрать', value: () => b.selected[0] || b.dir, primary: true }] });
+  return dialog({ title, wide: true, body: b.el, buttons: [{ label: 'Cancel', value: null }, { label: 'Choose', value: () => b.selected[0] || b.dir, primary: true }] });
 }

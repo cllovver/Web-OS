@@ -9,12 +9,12 @@ import { kv } from '../core/kv.js';
 
 const MENUBAR = () => (sys.settings.get('appearance.menubarAutohide') ? 0 : document.getElementById('menubar')?.offsetHeight || 28);
 const LAYOUTS = [
-  { name: 'Половины', zones: [[0, 0, .5, 1], [.5, 0, .5, 1]] },
-  { name: 'Две трети', zones: [[0, 0, 2 / 3, 1], [2 / 3, 0, 1 / 3, 1]] },
-  { name: 'Трети', zones: [[0, 0, 1 / 3, 1], [1 / 3, 0, 1 / 3, 1], [2 / 3, 0, 1 / 3, 1]] },
-  { name: 'Четверти', zones: [[0, 0, .5, .5], [.5, 0, .5, .5], [0, .5, .5, .5], [.5, .5, .5, .5]] },
-  { name: 'Главное + две', zones: [[0, 0, .5, 1], [.5, 0, .5, .5], [.5, .5, .5, .5]] },
-  { name: 'Центр', zones: [[0, 0, .25, 1], [.25, 0, .5, 1], [.75, 0, .25, 1]] },
+  { name: 'Halves', zones: [[0, 0, .5, 1], [.5, 0, .5, 1]] },
+  { name: 'Two Thirds', zones: [[0, 0, 2 / 3, 1], [2 / 3, 0, 1 / 3, 1]] },
+  { name: 'Thirds', zones: [[0, 0, 1 / 3, 1], [1 / 3, 0, 1 / 3, 1], [2 / 3, 0, 1 / 3, 1]] },
+  { name: 'Quarters', zones: [[0, 0, .5, .5], [.5, 0, .5, .5], [0, .5, .5, .5], [.5, .5, .5, .5]] },
+  { name: 'Main + Two', zones: [[0, 0, .5, 1], [.5, 0, .5, .5], [.5, .5, .5, .5]] },
+  { name: 'Center', zones: [[0, 0, .25, 1], [.25, 0, .5, 1], [.75, 0, .25, 1]] },
 ];
 const ZONES = { left: [0, 0, .5, 1], right: [.5, 0, .5, 1], top: [0, 0, 1, 1], tl: [0, 0, .5, .5], tr: [.5, 0, .5, .5], bl: [0, .5, .5, .5], br: [.5, .5, .5, .5] };
 
@@ -42,9 +42,9 @@ class Win {
     this.toolbar = h('div', { class: 'win-toolbar' });
     const tl = (cls, label, fn, icon) => h('button', { class: `tl ${cls}`, 'aria-label': label, tabindex: -1, onclick: (e) => { e.stopPropagation(); fn(e); }, html: svgSym(icon) });
     this.lights = h('div', { class: 'traffic' },
-      tl('close', 'Закрыть', () => this.close(), 'x'),
-      tl('min', 'Свернуть', () => this.minimize(), 'minus'),
-      tl('max', 'Развернуть', (e) => (e.altKey ? this.toggleMaximize() : this.state === 'fullscreen' ? this.setFullscreen(false) : this.toggleMaximize()), 'maximize-2'));
+      tl('close', 'Close', () => this.close(), 'x'),
+      tl('min', 'Minimize', () => this.minimize(), 'minus'),
+      tl('max', 'Zoom', (e) => (e.altKey ? this.toggleMaximize() : this.state === 'fullscreen' ? this.setFullscreen(false) : this.toggleMaximize()), 'maximize-2'));
     this.titlebar = h('div', { class: 'win-titlebar' }, this.lights, this.titleEl, this.toolbar);
     this.body = h('div', { class: 'win-body' });
     this.el = h('div', { class: ['win', `chrome-${this.chrome}`, o.cls], dataset: { app: this.app?.id || '', win: this.id }, role: 'dialog', 'aria-label': this.title, tabindex: -1 }, this.titlebar, this.body);
@@ -327,10 +327,10 @@ export class WM {
   showLayouts(w, anchor) {
     const grid = h('div', { class: 'snap-layouts' }, LAYOUTS.map((L) => h('div', { class: 'sl', title: L.name }, L.zones.map((z) => h('button', { class: 'slz', style: { left: z[0] * 100 + '%', top: z[1] * 100 + '%', width: z[2] * 100 + '%', height: z[3] * 100 + '%' }, 'aria-label': L.name, onclick: () => { pop.close(); w.snap(null, z); this.snapAssistFrac(w, L, z); } })))));
     const extra = h('div', { class: 'row-flex', style: { marginTop: '10px', gap: '6px' } },
-      h('button', { class: 'btn sm', onclick: () => { pop.close(); w.setFullscreen(true); } }, sym('maximize', 'sm'), 'Полный экран'),
-      h('button', { class: 'btn sm', onclick: () => { pop.close(); w.center(); } }, 'По центру'),
-      this.spaces.length > 1 ? h('button', { class: 'btn sm', onclick: () => { pop.close(); this.moveToSpace(w, (w.space + 1) % this.spaces.length); } }, 'На другой стол') : null);
-    const pop = popover(anchor, h('div', {}, h('div', { class: 'small muted', style: { marginBottom: '8px' } }, 'Макеты окон'), grid, extra));
+      h('button', { class: 'btn sm', onclick: () => { pop.close(); w.setFullscreen(true); } }, sym('maximize', 'sm'), 'Full Screen'),
+      h('button', { class: 'btn sm', onclick: () => { pop.close(); w.center(); } }, 'Center'),
+      this.spaces.length > 1 ? h('button', { class: 'btn sm', onclick: () => { pop.close(); this.moveToSpace(w, (w.space + 1) % this.spaces.length); } }, 'To Another Desktop') : null);
+    const pop = popover(anchor, h('div', {}, h('div', { class: 'small muted', style: { marginBottom: '8px' } }, 'Window Layouts'), grid, extra));
   }
   snapAssistFrac(w, L, z) {
     const rest = L.zones.filter((x) => x !== z);
@@ -344,7 +344,7 @@ export class WM {
     const a = this.area();
     const z = zones[0];
     const box = h('div', { id: 'snap-assist', style: { left: a.x + a.w * z[0] + 6 + 'px', top: a.y + a.h * z[1] + 6 + 'px', width: a.w * z[2] - 12 + 'px', height: a.h * z[3] - 12 + 'px' } },
-      h('div', { class: 'sa-title' }, 'Выберите окно для этой части экрана'),
+      h('div', { class: 'sa-title' }, 'Choose a window for this part of the screen'),
       h('div', { class: 'sa-list' }, others.map((o) => h('button', { class: 'sa-item', onclick: () => { box.remove(); o.focus(); o.snap(null, z); if (zones.length > 1) this.assist(o, zones.slice(1)); } }, h('span', { class: 'sa-icon', html: appIcon(o.app?.icon || 'generic') }), h('span', { class: 'ellipsis' }, o.title)))));
     document.getElementById('os').append(box);
     hydrateIcons(box);
@@ -414,11 +414,11 @@ export class WM {
     const renderBar = () => bar.replaceChildren(...this.spaces.map((s, i) => {
       const thumb = h('div', { class: ['mc-space', i === this.space && 'on'], dataset: { i } },
         h('div', { class: 'mc-thumb wallpaper' }, this.wins.filter((w) => w.space === i && !w.minimized).map((w) => h('i', { style: { left: w.x / vw() * 100 + '%', top: w.y / vh() * 100 + '%', width: w.w / vw() * 100 + '%', height: w.h / vh() * 100 + '%' } }))),
-        h('span', {}, `Стол ${i + 1}`),
-        this.spaces.length > 1 ? h('button', { class: 'mc-x', 'aria-label': 'Удалить рабочий стол', html: svgSym('x', 'sm'), onclick: (e) => { e.stopPropagation(); this.removeSpace(i); this.exitMission(); this.mission(); } }) : null);
+        h('span', {}, `Desktop ${i + 1}`),
+        this.spaces.length > 1 ? h('button', { class: 'mc-x', 'aria-label': 'Remove Desktop', html: svgSym('x', 'sm'), onclick: (e) => { e.stopPropagation(); this.removeSpace(i); this.exitMission(); this.mission(); } }) : null);
       thumb.addEventListener('click', () => { this.switchSpace(i); this.exitMission(); this.mission(); });
       return thumb;
-    }), h('button', { class: 'mc-add', 'aria-label': 'Новый рабочий стол', html: svgSym('plus', 'lg'), onclick: () => { this.addSpace(); this.exitMission(); this.mission(); } }));
+    }), h('button', { class: 'mc-add', 'aria-label': 'New Desktop', html: svgSym('plus', 'lg'), onclick: () => { this.addSpace(); this.exitMission(); this.mission(); } }));
     renderBar();
     ov.replaceChildren(bar);
     sys.theme.applyWallpaper();
@@ -452,7 +452,7 @@ export class WM {
       };
       w.el.addEventListener('pointerdown', w._mcDown, true);
     });
-    if (!ws.length) ov.append(h('div', { class: 'mc-empty' }, 'На этом рабочем столе нет открытых окон'));
+    if (!ws.length) ov.append(h('div', { class: 'mc-empty' }, 'No open windows on this desktop'));
     ov.onclick = (e) => { if (e.target === ov) this.exitMission(); };
     this._mcEsc = (e) => { if (e.key === 'Escape') { e.preventDefault(); this.exitMission(); } };
     addEventListener('keydown', this._mcEsc, true);

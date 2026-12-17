@@ -78,7 +78,7 @@ export async function importFiles(files, dir) {
     try { await sys.fs.write(await sys.fs.freeName(dir, f.name), f); ok++; }
     catch (err) { sys.shell.toastError(err, f.name); }
   }
-  if (ok) sys.notify.post({ app: 'finder', title: 'Файлы добавлены', body: `${ok} → ${dir.replace(sys.fs.home(), '~')}`, icon: 'download', transient: true, sound: false });
+  if (ok) sys.notify.post({ app: 'finder', title: 'Files added', body: `${ok} → ${dir.replace(sys.fs.home(), '~')}`, icon: 'download', transient: true, sound: false });
   return ok;
 }
 export function pickFiles({ multiple = true, accept = '' } = {}) {

@@ -67,7 +67,7 @@ export function createServer({ dataDir = process.env.NIMBUS_DATA || path.join(RO
   // Every state-changing API call must carry this header. Browsers can't add it cross-site without CORS,
   // which we never grant, so this (plus SameSite=Strict cookies) blocks CSRF.
   const csrf = (req, res, next) => (['GET', 'HEAD'].includes(req.method) || req.get('x-nimbus') === '1' ? next() : res.status(403).json({ error: 'CSRF' }));
-  const guard = (req, res, next) => (authed(req) ? next() : res.status(401).json({ error: 'Требуется вход' }));
+  const guard = (req, res, next) => (authed(req) ? next() : res.status(401).json({ error: 'Sign-in required' }));
   const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
   const qpath = (req) => normPath(String(req.query.path ?? req.body?.path ?? '/'));
 
@@ -77,9 +77,9 @@ export function createServer({ dataDir = process.env.NIMBUS_DATA || path.join(RO
   app.get('/api/status', (req, res) => res.json({ mode: 'server', version: VERSION, authed: authed(req), configured: auth.configured, lockedMs: auth.lockRemaining(ip(req)) }));
 
   app.post('/api/login', wrap(async (req, res) => {
-    if (!auth.configured) return res.status(503).json({ error: 'Пароль ещё не задан на сервере (npm run set-password)' });
+    if (!auth.configured) return res.status(503).json({ error: "The password isn't set on the server yet (npm run set-password)" });
     const r = await auth.login(req.body?.password, ip(req));
-    if (!r.ok) return res.status(r.lockedMs ? 429 : 401).json({ error: r.lockedMs ? 'Слишком много попыток' : 'Неверный пароль', lockedMs: r.lockedMs, attemptsLeft: r.attemptsLeft });
+    if (!r.ok) return res.status(r.lockedMs ? 429 : 401).json({ error: r.lockedMs ? 'Too many attempts' : 'Wrong password', lockedMs: r.lockedMs, attemptsLeft: r.attemptsLeft });
     const secure = req.secure ? '; Secure' : '';
     res.set('Set-Cookie', `${COOKIE}=${r.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${7 * 86400}${secure}`);
     res.json({ ok: true });
@@ -95,7 +95,7 @@ export function createServer({ dataDir = process.env.NIMBUS_DATA || path.join(RO
 
   app.post('/api/password', (req, res) => {
     const { current, next } = req.body || {};
-    if (!verifyPassword(current, auth.state.hash)) { auth.log('password-change-denied', ip(req)); return res.status(403).json({ error: 'Текущий пароль неверный' }); }
+    if (!verifyPassword(current, auth.state.hash)) { auth.log('password-change-denied', ip(req)); return res.status(403).json({ error: 'The current password is wrong' }); }
     const err = checkStrength(next);
     if (err) return res.status(400).json({ error: err });
     auth.setPassword(next);
@@ -108,7 +108,7 @@ export function createServer({ dataDir = process.env.NIMBUS_DATA || path.join(RO
   app.get('/api/settings', (req, res) => res.json(fs.existsSync(settingsFile) ? JSON.parse(fs.readFileSync(settingsFile, 'utf8')) : {}));
   app.put('/api/settings', (req, res) => {
     const json = JSON.stringify(req.body && typeof req.body === 'object' ? req.body : {});
-    if (json.length > 900000) return res.status(413).json({ error: 'Слишком большие настройки' });
+    if (json.length > 900000) return res.status(413).json({ error: 'The settings are too large' });
     fs.writeFileSync(settingsFile, json, { mode: 0o600 });
     res.json({ ok: true });
   });
@@ -120,7 +120,7 @@ export function createServer({ dataDir = process.env.NIMBUS_DATA || path.join(RO
   app.get('/api/fs/raw', wrap(async (req, res) => {
     const p = qpath(req);
     const st = await store.stat(p);
-    if (st.type !== 'file') throw httpErr(400, 'Это папка');
+    if (st.type !== 'file') throw httpErr(400, 'This is a folder');
     // Raw files are never allowed to run as pages on our origin (stored XSS protection). PDF needs the viewer.
     if (st.mime !== 'application/pdf') res.set('Content-Security-Policy', "sandbox; default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'");
     res.set('Cache-Control', 'private, no-cache');
@@ -131,7 +131,7 @@ export function createServer({ dataDir = process.env.NIMBUS_DATA || path.join(RO
   }));
   app.put('/api/fs/file', wrap(async (req, res) => {
     const p = qpath(req);
-    if (p === '/' || !req.query.path) throw httpErr(400, 'Нет имени файла');
+    if (p === '/' || !req.query.path) throw httpErr(400, 'No file name');
     const r = await store.write(p, req, maxUpload);
     if (r.quarantined) auth.log('virus-blocked', ip(req), `${p}: ${r.scan.threats.map((t) => t.name).join(', ')}`);
     res.status(r.quarantined ? 409 : 200).json(r);
@@ -155,13 +155,13 @@ export function createServer({ dataDir = process.env.NIMBUS_DATA || path.join(RO
   app.post('/api/av/restore', wrap(async (req, res) => { const p = await store.restore(String(req.body.id)); auth.log('quarantine-restore', ip(req), p); res.json({ path: p }); }));
   app.delete('/api/av/quarantine', wrap(async (req, res) => { await store.purge(String(req.query.id)); res.json({ ok: true }); }));
 
-  app.use('/api', (req, res) => res.status(404).json({ error: 'Нет такого метода' }));
+  app.use('/api', (req, res) => res.status(404).json({ error: 'No such method' }));
   app.use(express.static(PUBLIC, { index: 'index.html', extensions: ['html'], setHeaders: (res, p) => { if (/\.(js|css|html)$/.test(p)) res.set('Cache-Control', 'no-cache'); } }));
 
   app.use((err, req, res, _next) => {
     const status = err.status || err.statusCode || 500;
     if (status >= 500) console.error(err);
-    res.status(status).json({ error: status >= 500 ? 'Ошибка сервера' : err.message });
+    res.status(status).json({ error: status >= 500 ? 'Server error' : err.message });
   });
 
   const server = http.createServer(app);
@@ -188,8 +188,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT || 8080);
   const { server, auth } = createServer();
   server.listen(port, () => {
-    console.log(`Nimbus запущен: http://localhost:${port}`);
-    if (!auth.configured) console.log('Пароль не задан. Выполни: npm run set-password (или задай NIMBUS_PASSWORD)');
+    console.log(`Nimbus is running: http://localhost:${port}`);
+    if (!auth.configured) console.log("The password isn't set. Run: npm run set-password (or set NIMBUS_PASSWORD)");
   });
   const stop = () => server.close(() => process.exit(0));
   process.on('SIGTERM', stop); process.on('SIGINT', stop);

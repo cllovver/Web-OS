@@ -7,11 +7,11 @@ import { perfView } from './taskmgr.js';
 export default {
   window: {},
   async main(ctx) {
-    const win = ctx.openWindow({ title: 'Монитор системы', width: 420, height: 560, minWidth: 300, minHeight: 320 });
+    const win = ctx.openWindow({ title: 'System Monitor', width: 420, height: 560, minWidth: 300, minHeight: 320 });
     const perf = perfView({ compact: true });
     const top = h('div', { class: 'tm-top' });
-    win.toolbar.append(h('span', { class: 'grow' }), h('button', { class: 'btn sm', onclick: () => sys.apps.launch('taskmgr') }, 'Диспетчер задач'));
-    win.body.append(h('div', { class: 'tm-scroll' }, perf, h('div', { class: 'side-sec' }, 'Самые активные'), top));
+    win.toolbar.append(h('span', { class: 'grow' }), h('button', { class: 'btn sm', onclick: () => sys.apps.launch('taskmgr') }, 'Task Manager'));
+    win.body.append(h('div', { class: 'tm-scroll' }, perf, h('div', { class: 'side-sec' }, 'Most active'), top));
     const draw = () => {
       perf.draw();
       const list = sys.proc.list().filter((p) => p.state !== 'zombie').sort((a, b) => (b.cpuPct || 0) - (a.cpuPct || 0) || b.cpu - a.cpu).slice(0, 6);

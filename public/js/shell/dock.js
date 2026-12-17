@@ -67,9 +67,9 @@ export class Dock {
     };
     const minimized = sys.settings.get('dock.minimizeToApp') ? [] : sys.wm.wins.filter((w) => w.minimized);
     const downloads = join(sys.fs.home(), 'Downloads');
-    const stack = h('button', { class: 'dock-item', dataset: { dropDir: downloads, stack: '1' }, 'aria-label': 'Загрузки' }, h('span', { class: 'd-ico', html: folderIcon('Downloads') }), h('span', { class: 'd-label' }, 'Загрузки'));
+    const stack = h('button', { class: 'dock-item', dataset: { dropDir: downloads, stack: '1' }, 'aria-label': 'Downloads' }, h('span', { class: 'd-ico', html: folderIcon('Downloads') }), h('span', { class: 'd-label' }, 'Downloads'));
     stack.addEventListener('click', () => this.openStack(stack, downloads));
-    const trash = h('button', { class: 'dock-item', dataset: { drop: 'trash' }, 'aria-label': 'Корзина' }, h('span', { class: 'd-ico', html: TRASH(this.trashCount > 0) }), h('span', { class: 'd-label' }, 'Корзина'));
+    const trash = h('button', { class: 'dock-item', dataset: { drop: 'trash' }, 'aria-label': 'Trash' }, h('span', { class: 'd-ico', html: TRASH(this.trashCount > 0) }), h('span', { class: 'd-label' }, 'Trash'));
     trash.addEventListener('click', () => sys.apps.launch('finder', { path: join(sys.fs.home(), '.Trash') }));
     trash.addEventListener('contextmenu', (e) => { e.preventDefault(); this.trashMenu(trash); });
     onLongPress(trash, () => this.trashMenu(trash));
@@ -78,7 +78,7 @@ export class Dock {
       b.addEventListener('click', () => w.restore());
       return b;
     });
-    const lp = h('button', { class: 'dock-item', 'aria-label': 'Все приложения', dataset: { launchpad: '1' } }, h('span', { class: 'd-ico', html: appIcon('launchpad') }), h('span', { class: 'd-label' }, 'Все приложения'));
+    const lp = h('button', { class: 'dock-item', 'aria-label': 'All Apps', dataset: { launchpad: '1' } }, h('span', { class: 'd-ico', html: appIcon('launchpad') }), h('span', { class: 'd-label' }, 'All Apps'));
     lp.addEventListener('click', () => sys.shell.launchpad());
     this.el.replaceChildren(lp, ...pinned.map(app), ...extra.map(app), ...(recent.length ? [h('div', { class: 'dock-sep' }), ...recent.map(app)] : []), h('div', { class: 'dock-sep' }), stack, ...mins, trash);
     hydrateIcons(this.el);
@@ -157,17 +157,17 @@ export class Dock {
     menu([
       ...wins.map((w) => ({ label: w.title || a.name, checked: sys.wm.active === w, icon: w.minimized ? 'minus' : null, action: () => w.minimized ? w.restore() : w.focus() })),
       wins.length ? { divider: true } : null,
-      !a.singleInstance || !running ? { label: running ? 'Новое окно' : 'Открыть', action: () => sys.apps.launch(id).catch((e) => sys.shell.toastError(e)) } : null,
-      { label: 'Параметры', items: [
-        { label: 'Оставить в Dock', checked: pins.includes(id), action: () => sys.settings.set('dock.pinned', pins.includes(id) ? pins.filter((x) => x !== id) : [...pins, id]) },
-        { label: 'Открывать при входе', checked: startup.includes(id), action: () => sys.settings.set('apps.startup', startup.includes(id) ? startup.filter((x) => x !== id) : [...startup, id]) },
-        { label: 'Показать в Finder', action: () => sys.apps.launch('finder', { path: '/Applications', select: a.name + '.app' }) },
-        { label: 'Сведения в App Store', action: () => sys.apps.launch('appstore', { app: id }) },
+      !a.singleInstance || !running ? { label: running ? 'New Window' : 'Open', action: () => sys.apps.launch(id).catch((e) => sys.shell.toastError(e)) } : null,
+      { label: 'Options', items: [
+        { label: 'Keep in Dock', checked: pins.includes(id), action: () => sys.settings.set('dock.pinned', pins.includes(id) ? pins.filter((x) => x !== id) : [...pins, id]) },
+        { label: 'Open at Login', checked: startup.includes(id), action: () => sys.settings.set('apps.startup', startup.includes(id) ? startup.filter((x) => x !== id) : [...startup, id]) },
+        { label: 'Show in Finder', action: () => sys.apps.launch('finder', { path: '/Applications', select: a.name + '.app' }) },
+        { label: 'View in App Store', action: () => sys.apps.launch('appstore', { app: id }) },
       ] },
       running ? { divider: true } : null,
-      running && wins.length ? { label: 'Скрыть окна', action: () => wins.forEach((w) => w.minimize()) } : null,
-      running ? { label: 'Завершить', action: () => sys.apps.quit(id) } : null,
-      running ? { label: 'Завершить принудительно', danger: true, action: async () => { for (const p of sys.apps.running(id)) await sys.proc.kill(p.pid, 'KILL'); } } : null,
+      running && wins.length ? { label: 'Hide Windows', action: () => wins.forEach((w) => w.minimize()) } : null,
+      running ? { label: 'Quit', action: () => sys.apps.quit(id) } : null,
+      running ? { label: 'Force Quit', danger: true, action: async () => { for (const p of sys.apps.running(id)) await sys.proc.kill(p.pid, 'KILL'); } } : null,
     ], this.menuPos(r), { anchor: el });
   }
   menuPos(r) {
@@ -178,8 +178,8 @@ export class Dock {
   }
   trashMenu(el) {
     menu([
-      { label: 'Открыть', action: () => sys.apps.launch('finder', { path: join(sys.fs.home(), '.Trash') }) },
-      { label: 'Очистить Корзину', danger: true, disabled: !this.trashCount, action: () => emptyTrash().catch((e) => sys.shell.toastError(e)) },
+      { label: 'Open', action: () => sys.apps.launch('finder', { path: join(sys.fs.home(), '.Trash') }) },
+      { label: 'Empty Trash', danger: true, disabled: !this.trashCount, action: () => emptyTrash().catch((e) => sys.shell.toastError(e)) },
     ], this.menuPos(rect(el)), { anchor: el });
   }
   async openStack(anchor, dir) {
@@ -188,8 +188,8 @@ export class Dock {
       const img = h('span', { class: 'si-img', html: fileIcon(e) });
       thumbnail(e, 48).then((u) => u && img.replaceChildren(h('img', { src: u, alt: '' }))).catch(() => {});
       return h('button', { class: 'stack-item', title: e.name, onclick: () => { pop.close(); sys.apps.open(e.path).catch((x) => sys.shell.toastError(x)); } }, img, h('span', {}, e.name));
-    }) : h('div', { class: 'muted', style: { gridColumn: '1/-1', padding: '20px', textAlign: 'center' } }, 'Папка пуста'));
-    const pop = popover(anchor, h('div', {}, h('div', { class: 'row-flex', style: { marginBottom: '8px' } }, h('b', { class: 'grow' }, 'Загрузки'), h('button', { class: 'btn sm', onclick: () => { pop.close(); sys.apps.launch('finder', { path: dir }); } }, 'Открыть в Finder')), grid), { side: sys.settings.get('dock.position') === 'bottom' ? 'top' : 'bottom' });
+    }) : h('div', { class: 'muted', style: { gridColumn: '1/-1', padding: '20px', textAlign: 'center' } }, 'Folder is empty'));
+    const pop = popover(anchor, h('div', {}, h('div', { class: 'row-flex', style: { marginBottom: '8px' } }, h('b', { class: 'grow' }, 'Downloads'), h('button', { class: 'btn sm', onclick: () => { pop.close(); sys.apps.launch('finder', { path: dir }); } }, 'Open in Finder')), grid), { side: sys.settings.get('dock.position') === 'bottom' ? 'top' : 'bottom' });
   }
   magnify(e) {
     if (!sys.settings.get('dock.magnify') || e.pointerType !== 'mouse' || document.body.classList.contains('file-dragging')) return;

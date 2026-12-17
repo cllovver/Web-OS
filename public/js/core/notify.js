@@ -60,8 +60,8 @@ export class Notifier {
     if (!due.length) return;
     for (const d of due) {
       const stop = () => sys.sound?.stopAlarm?.();
-      const actions = d.alarm ? [{ id: 'stop', label: 'Остановить', run: stop },
-        { id: 'snooze', label: 'Отложить на 9 мин', run: () => { stop(); this.schedule({ ...d, id: d.id + ':snooze', at: Date.now() + 9 * 60e3, repeat: undefined, done: undefined }); } }] : d.actions;
+      const actions = d.alarm ? [{ id: 'stop', label: 'Stop', run: stop },
+        { id: 'snooze', label: 'Snooze 9 min', run: () => { stop(); this.schedule({ ...d, id: d.id + ':snooze', at: Date.now() + 9 * 60e3, repeat: undefined, done: undefined }); } }] : d.actions;
       this.post({ ...d, actions, urgent: d.urgent ?? d.alarm, id: undefined, timeout: d.alarm ? 60e3 : d.timeout, onClick: d.alarm ? stop : undefined });
       if (d.alarm) sys.sound?.alarm?.(d.app);
       if (d.repeat === 'daily') d.at += 86400e3; else if (d.repeat === 'weekly') d.at += 7 * 86400e3; else d.done = true;

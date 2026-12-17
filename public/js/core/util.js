@@ -29,22 +29,19 @@ export const validName = (n) => !!n && n.length <= 255 && !/[/\0]/.test(n) && n 
 
 export function humanSize(n, digits) {
   if (n == null || isNaN(n)) return '—';
-  const u = ['Б', 'КБ', 'МБ', 'ГБ', 'ТБ'];
+  const u = ['B', 'KB', 'MB', 'GB', 'TB'];
   let i = 0;
   while (Math.abs(n) >= 1024 && i < u.length - 1) { n /= 1024; i++; }
   return (i ? n.toFixed(digits ?? (n < 10 ? 1 : 0)) : Math.round(n)) + ' ' + u[i];
 }
-export function plural(n, one, few, many) {
-  const a = Math.abs(n) % 100, b = a % 10;
-  return a > 10 && a < 20 ? many : b > 1 && b < 5 ? few : b === 1 ? one : many;
-}
-export const countWord = (n, one, few, many) => `${n} ${plural(n, one, few, many)}`;
+export const plural = (n, one, many) => (Math.abs(n) === 1 ? one : many);
+export const countWord = (n, one, many) => `${n} ${plural(n, one, many)}`;
 export function duration(ms) {
   const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
-  if (d) return `${d} д ${h} ч`;
-  if (h) return `${h} ч ${m} мин`;
-  if (m) return `${m} мин ${sec} с`;
-  return `${sec} с`;
+  if (d) return `${d} d ${h} h`;
+  if (h) return `${h} h ${m} min`;
+  if (m) return `${m} min ${sec} s`;
+  return `${sec} s`;
 }
 export const pad = (n, w = 2) => String(n).padStart(w, '0');
 export const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

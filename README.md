@@ -1,65 +1,65 @@
 # Nimbus
 
-Личная веб-система в стиле macOS. Открываешь сайт, вводишь пароль и попадаешь на свой рабочий стол: окна, Dock, Finder, Spotlight, облачные файлы, встроенный браузер, запуск программ и собственный антивирус. Сделано в первую очередь для iPad (касания, Safari, «На экран Домой»), но работает и с мышью и клавиатурой.
+A personal web OS in the style of macOS. Open the site, enter your password and you land on your own desktop: windows, Dock, Finder, Spotlight, cloud files, a built-in browser, running programs and its own antivirus. Made first of all for iPad (touch, Safari, "Add to Home Screen"), but it works with a mouse and keyboard too.
 
-## Что внутри (Nimbus 2)
+## What's inside (Nimbus 2)
 
 | | |
 |---|---|
-| **Рабочая среда** | Рабочий стол со значками и перетаскиванием, Dock, строка меню с часами и статусом, Пункт управления, Центр уведомлений, Spotlight (⌘ Пробел), все приложения (F4), несколько рабочих столов и Mission Control, переключатель окон, активные углы, история буфера обмена, восстановление сеанса. |
-| **Окна** | Перемещение, изменение размера с любого края, свернуть/развернуть/полный экран, прилипание к краям, макеты Snap (половины, трети, четверти), 30 системных сочетаний клавиш (их можно переназначить). |
-| **Ядро** | Процессы и службы (диспетчер задач, `ps`, `kill`, `systemctl`), пользователи и роли, права администратора (`sudo`), разрешения приложений, виртуальная ФС с точками монтирования, системный журнал, уведомления по расписанию. |
-| **Приложения** | Finder (вкладки, 4 вида, теги, история операций), Настройки (20 разделов, каждый параметр работает), Терминал (234 команды, конвейеры, сценарии `.nsh`), Браузер, Текст (подсветка кода), Заметки, Калькулятор (3 режима), Календарь (повторы, .ics), Часы (будильники, таймер), Диспетчер задач, Мониторинг, Сведения о системе, App Store, Архиватор (ZIP/TAR/GZip), Просмотр (фото и PDF), Плеер, Снимок экрана с разметкой, Shield, Справка. |
-| **Экосистема** | App Store с каталогом (`public/store`), установка/обновление/удаление, автообновление, разрешения, ассоциации файлов, автозагрузка. Сторонние приложения работают в изолированном фрейме и обращаются к системе через SDK `nimbus.*` (`man sdk`, шаблон — `sdk new Имя`). |
-| **Shield** | Свой лёгкий антивирус (`public/js/scanner.js`): сигнатуры SHA-256, EICAR, замаскированные программы, двойные расширения и RTLO, макросы, zip-бомбы, фишинговые формы, скрипты в SVG, эвристика вредоносных скриптов. Проверяет каждый сохраняемый файл, быстрая/полная проверка, карантин. |
-| **Вход и защита** | Только пароль, блокировка после нескольких ошибок с растущей паузой, автоблокировка экрана. На сервере: scrypt, cookie HttpOnly + SameSite=Strict, CSRF, строгий CSP, запрет встраивания, защита от SSRF. |
-| **Запуск файлов** | Песочница без доступа к данным системы: `.html`, `.js`, `.py` (Pyodide), DOS-программы (js-dos). Windows- и macOS-программы браузер выполнить не может — система так и говорит. |
+| **Workspace** | Desktop with icons and drag and drop, Dock, menu bar with clock and status, Control Center, Notification Center, Spotlight (⌘ Space), all apps (F4), multiple desktops and Mission Control, window switcher, hot corners, clipboard history, session restore. |
+| **Windows** | Move, resize from any edge, minimize/maximize/full screen, edge snapping, Snap layouts (halves, thirds, quarters), 30 system keyboard shortcuts (all can be remapped). |
+| **Kernel** | Processes and services (Task Manager, `ps`, `kill`, `systemctl`), users and roles, admin rights (`sudo`), app permissions, a virtual file system with mount points, system log, scheduled notifications. |
+| **Apps** | Finder (tabs, 4 views, tags, operation history), Settings (20 panes, every option works), Terminal (234 commands, pipes, `.nsh` scripts), Browser, Text (code highlighting), Notes, Calculator (3 modes), Calendar (repeats, .ics), Clock (alarms, timer), Task Manager, Monitor, System Information, App Store, Archiver (ZIP/TAR/GZip), Preview (photos and PDF), Player, Screenshot with markup, Shield, Help. |
+| **Ecosystem** | App Store with a catalog (`public/store`), install/update/remove, auto-update, permissions, file associations, login items. Third-party apps run in an isolated frame and talk to the system through the `nimbus.*` SDK (`man sdk`, template: `sdk new Name`). |
+| **Shield** | Its own light antivirus (`public/js/scanner.js`): SHA-256 signatures, EICAR, disguised programs, double extensions and RTLO, macros, zip bombs, phishing forms, scripts in SVG, heuristics for malicious scripts. Checks every file that is saved, quick/full scan, quarantine. |
+| **Sign-in and security** | Password only, lockout after several failures with a growing delay, automatic screen lock. On the server: scrypt, HttpOnly + SameSite=Strict cookie, CSRF, strict CSP, no framing, SSRF protection. |
+| **Running files** | A sandbox with no access to system data: `.html`, `.js`, `.py` (Pyodide), DOS programs (js-dos). A browser can't run Windows or macOS programs, and the system says so. |
 
-Ограничения браузера (Wi‑Fi, Bluetooth, яркость подсветки, громкость на iPad, снимок экрана в Safari, нативные программы) честно отмечены в самих приложениях и в Справке → «Возможности и ограничения», с ближайшей заменой.
+Browser limits (Wi‑Fi, Bluetooth, backlight brightness, volume on iPad, screenshots in Safari, native programs) are marked honestly in the apps themselves and in Help → "Features and Limitations", with the nearest alternative.
 
-## Два режима
+## Two modes
 
-* **Сервер** (полная версия): облако, браузер, журнал безопасности.
-* **На устройстве** (GitHub Pages, без сервера): файлы и настройки хранятся в браузере этого устройства (IndexedDB). Включается само, если сервера нет. Браузер-приложение само по себе показывает только сайты, которые разрешают встраивание; чтобы внутри Nimbus открывались любые сайты, подключите **сервер браузера** (ниже).
+* **Server** (full version): cloud, browser, security log.
+* **On device** (GitHub Pages, no server): files and settings are stored in this device's browser (IndexedDB). Turns on by itself when there is no server. On its own, the Browser app shows only sites that allow framing; to open any site inside Nimbus, connect a **browser server** (below).
 
-## Сервер браузера на Vercel (для Nimbus на GitHub Pages)
+## Browser server on Vercel (for Nimbus on GitHub Pages)
 
-Сервер браузера — отдельный маленький сервер только с Chromium (`server/relay.js`, на Vercel — функция `api/browser.js`). Сайт открывает Chromium на сервере, а Nimbus показывает страницу как картинку и передаёт касания и ввод с клавиатуры. Поэтому запрет «не показывать внутри других страниц» не мешает: открываются YouTube, поисковики, соцсети. Файлы остаются на устройстве: загрузки приходят в Nimbus, их проверяет Shield и кладёт в «Загрузки».
+The browser server is a separate small server with only Chromium (`server/relay.js`, on Vercel the function `api/browser.js`). The site opens in Chromium on the server, and Nimbus shows the page as an image and passes on taps and keyboard input. So a "don't show inside other pages" rule doesn't get in the way: YouTube, search engines and social networks open. Files stay on the device: downloads come into Nimbus, Shield checks them and puts them in Downloads.
 
-1. **Ключ.** В Nimbus: Браузер → Файл → «Сервер браузера…», поле «Ключ» оставьте пустым и нажмите «Сохранить». Nimbus создаст ключ и скопирует его.
-2. **Проект в Vercel.** В своём аккаунте Vercel: Add New → Project → Import Git Repository → этот репозиторий. Настройки оставьте как есть: Framework Preset — Other, Root Directory — `./`, Build Command — пусто. Всё нужное записано в `vercel.json` (функция `api/browser.js`, до 300 секунд на соединение, регион Франкфурт `fra1`).
-3. **Переменная.** До нажатия Deploy раскройте Environment Variables: имя `NIMBUS_BROWSER_KEY`, значение — ключ из шага 1. Нажмите Deploy. Если проект уже создан: Settings → Environment Variables, затем Deployments → ⋯ → Redeploy.
-4. **Проверка.** Откройте `https://<проект>.vercel.app/api/browser` — должно быть `{"nimbus":"browser-relay","ok":true}`.
-5. **Подключение.** В Nimbus: Браузер → Файл → «Сервер браузера…» → адрес `https://<проект>.vercel.app` → «Сохранить».
+1. **Key.** In Nimbus: Browser → File → "Browser Server…", leave the Access key field empty and press Save. Nimbus creates a key and copies it.
+2. **Vercel project.** In your Vercel account: Add New → Project → Import Git Repository → this repository. Keep the settings as they are: Framework Preset Other, Root Directory `./`, Build Command empty. Everything needed is in `vercel.json` (the `api/browser.js` function, up to 300 seconds per connection, Frankfurt region `fra1`).
+3. **Variable.** Before pressing Deploy, open Environment Variables: name `NIMBUS_BROWSER_KEY`, value the key from step 1. Press Deploy. If the project already exists: Settings → Environment Variables, then Deployments → ⋯ → Redeploy.
+4. **Check.** Open `https://<project>.vercel.app/api/browser`; it should show `{"nimbus":"browser-relay","ok":true}`.
+5. **Connect.** In Nimbus: Browser → File → "Browser Server…" → address `https://<project>.vercel.app` → Save.
 
-Как это устроено: одна вкладка Nimbus — одно WebSocket-соединение, ключ передаётся в заголовке соединения (не в адресе). На Vercel соединение живёт не дольше 300 секунд (тариф Hobby); Nimbus переподключается сам, а сервер держит вкладку ещё 2 минуты после обрыва, так что страница обычно продолжается с того же места. Если переподключение попало на новый экземпляр функции, страница просто откроется заново. Без ключа или с чужим ключом сервер никого не пускает; к адресам локальной сети и самому серверу Chromium не ходит.
+How it works: one Nimbus tab is one WebSocket connection, and the key is sent in the connection header (not in the address). On Vercel a connection lives no longer than 300 seconds (Hobby plan); Nimbus reconnects by itself, and the server keeps the tab for 2 more minutes after a drop, so the page usually carries on from the same place. If the reconnect lands on a new function instance, the page simply opens again. Without the key, or with a wrong one, the server lets nobody in; Chromium doesn't go to local network addresses or to the server itself.
 
-Тот же сервер браузера можно запустить где угодно: `NIMBUS_BROWSER_KEY=... node server/relay.js` (порт `PORT`, по умолчанию 8080).
+The same browser server can run anywhere: `NIMBUS_BROWSER_KEY=... node server/relay.js` (port `PORT`, 8080 by default).
 
-## Запуск сервера
+## Running the server
 
 ```bash
 npm install
-npm run set-password      # или переменная NIMBUS_PASSWORD при первом запуске
+npm run set-password      # or the NIMBUS_PASSWORD variable on first start
 npm start                 # http://localhost:8080
 ```
 
-Docker (с Chromium для браузера):
+Docker (with Chromium for the browser):
 
 ```bash
 docker build -t nimbus .
-docker run -p 8080:8080 -v nimbus-data:/data -e NIMBUS_PASSWORD='длинная фраза' nimbus
+docker run -p 8080:8080 -v nimbus-data:/data -e NIMBUS_PASSWORD='a long passphrase' nimbus
 ```
 
-Переменные: `PORT`, `NIMBUS_DATA` (папка данных), `NIMBUS_PASSWORD`, `NIMBUS_MAX_UPLOAD_MB` (по умолчанию 4096), `NIMBUS_IDLE_HOURS`, `NIMBUS_SESSION_DAYS`, `TRUST_PROXY=1` (если сервер за HTTPS-прокси: нужно для Secure-cookie и верного IP при блокировке), `CHROMIUM_PATH`.
+Variables: `PORT`, `NIMBUS_DATA` (data folder), `NIMBUS_PASSWORD`, `NIMBUS_MAX_UPLOAD_MB` (4096 by default), `NIMBUS_IDLE_HOURS`, `NIMBUS_SESSION_DAYS`, `TRUST_PROXY=1` (if the server is behind an HTTPS proxy: needed for the Secure cookie and the right IP for lockouts), `CHROMIUM_PATH`.
 
-Обязательно открывай систему по **HTTPS** (например, через Caddy или Cloudflare), иначе пароль идёт по сети открытым текстом.
+Always open the system over **HTTPS** (for example through Caddy or Cloudflare), otherwise the password crosses the network in plain text.
 
-Полному серверу (облачные файлы, вход, браузер) нужен постоянно работающий процесс и диск, поэтому его лучше ставить на VPS или Docker-хостинг (Render, Fly.io, Railway). Для Nimbus на GitHub Pages достаточно сервера браузера на Vercel (см. выше).
+The full server (cloud files, sign-in, browser) needs an always-running process and a disk, so it is best put on a VPS or Docker hosting (Render, Fly.io, Railway). For Nimbus on GitHub Pages, the browser server on Vercel is enough (see above).
 
-## Тесты
+## Tests
 
 ```bash
-npm test                                   # сервер, антивирус, вычисления, календарь
-CHROMIUM_PATH=... npm run test:e2e         # вся система в headless-браузере: сервер, режим на устройстве, iPad
+npm test                                   # server, antivirus, expressions, calendar
+CHROMIUM_PATH=... npm run test:e2e         # the whole system in a headless browser: server, on-device mode, iPad
 ```

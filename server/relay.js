@@ -9,7 +9,7 @@ import { WebSocketServer } from 'ws';
 import { RemoteBrowser, keyOf, sameKey, sessionOf } from './browser.js';
 
 export function createRelay({ key = process.env.NIMBUS_BROWSER_KEY, dataDir = path.join(os.tmpdir(), 'nimbus-relay'), engine } = {}) {
-  const error = !key || key.length < 24 ? 'не задан NIMBUS_BROWSER_KEY (случайный ключ не короче 24 символов)' : '';
+  const error = !key || key.length < 24 ? 'NIMBUS_BROWSER_KEY is not set (a random key of at least 24 characters)' : '';
   const browser = new RemoteBrowser(dataDir, null, engine);
   // Readable from Nimbus on another site, so it can tell "server down" from "wrong key" from "not set up".
   const server = http.createServer((req, res) => {
@@ -31,8 +31,8 @@ export function createRelay({ key = process.env.NIMBUS_BROWSER_KEY, dataDir = pa
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT || 8080);
   const { server, error } = createRelay();
-  if (error) { console.error('Сервер браузера: ' + error); process.exit(1); }
-  server.listen(port, () => console.log(`Сервер браузера Nimbus: порт ${port}`));
+  if (error) { console.error('Browser server: ' + error); process.exit(1); }
+  server.listen(port, () => console.log(`Nimbus browser server: port ${port}`));
   const stop = () => server.close(() => process.exit(0));
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
 }

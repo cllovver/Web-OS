@@ -26,10 +26,10 @@ test('expr: functions, degrees, bitwise', () => {
   assert.equal(evaluate('x*2', { vars: { x: 21 } }), 42);
 });
 test('expr: errors and helpers', () => {
-  assert.throws(() => evaluate('1/0'), /деление на ноль/);
-  assert.throws(() => evaluate('2+'), /оборвано/);
-  assert.throws(() => evaluate('foo(1)'), /неизвестное имя/);
-  assert.throws(() => evaluate('alert(1);'), /непонятный символ|неизвестное/);
+  assert.throws(() => evaluate('1/0'), /division by zero/);
+  assert.throws(() => evaluate('2+'), /incomplete/);
+  assert.throws(() => evaluate('foo(1)'), /unknown name/);
+  assert.throws(() => evaluate('alert(1);'), /unexpected character|unknown/);
   assert.equal(format(0.1 + 0.2), '0.3');
   assert.equal(format(1 / 3), '0.333333333333');
   assert.ok(looksMath('2+2'));

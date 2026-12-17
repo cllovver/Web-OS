@@ -4,14 +4,14 @@ import { kv } from './kv.js';
 import { sys } from './sys.js';
 
 export const PERMS = {
-  network: { name: 'Сеть', desc: 'Загружать данные из интернета', icon: 'globe', color: '#0a84ff' },
-  files: { name: 'Файлы', desc: 'Открывать и сохранять ваши файлы', icon: 'folder', color: '#40c8e0' },
-  notifications: { name: 'Уведомления', desc: 'Показывать уведомления', icon: 'bell', color: '#ff453a' },
-  location: { name: 'Геопозиция', desc: 'Узнавать, где вы находитесь', icon: 'map-pin', color: '#0a84ff' },
-  camera: { name: 'Камера', desc: 'Снимать фото и видео', icon: 'camera', color: '#8e8e93' },
-  microphone: { name: 'Микрофон', desc: 'Записывать звук', icon: 'mic', color: '#ff9f0a' },
-  clipboard: { name: 'Буфер обмена', desc: 'Читать скопированное', icon: 'clipboard', color: '#bf5af2' },
-  background: { name: 'Работа в фоне', desc: 'Продолжать работу без открытых окон', icon: 'activity', color: '#30d158' },
+  network: { name: 'Network', desc: 'Download data from the internet', icon: 'globe', color: '#0a84ff' },
+  files: { name: 'Files', desc: 'Open and save your files', icon: 'folder', color: '#40c8e0' },
+  notifications: { name: 'Notifications', desc: 'Show notifications', icon: 'bell', color: '#ff453a' },
+  location: { name: 'Location', desc: 'Know where you are', icon: 'map-pin', color: '#0a84ff' },
+  camera: { name: 'Camera', desc: 'Take photos and video', icon: 'camera', color: '#8e8e93' },
+  microphone: { name: 'Microphone', desc: 'Record sound', icon: 'mic', color: '#ff9f0a' },
+  clipboard: { name: 'Clipboard', desc: 'Read what you copied', icon: 'clipboard', color: '#bf5af2' },
+  background: { name: 'Background', desc: 'Keep running with no windows open', icon: 'activity', color: '#30d158' },
 };
 
 export class Perms {

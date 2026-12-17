@@ -11,9 +11,9 @@ import { fileMenu, newFolder, newFile, TEMPLATES, TAGS, tagColor, getInfo, trash
 import { dragFiles, acceptExternal, importFiles, pickFiles, swallowClick } from '../shell/dnd.js';
 import { quickLook } from '../shell/quicklook.js';
 
-const VIEWS = [['icons', 'layout-grid', 'Значки'], ['list', 'list', 'Список'], ['columns', 'columns-3', 'Колонки'], ['gallery', 'image', 'Галерея']];
-const KINDS = [['', 'Все'], ['dir', 'Папки'], ['text', 'Документы'], ['image', 'Изображения'], ['audio', 'Музыка'], ['video', 'Видео'], ['archive', 'Архивы'], ['code', 'Код'], ['pdf', 'PDF']];
-const SORTS = [['name', 'Имя'], ['mtime', 'Дата изменения'], ['size', 'Размер'], ['kind', 'Тип']];
+const VIEWS = [['icons', 'layout-grid', 'Icons'], ['list', 'list', 'List'], ['columns', 'columns-3', 'Columns'], ['gallery', 'image', 'Gallery']];
+const KINDS = [['', 'All'], ['dir', 'Folders'], ['text', 'Documents'], ['image', 'Images'], ['audio', 'Music'], ['video', 'Video'], ['archive', 'Archives'], ['code', 'Code'], ['pdf', 'PDF']];
+const SORTS = [['name', 'Name'], ['mtime', 'Date Modified'], ['size', 'Size'], ['kind', 'Kind']];
 
 class Finder {
   constructor(ctx) {
@@ -47,8 +47,8 @@ class Finder {
   get view() { return this.tab.search ? (this.tab.view === 'columns' || this.tab.view === 'gallery' ? 'list' : this.tab.view) : this.tab.view; }
   isTrash(p = this.tab.path) { return p === sys.fs.trashDir(); }
   displayName(p) {
-    if (p === 'recents:') return 'Недавние';
-    if (p.startsWith('tag:')) return TAGS.find((t) => t[0] === p.slice(4))?.[2] || 'Метка';
+    if (p === 'recents:') return 'Recents';
+    if (p.startsWith('tag:')) return TAGS.find((t) => t[0] === p.slice(4))?.[2] || 'Tag';
     if (p === '/') return sys.fs.mountOf('/').name || 'Nimbus HD';
     if (p === sys.fs.home()) return sys.users.current?.name || basename(p);
     const m = sys.fs.mounts.find((x) => x.point === p);
@@ -60,12 +60,12 @@ class Finder {
   // ---------------------------------------------------------------- layout
   build() {
     const w = this.win;
-    this.sidebar = h('nav', { class: 'sidebar fd-side drag-region', 'aria-label': 'Боковая панель' });
-    this.back = h('button', { class: 'tb', 'aria-label': 'Назад', 'data-tip': 'Назад', html: svgSym('chevron-left'), onclick: () => this.go(-1) });
-    this.fwd = h('button', { class: 'tb', 'aria-label': 'Вперёд', 'data-tip': 'Вперёд', html: svgSym('chevron-right'), onclick: () => this.go(1) });
+    this.sidebar = h('nav', { class: 'sidebar fd-side drag-region', 'aria-label': 'Sidebar' });
+    this.back = h('button', { class: 'tb', 'aria-label': 'Back', 'data-tip': 'Back', html: svgSym('chevron-left'), onclick: () => this.go(-1) });
+    this.fwd = h('button', { class: 'tb', 'aria-label': 'Forward', 'data-tip': 'Forward', html: svgSym('chevron-right'), onclick: () => this.go(1) });
     this.titleEl = h('div', { class: 'at-title grow' });
     this.viewSeg = h('div', { class: 'tb-group fd-views' }, VIEWS.map(([v, icon, label]) => h('button', { class: 'tb', dataset: { v }, 'aria-label': label, 'data-tip': label, html: svgSym(icon), onclick: () => this.setView(v) })));
-    this.search = searchField('Поиск', debounce((q) => this.doSearch(q), 250));
+    this.search = searchField('Search', debounce((q) => this.doSearch(q), 250));
     this.search.classList.add('fd-search');
     this.searchInput = this.search.querySelector('input');
     this.searchInput.addEventListener('keydown', (e) => { if (e.key === 'Escape') { this.searchInput.value = ''; this.doSearch(''); this.content.focus(); } });
@@ -73,11 +73,11 @@ class Finder {
     this.toolbar = h('div', { class: 'app-toolbar drag-region' },
       h('div', { class: 'tb-group' }, this.back, this.fwd), this.titleEl,
       this.viewSeg,
-      tb('arrow-down-wide-narrow', 'Сортировка', (e) => menu(this.sortMenu(), this.below(e.currentTarget))),
-      tb('ellipsis', 'Действия', (e) => menu(this.actionMenu(), this.below(e.currentTarget))),
-      tb('upload', 'Загрузить файлы с устройства', () => this.upload()),
-      tb('history', 'История операций', (e) => this.historyPopover(e.currentTarget)),
-      tb('panel-right', 'Панель просмотра', () => { this.showPreview = !this.showPreview; sys.settings.set('finder.preview', this.showPreview); }),
+      tb('arrow-down-wide-narrow', 'Sort', (e) => menu(this.sortMenu(), this.below(e.currentTarget))),
+      tb('ellipsis', 'Actions', (e) => menu(this.actionMenu(), this.below(e.currentTarget))),
+      tb('upload', 'Upload files from device', () => this.upload()),
+      tb('history', 'Undo history', (e) => this.historyPopover(e.currentTarget)),
+      tb('panel-right', 'Preview pane', () => { this.showPreview = !this.showPreview; sys.settings.set('finder.preview', this.showPreview); }),
       this.search);
     this.tabsEl = h('div', { class: 'tabs fd-tabs' });
     this.filterBar = h('div', { class: 'fd-filter' });
@@ -99,11 +99,11 @@ class Finder {
 
   renderSidebar() {
     const home = sys.fs.home();
-    const fav = [['recents:', 'clock', 'Недавние'], ['/Applications', 'layout-grid', 'Приложения'], [join(home, 'Desktop'), 'monitor', 'Рабочий стол'], [join(home, 'Documents'), 'file-text', 'Документы'], [join(home, 'Downloads'), 'download', 'Загрузки'],
-      [join(home, 'Pictures'), 'image', 'Изображения'], [join(home, 'Music'), 'music', 'Музыка'], [join(home, 'Movies'), 'film', 'Видео'], [home, 'home', sys.users.current?.name || 'Дом']];
+    const fav = [['recents:', 'clock', 'Recents'], ['/Applications', 'layout-grid', 'Applications'], [join(home, 'Desktop'), 'monitor', 'Desktop'], [join(home, 'Documents'), 'file-text', 'Documents'], [join(home, 'Downloads'), 'download', 'Downloads'],
+      [join(home, 'Pictures'), 'image', 'Pictures'], [join(home, 'Music'), 'music', 'Music'], [join(home, 'Movies'), 'film', 'Movies'], [home, 'home', sys.users.current?.name || 'Home']];
     const extra = (sys.settings.get('finder.favorites') || []).filter(Boolean);
     const locs = sys.fs.mounts.filter((m) => !m.virtual && m.point !== '/tmp').map((m) => [m.point, m.remote ? 'cloud' : 'hard-drive', m.name || m.point]);
-    locs.push(['/tmp', 'clock', 'Временные (tmp)']);
+    locs.push(['/tmp', 'clock', 'Temporary (tmp)']);
     const item = ([p, icon, label], opts = {}) => {
       const b = h('button', { class: ['side-item', this.tab?.path === p && 'on'], dataset: p.includes(':') ? {} : { dropDir: p }, onclick: () => this.navigate(p) }, opts.html ? h('span', { class: 'fd-ti', html: opts.html }) : sym(icon), h('span', { class: 'ellipsis' }, label), opts.count ? h('span', { class: 'count' }, opts.count) : null);
       if (opts.menu) b.addEventListener('contextmenu', (e) => { e.preventDefault(); contextMenu(e, opts.menu()); });
@@ -114,11 +114,11 @@ class Finder {
       const n = Object.keys(idx).length;
       fill(this.sidebar,
         h('div', { class: 'fd-side-pad' }),
-        h('div', { class: 'side-sec' }, 'Избранное'), ...fav.map((f) => item(f)),
-        ...extra.map((p) => item([p, 'folder', basename(p)], { menu: () => [{ label: 'Убрать из боковой панели', action: () => sys.settings.set('finder.favorites', extra.filter((x) => x !== p)) }] })),
-        h('div', { class: 'side-sec' }, 'Места'), ...locs.map((l) => item(l)),
-        item([trash, 'trash-2', 'Корзина'], { html: TRASH(n > 0), count: n || null, menu: () => [{ label: 'Очистить Корзину…', disabled: !n, action: () => emptyTrash() }] }),
-        h('div', { class: 'side-sec' }, 'Метки'), ...TAGS.map(([t, c, name]) => item(['tag:' + t, null, name], { html: `<i class="fd-tag" style="--c:${c}"></i>` })));
+        h('div', { class: 'side-sec' }, 'Favorites'), ...fav.map((f) => item(f)),
+        ...extra.map((p) => item([p, 'folder', basename(p)], { menu: () => [{ label: 'Remove from Sidebar', action: () => sys.settings.set('finder.favorites', extra.filter((x) => x !== p)) }] })),
+        h('div', { class: 'side-sec' }, 'Locations'), ...locs.map((l) => item(l)),
+        item([trash, 'trash-2', 'Trash'], { html: TRASH(n > 0), count: n || null, menu: () => [{ label: 'Empty Trash…', disabled: !n, action: () => emptyTrash() }] }),
+        h('div', { class: 'side-sec' }, 'Tags'), ...TAGS.map(([t, c, name]) => item(['tag:' + t, null, name], { html: `<i class="fd-tag" style="--c:${c}"></i>` })));
       const tdrop = this.sidebar.querySelector(`[data-drop-dir="${CSS.escape(trash)}"]`);
       if (tdrop) { delete tdrop.dataset.dropDir; tdrop.dataset.drop = 'trash'; }
     });
@@ -127,31 +127,31 @@ class Finder {
     const t = this.tab;
     this.back.disabled = t.idx <= 0;
     this.fwd.disabled = t.idx >= t.history.length - 1;
-    const name = t.search ? `Поиск: «${t.search.q}»` : this.displayName(t.path);
+    const name = t.search ? `Search: “${t.search.q}”` : this.displayName(t.path);
     this.titleEl.textContent = name;
     this.win.setTitle(name);
     for (const b of this.viewSeg.children) { b.classList.toggle('on', b.dataset.v === this.view); b.disabled = !!t.search && (b.dataset.v === 'columns' || b.dataset.v === 'gallery'); }
     // tabs
     this.tabsEl.hidden = this.tabs.length < 2;
     this.tabsEl.replaceChildren(...this.tabs.map((x) => h('div', { class: ['tab', x === t && 'on'], role: 'tab', onclick: () => this.switchTab(x), dataset: x.path.includes(':') ? {} : { dropDir: x.path } },
-      h('span', { class: 'ellipsis' }, x.search ? 'Поиск' : this.displayName(x.path)),
-      h('span', { class: 'x', role: 'button', 'aria-label': 'Закрыть вкладку', html: svgSym('x', 'sm'), onclick: (e) => { e.stopPropagation(); this.closeTab(x); } }))),
-      h('button', { class: 'tab-add', 'aria-label': 'Новая вкладка', html: svgSym('plus'), onclick: () => this.newTab(t.path) }));
+      h('span', { class: 'ellipsis' }, x.search ? 'Search' : this.displayName(x.path)),
+      h('span', { class: 'x', role: 'button', 'aria-label': 'Close Tab', html: svgSym('x', 'sm'), onclick: (e) => { e.stopPropagation(); this.closeTab(x); } }))),
+      h('button', { class: 'tab-add', 'aria-label': 'New Tab', html: svgSym('plus'), onclick: () => this.newTab(t.path) }));
     // search filter bar
     this.filterBar.hidden = !t.search;
     if (t.search) {
       const s = t.search;
       fill(this.filterBar, 
-        h('span', { class: 'small muted' }, 'Где:'),
-        h('div', { class: 'seg sm' }, [['home', 'Вся папка пользователя'], ['here', `«${this.displayName(t.path)}»`], ['root', 'Весь диск']].map(([v, l]) => h('button', { class: s.scope === v && 'on', onclick: () => { s.scope = v; this.load(); this.renderChrome(); } }, l))),
-        h('span', { class: 'small muted' }, 'Тип:'),
+        h('span', { class: 'small muted' }, 'Where:'),
+        h('div', { class: 'seg sm' }, [['home', 'Whole user folder'], ['here', `«${this.displayName(t.path)}»`], ['root', 'Whole disk']].map(([v, l]) => h('button', { class: s.scope === v && 'on', onclick: () => { s.scope = v; this.load(); this.renderChrome(); } }, l))),
+        h('span', { class: 'small muted' }, 'Kind:'),
         h('select', { class: 'select sm', onchange: (e) => { s.kind = e.target.value; this.load(); } }, KINDS.map(([v, l]) => h('option', { value: v, selected: s.kind === v }, l))),
-        h('label', { class: 'row-flex small' }, h('input', { type: 'checkbox', checked: s.content, onchange: (e) => { s.content = e.target.checked; this.load(); } }), 'искать в тексте файлов'));
+        h('label', { class: 'row-flex small' }, h('input', { type: 'checkbox', checked: s.content, onchange: (e) => { s.content = e.target.checked; this.load(); } }), 'search inside files'));
     }
     // trash banner
     const trash = this.isTrash() && !t.search;
     this.banner.hidden = !trash;
-    if (trash) fill(this.banner, h('b', { class: 'grow' }, 'Корзина'), h('span', { class: 'small muted' }, sys.settings.get('finder.trashDays') ? `Объекты удаляются через ${sys.settings.get('finder.trashDays')} дн.` : ''), h('button', { class: 'btn sm', onclick: () => emptyTrash() }, 'Очистить'));
+    if (trash) fill(this.banner, h('b', { class: 'grow' }, 'Trash'), h('span', { class: 'small muted' }, sys.settings.get('finder.trashDays') ? `Items are deleted after ${sys.settings.get('finder.trashDays')} days.` : ''), h('button', { class: 'btn sm', onclick: () => emptyTrash() }, 'Empty'));
     this.pathbar.hidden = !sys.settings.get('finder.pathbar');
     this.status.hidden = !sys.settings.get('finder.statusbar');
     this.renderPathbar();
@@ -228,7 +228,7 @@ class Finder {
   }
   sort(items) {
     const s = sys.settings, key = s.get('finder.sort'), desc = s.get('finder.sortDesc') ? -1 : 1, ff = s.get('finder.foldersFirst');
-    const cmp = { name: (a, b) => a.name.localeCompare(b.name, 'ru', { numeric: true }), size: (a, b) => (a.size || 0) - (b.size || 0), mtime: (a, b) => (a.mtime || 0) - (b.mtime || 0), kind: (a, b) => (a.kindName || '').localeCompare(b.kindName || '', 'ru') || a.name.localeCompare(b.name, 'ru') };
+    const cmp = { name: (a, b) => a.name.localeCompare(b.name, 'en-US', { numeric: true }), size: (a, b) => (a.size || 0) - (b.size || 0), mtime: (a, b) => (a.mtime || 0) - (b.mtime || 0), kind: (a, b) => (a.kindName || '').localeCompare(b.kindName || '', 'en-US') || a.name.localeCompare(b.name, 'en-US') };
     return [...items].sort((a, b) => (ff && a.type !== b.type ? (a.type === 'dir' ? -1 : 1) : desc * (cmp[key] || cmp.name)(a, b)));
   }
   async loadColumns() {
@@ -253,10 +253,10 @@ class Finder {
     this.content.className = `fd-content v-${v}`;
     this.cut = cut;
     if (this.error) {
-      this.content.replaceChildren(h('div', { class: 'empty' }, sym(this.error.code === 'EACCES' ? 'lock' : 'circle-alert'), h('b', {}, this.error.code === 'EACCES' ? 'Нет доступа к этой папке' : 'Не удалось открыть папку'), h('span', { class: 'small' }, this.error.message),
-        this.error.code === 'EACCES' ? h('button', { class: 'btn sm', onclick: () => sys.users.withAdmin(() => this.load(), 'Просмотр защищённой папки').catch(() => {}) }, 'Открыть с правами администратора') : null));
+      this.content.replaceChildren(h('div', { class: 'empty' }, sym(this.error.code === 'EACCES' ? 'lock' : 'circle-alert'), h('b', {}, this.error.code === 'EACCES' ? 'No access to this folder' : "Couldn't open the folder"), h('span', { class: 'small' }, this.error.message),
+        this.error.code === 'EACCES' ? h('button', { class: 'btn sm', onclick: () => sys.users.withAdmin(() => this.load(), 'Viewing a protected folder').catch(() => {}) }, 'Open with Admin Rights') : null));
     } else if (v === 'columns' && this.columns) this.renderColumns();
-    else if (!this.items.length) this.content.replaceChildren(h('div', { class: 'empty' }, sym(t.search ? 'search' : this.isTrash() ? 'trash-2' : 'folder-open'), h('span', {}, t.search ? 'Ничего не найдено' : this.isTrash() ? 'Корзина пуста' : 'Папка пуста')));
+    else if (!this.items.length) this.content.replaceChildren(h('div', { class: 'empty' }, sym(t.search ? 'search' : this.isTrash() ? 'trash-2' : 'folder-open'), h('span', {}, t.search ? 'Nothing found' : this.isTrash() ? 'Trash is empty' : 'Folder is empty')));
     else if (v === 'list') this.renderList();
     else if (v === 'gallery') this.renderGallery();
     else this.renderIcons();
@@ -277,7 +277,7 @@ class Finder {
   renderList() {
     const s = sys.settings, key = s.get('finder.sort'), desc = s.get('finder.sortDesc');
     const trash = this.isTrash(), search = !!this.tab.search;
-    const cols = [['name', 'Имя'], ...(search ? [['where', 'Папка']] : []), ...(trash ? [['from', 'Откуда']] : []), ['mtime', trash ? 'Удалён' : 'Изменён'], ['size', 'Размер'], ['kind', 'Тип']];
+    const cols = [['name', 'Name'], ...(search ? [['where', 'Folder']] : []), ...(trash ? [['from', 'Original location']] : []), ['mtime', trash ? 'Deleted' : 'Modified'], ['size', 'Size'], ['kind', 'Kind']];
     const head = h('div', { class: 'fd-row fd-head' }, cols.map(([k, l]) => h('button', { class: ['fd-c', 'c-' + k, key === k && 'on'], onclick: () => { if (!SORTS.some((x) => x[0] === k)) return; if (key === k) s.set('finder.sortDesc', !desc); else s.set('finder.sort', k); } }, l, key === k ? sym(desc ? 'chevron-down' : 'chevron-up', 'sm') : null)));
     const home = sys.fs.home();
     const rows = this.items.map((e) => {
@@ -304,7 +304,7 @@ class Finder {
         el.entry = e; el.col = i;
         return el;
       }));
-      if (!c.items.length) col.append(h('div', { class: 'xs faint', style: { padding: '10px' } }, 'Пусто'));
+      if (!c.items.length) col.append(h('div', { class: 'xs faint', style: { padding: '10px' } }, 'Empty'));
       return col;
     });
     const sel = this.selected();
@@ -334,9 +334,9 @@ class Finder {
     this.fillStage(icon, e);
     const kv = (k, v) => v ? h('div', { class: 'fd-pv-kv' }, h('span', { class: 'muted' }, k), h('span', {}, v)) : null;
     return h('div', { class: 'fd-pv' }, icon, h('b', { class: 'fd-pv-name' }, e.name), h('span', { class: 'xs muted' }, `${e.kindName}${e.type === 'file' ? ' · ' + humanSize(e.size) : ''}`),
-      h('div', { class: 'fd-pv-info' }, kv('Создан', fmtDate(e.ctime)), kv('Изменён', fmtDate(e.mtime)), kv('Владелец', e.owner), e.from ? kv('Откуда', dirname(e.from)) : null,
-        e.tags?.length ? kv('Метки', h('span', { class: 'tag-dots' }, e.tags.map((x) => h('i', { style: { '--c': tagColor(x) } })))) : null),
-      h('div', { class: 'btn-row' }, h('button', { class: 'btn sm', onclick: () => this.openEntries([e]) }, 'Открыть'), h('button', { class: 'btn sm plain', onclick: () => getInfo(e.path) }, 'Свойства…')));
+      h('div', { class: 'fd-pv-info' }, kv('Created', fmtDate(e.ctime)), kv('Modified', fmtDate(e.mtime)), kv('Owner', e.owner), e.from ? kv('Original location', dirname(e.from)) : null,
+        e.tags?.length ? kv('Tags', h('span', { class: 'tag-dots' }, e.tags.map((x) => h('i', { style: { '--c': tagColor(x) } })))) : null),
+      h('div', { class: 'btn-row' }, h('button', { class: 'btn sm', onclick: () => this.openEntries([e]) }, 'Open'), h('button', { class: 'btn sm plain', onclick: () => getInfo(e.path) }, 'Get Info…')));
   }
   renderPreview() {
     const on = this.showPreview && this.view !== 'columns' && this.view !== 'gallery';
@@ -344,19 +344,19 @@ class Finder {
     if (!on) return;
     const sel = this.selected();
     if (sel.length === 1) this.previewEl.replaceChildren(this.previewCard(sel[0]));
-    else if (sel.length > 1) this.previewEl.replaceChildren(h('div', { class: 'fd-pv' }, h('div', { class: 'fd-pv-ico', html: fileIcon(sel[0]) }), h('b', {}, countWord(sel.length, 'объект', 'объекта', 'объектов')), h('span', { class: 'xs muted' }, humanSize(sel.reduce((s, e) => s + (e.size || 0), 0)))));
-    else this.previewEl.replaceChildren(h('div', { class: 'fd-pv faint small' }, 'Выберите объект для просмотра'));
+    else if (sel.length > 1) this.previewEl.replaceChildren(h('div', { class: 'fd-pv' }, h('div', { class: 'fd-pv-ico', html: fileIcon(sel[0]) }), h('b', {}, countWord(sel.length, 'item', 'items')), h('span', { class: 'xs muted' }, humanSize(sel.reduce((s, e) => s + (e.size || 0), 0)))));
+    else this.previewEl.replaceChildren(h('div', { class: 'fd-pv faint small' }, 'Select an item to preview'));
   }
   async renderStatus() {
     const n = this.items.length, s = this.tab.sel.size;
-    const parts = [countWord(n, 'объект', 'объекта', 'объектов')];
-    if (s) parts.push(`выбрано ${s}`);
+    const parts = [countWord(n, 'item', 'items')];
+    if (s) parts.push(`${s} selected`);
     this.status.textContent = parts.join(', ');
     if (!this.tab.path.includes(':')) {
       const m = sys.fs.mountOf(this.tab.path);
       const u = await m.backend.usage?.().catch(() => null);
-      if (u?.quota) this.status.textContent = parts.join(', ') + ` · свободно ${humanSize(Math.max(0, u.quota - u.used))}`;
-      if (m.readonly) this.status.textContent += ' · только чтение';
+      if (u?.quota) this.status.textContent = parts.join(', ') + ` · ${humanSize(Math.max(0, u.quota - u.used))} free`;
+      if (m.readonly) this.status.textContent += ' · read-only';
     }
   }
   select(paths, { add = false } = {}) {
@@ -528,27 +528,27 @@ class Finder {
   async duplicate() {
     const out = [];
     for (const e of this.selected()) {
-      try { const to = await sys.fs.freeName(dirname(e.path), e.name.replace(/(\.[^.]+)?$/, (m) => ' копия' + m)); out.push((await sys.fs.copy(e.path, to)).path); } catch (x) { sys.shell.toastError(x); }
+      try { const to = await sys.fs.freeName(dirname(e.path), e.name.replace(/(\.[^.]+)?$/, (m) => ' copy' + m)); out.push((await sys.fs.copy(e.path, to)).path); } catch (x) { sys.shell.toastError(x); }
     }
     if (out.length) this.load(out.map(basename));
   }
   async trash() {
     const s = this.selected();
     if (!s.length) return;
-    if (this.isTrash()) { if (await confirmBox('Удалить навсегда?', `${countWord(s.length, 'объект', 'объекта', 'объектов')} будет удалено без возможности восстановления.`, { ok: 'Удалить', danger: true })) for (const e of s) await sys.fs.remove(e.path).catch((x) => sys.shell.toastError(x)); return; }
+    if (this.isTrash()) { if (await confirmBox('Delete permanently?', `${countWord(s.length, 'item', 'items')} will be deleted permanently.`, { ok: 'Delete', danger: true })) for (const e of s) await sys.fs.remove(e.path).catch((x) => sys.shell.toastError(x)); return; }
     trashItems(s.map((x) => x.path)).catch((x) => sys.shell.toastError(x));
   }
   async undo() {
-    try { const h0 = await sys.fs.undo(); sys.notify.post({ app: 'finder', title: h0 ? 'Отменено' : 'Нечего отменять', body: h0 ? opName(h0) : '', transient: true, sound: false, timeout: 2500 }); } catch (x) { sys.shell.toastError(x); }
+    try { const h0 = await sys.fs.undo(); sys.notify.post({ app: 'finder', title: h0 ? 'Undone' : 'Nothing to undo', body: h0 ? opName(h0) : '', transient: true, sound: false, timeout: 2500 }); } catch (x) { sys.shell.toastError(x); }
   }
   async goTo() {
-    const p = await prompt('Перейти к папке', { value: this.tab.path.includes(':') ? sys.fs.home() : this.tab.path, placeholder: '~/Documents', ok: 'Перейти' });
+    const p = await prompt('Go to Folder', { value: this.tab.path.includes(':') ? sys.fs.home() : this.tab.path, placeholder: '~/Documents', ok: 'Go' });
     if (!p) return;
     const target = this.expand(p.trim());
     try { const st = await sys.fs.stat(target); if (st.type === 'dir') this.navigate(target); else this.navigate(dirname(target), { select: st.name }); } catch (x) { sys.shell.toastError(x); }
   }
   async upload() {
-    if (!this.canWrite()) return sys.shell.toastError(new Error('Сюда нельзя загрузить файлы — откройте обычную папку.'));
+    if (!this.canWrite()) return sys.shell.toastError(new Error("Files can't be uploaded here; open a regular folder."));
     const files = await pickFiles();
     if (!files.length) return;
     const out = await importFiles(files, this.tab.path).catch((x) => { sys.shell.toastError(x); return []; });
@@ -568,7 +568,7 @@ class Finder {
   async moveTo(copy) {
     const s = this.selected();
     if (!s.length) return;
-    const dest = await pickFolder(copy ? 'Скопировать в…' : 'Переместить в…', this.tab.path.includes(':') ? sys.fs.home() : this.tab.path);
+    const dest = await pickFolder(copy ? 'Copy To…' : 'Move To…', this.tab.path.includes(':') ? sys.fs.home() : this.tab.path);
     if (!dest) return;
     for (const e of s) {
       try { const to = await sys.fs.freeName(dest, e.name); copy || sys.fs.mountOf(e.path) !== sys.fs.mountOf(dest) ? await sys.fs.copy(e.path, to) : await sys.fs.move(e.path, to); } catch (x) { sys.shell.toastError(x); }
@@ -590,40 +590,40 @@ class Finder {
     if (this.isTrash()) return base;
     const extra = [
       { divider: true },
-      { label: 'Быстрый просмотр', icon: 'eye', shortcut: 'Space', action: () => quickLook(s, 0) },
-      one?.type === 'dir' ? { label: 'Открыть в новой вкладке', icon: 'plus', action: () => this.newTab(one.path) } : null,
-      one?.type === 'dir' ? { label: 'Добавить в боковую панель', icon: 'star', action: () => sys.settings.set('finder.favorites', [...new Set([...(sys.settings.get('finder.favorites') || []), one.path])]) } : null,
-      this.tab.search || this.tab.path.includes(':') ? { label: 'Показать в папке', icon: 'folder-open', hidden: !one, action: () => this.navigate(dirname(one.path), { select: one.name }) } : null,
-      { label: 'Переместить в…', icon: 'folder-input', hidden: s.some((e) => e.readonly), action: () => this.moveTo(false) },
-      { label: 'Скопировать в…', icon: 'copy', action: () => this.moveTo(true) },
-      { label: 'Дублировать', icon: 'files', shortcut: 'Mod+D', hidden: s.some((e) => e.readonly), action: () => this.duplicate() },
-      { label: 'Скачать на устройство', icon: 'download', hidden: !one, action: () => this.download(one) },
-      navigator.share && one?.type === 'file' ? { label: 'Поделиться…', icon: 'share', action: () => this.share(one) } : null,
-      { label: 'Скопировать путь', icon: 'link', action: () => sys.clipboard.copyText(s.map((e) => e.path).join('\n')) },
+      { label: 'Quick Look', icon: 'eye', shortcut: 'Space', action: () => quickLook(s, 0) },
+      one?.type === 'dir' ? { label: 'Open in New Tab', icon: 'plus', action: () => this.newTab(one.path) } : null,
+      one?.type === 'dir' ? { label: 'Add to Sidebar', icon: 'star', action: () => sys.settings.set('finder.favorites', [...new Set([...(sys.settings.get('finder.favorites') || []), one.path])]) } : null,
+      this.tab.search || this.tab.path.includes(':') ? { label: 'Show in Enclosing Folder', icon: 'folder-open', hidden: !one, action: () => this.navigate(dirname(one.path), { select: one.name }) } : null,
+      { label: 'Move To…', icon: 'folder-input', hidden: s.some((e) => e.readonly), action: () => this.moveTo(false) },
+      { label: 'Copy To…', icon: 'copy', action: () => this.moveTo(true) },
+      { label: 'Duplicate', icon: 'files', shortcut: 'Mod+D', hidden: s.some((e) => e.readonly), action: () => this.duplicate() },
+      { label: 'Download to Device', icon: 'download', hidden: !one, action: () => this.download(one) },
+      navigator.share && one?.type === 'file' ? { label: 'Share…', icon: 'share', action: () => this.share(one) } : null,
+      { label: 'Copy Path', icon: 'link', action: () => sys.clipboard.copyText(s.map((e) => e.path).join('\n')) },
     ];
     return [...base, ...extra];
   }
   bgMenu() {
     const w = this.canWrite();
     return [
-      { label: 'Новая папка', icon: 'folder-plus', shortcut: 'Mod+Shift+N', disabled: !w, action: () => this.newFolder() },
-      { label: 'Новый документ', icon: 'file-plus', disabled: !w, items: Object.entries(TEMPLATES).map(([k, [n]]) => ({ label: `${n} (.${k})`, action: () => this.newFile(k) })) },
-      { label: 'Вставить', icon: 'clipboard-paste', shortcut: 'Mod+V', disabled: !w || !sys.clipboard.files, action: () => this.paste() },
-      { label: 'Загрузить файлы…', icon: 'upload', disabled: !w, action: () => this.upload() },
+      { label: 'New Folder', icon: 'folder-plus', shortcut: 'Mod+Shift+N', disabled: !w, action: () => this.newFolder() },
+      { label: 'New Document', icon: 'file-plus', disabled: !w, items: Object.entries(TEMPLATES).map(([k, [n]]) => ({ label: `${n} (.${k})`, action: () => this.newFile(k) })) },
+      { label: 'Paste', icon: 'clipboard-paste', shortcut: 'Mod+V', disabled: !w || !sys.clipboard.files, action: () => this.paste() },
+      { label: 'Upload Files…', icon: 'upload', disabled: !w, action: () => this.upload() },
       { divider: true },
-      { label: 'Вид', items: VIEWS.map(([v, , l]) => ({ label: l, checked: this.view === v, action: () => this.setView(v) })) },
-      { label: 'Сортировка', items: this.sortMenu() },
-      { label: 'Показывать скрытые файлы', checked: sys.settings.get('finder.hidden'), shortcut: 'Mod+Shift+.', action: () => sys.settings.set('finder.hidden', !sys.settings.get('finder.hidden')) },
+      { label: 'View', items: VIEWS.map(([v, , l]) => ({ label: l, checked: this.view === v, action: () => this.setView(v) })) },
+      { label: 'Sort', items: this.sortMenu() },
+      { label: 'Show Hidden Files', checked: sys.settings.get('finder.hidden'), shortcut: 'Mod+Shift+.', action: () => sys.settings.set('finder.hidden', !sys.settings.get('finder.hidden')) },
       { divider: true },
-      { label: 'Открыть в Терминале', icon: 'square-terminal', hidden: this.tab.path.includes(':'), action: () => sys.apps.launch('terminal', { cwd: this.tab.path }) },
-      { label: 'Свойства папки', icon: 'info', hidden: this.tab.path.includes(':'), action: () => getInfo(this.tab.path) },
+      { label: 'Open in Terminal', icon: 'square-terminal', hidden: this.tab.path.includes(':'), action: () => sys.apps.launch('terminal', { cwd: this.tab.path }) },
+      { label: 'Folder Info', icon: 'info', hidden: this.tab.path.includes(':'), action: () => getInfo(this.tab.path) },
     ];
   }
   sortMenu() {
     const s = sys.settings;
     return [...SORTS.map(([k, l]) => ({ label: l, checked: s.get('finder.sort') === k, action: () => s.set('finder.sort', k) })), { divider: true },
-      { label: 'По возрастанию', checked: !s.get('finder.sortDesc'), action: () => s.set('finder.sortDesc', false) }, { label: 'По убыванию', checked: s.get('finder.sortDesc'), action: () => s.set('finder.sortDesc', true) },
-      { divider: true }, { label: 'Папки сверху', checked: s.get('finder.foldersFirst'), action: () => s.set('finder.foldersFirst', !s.get('finder.foldersFirst')) }];
+      { label: 'Ascending', checked: !s.get('finder.sortDesc'), action: () => s.set('finder.sortDesc', false) }, { label: 'Descending', checked: s.get('finder.sortDesc'), action: () => s.set('finder.sortDesc', true) },
+      { divider: true }, { label: 'Folders on Top', checked: s.get('finder.foldersFirst'), action: () => s.set('finder.foldersFirst', !s.get('finder.foldersFirst')) }];
   }
   actionMenu() {
     const sel = this.selected();
@@ -633,63 +633,63 @@ class Finder {
     const list = [...sys.fs.history].filter((x) => x.user === sys.users.current?.name).reverse().slice(0, 40);
     const last = sys.fs.lastUndoable();
     popover(anchor, h('div', { class: 'col-flex', style: { width: '340px', maxHeight: '380px', gap: '6px' } },
-      h('div', { class: 'row-flex' }, h('b', { class: 'grow' }, 'История операций'), h('button', { class: 'btn sm', disabled: !last, onclick: () => this.undo() }, 'Отменить последнее')),
-      list.length ? h('div', { class: 'fd-hist' }, list.map((x) => h('div', { class: ['fd-hist-row', x.undone && 'undone'] }, h('span', { class: 'grow small' }, opName(x)), h('span', { class: 'xs faint num' }, fmtDate(x.t, { relative: true }))))) : h('div', { class: 'small muted' }, 'Операций пока не было.'),
-      h('div', { class: 'xs faint' }, 'Можно отменить перемещение, переименование, копирование, удаление в Корзину и создание (⌘Z).')));
+      h('div', { class: 'row-flex' }, h('b', { class: 'grow' }, 'Undo history'), h('button', { class: 'btn sm', disabled: !last, onclick: () => this.undo() }, 'Undo Last')),
+      list.length ? h('div', { class: 'fd-hist' }, list.map((x) => h('div', { class: ['fd-hist-row', x.undone && 'undone'] }, h('span', { class: 'grow small' }, opName(x)), h('span', { class: 'xs faint num' }, fmtDate(x.t, { relative: true }))))) : h('div', { class: 'small muted' }, 'No operations yet.'),
+      h('div', { class: 'xs faint' }, 'You can undo moving, renaming, copying, moving to Trash and creating (⌘Z).')));
   }
   menus() {
     const sel = this.selected(), s = sys.settings, w = this.canWrite(), home = sys.fs.home();
     return [
-      { label: 'Файл', items: [
-        { label: 'Новое окно Finder', shortcut: 'Mod+N', action: () => sys.apps.launch('finder', { path: this.tab.path }) },
-        { label: 'Новая вкладка', shortcut: 'Mod+T', action: () => this.newTab(this.tab.path) },
-        { label: 'Новая папка', shortcut: 'Mod+Shift+N', disabled: !w, action: () => this.newFolder() },
-        { label: 'Новый документ', disabled: !w, items: Object.entries(TEMPLATES).map(([k, [n]]) => ({ label: n, action: () => this.newFile(k) })) },
+      { label: 'File', items: [
+        { label: 'New Finder Window', shortcut: 'Mod+N', action: () => sys.apps.launch('finder', { path: this.tab.path }) },
+        { label: 'New Tab', shortcut: 'Mod+T', action: () => this.newTab(this.tab.path) },
+        { label: 'New Folder', shortcut: 'Mod+Shift+N', disabled: !w, action: () => this.newFolder() },
+        { label: 'New Document', disabled: !w, items: Object.entries(TEMPLATES).map(([k, [n]]) => ({ label: n, action: () => this.newFile(k) })) },
         { divider: true },
-        { label: 'Открыть', shortcut: 'Mod+O', disabled: !sel.length, action: () => this.openEntries(sel) },
-        { label: 'Быстрый просмотр', shortcut: 'Space', disabled: !sel.length, action: () => quickLook(sel, 0) },
-        { label: 'Свойства', shortcut: 'Mod+I', disabled: !sel.length, action: () => sel.slice(0, 5).forEach((x) => getInfo(x.path)) },
-        { label: 'Загрузить файлы с устройства…', disabled: !w, action: () => this.upload() },
-        { label: 'Скачать на устройство', disabled: sel.length !== 1, action: () => this.download(sel[0]) },
+        { label: 'Open', shortcut: 'Mod+O', disabled: !sel.length, action: () => this.openEntries(sel) },
+        { label: 'Quick Look', shortcut: 'Space', disabled: !sel.length, action: () => quickLook(sel, 0) },
+        { label: 'Get Info', shortcut: 'Mod+I', disabled: !sel.length, action: () => sel.slice(0, 5).forEach((x) => getInfo(x.path)) },
+        { label: 'Upload Files from Device…', disabled: !w, action: () => this.upload() },
+        { label: 'Download to Device', disabled: sel.length !== 1, action: () => this.download(sel[0]) },
         { divider: true },
-        { label: 'В Корзину', shortcut: 'Mod+Backspace', disabled: !sel.length, action: () => this.trash() },
-        { label: 'Закрыть вкладку', disabled: this.tabs.length < 2, action: () => this.closeTab(this.tab) },
+        { label: 'Move to Trash', shortcut: 'Mod+Backspace', disabled: !sel.length, action: () => this.trash() },
+        { label: 'Close Tab', disabled: this.tabs.length < 2, action: () => this.closeTab(this.tab) },
       ] },
-      { label: 'Правка', items: [
-        { label: sys.fs.lastUndoable() ? `Отменить: ${opName(sys.fs.lastUndoable())}` : 'Отменить', shortcut: 'Mod+Z', disabled: !sys.fs.lastUndoable(), action: () => this.undo() },
+      { label: 'Edit', items: [
+        { label: sys.fs.lastUndoable() ? `Undo ${opName(sys.fs.lastUndoable())}` : 'Undo', shortcut: 'Mod+Z', disabled: !sys.fs.lastUndoable(), action: () => this.undo() },
         { divider: true },
-        { label: 'Вырезать', shortcut: 'Mod+X', disabled: !sel.length, action: () => this.cutSel() },
-        { label: 'Скопировать', shortcut: 'Mod+C', disabled: !sel.length, action: () => this.copy() },
-        { label: 'Вставить', shortcut: 'Mod+V', disabled: !w || !sys.clipboard.files, action: () => this.paste() },
-        { label: 'Дублировать', shortcut: 'Mod+D', disabled: !sel.length, action: () => this.duplicate() },
-        { label: 'Выбрать все', shortcut: 'Mod+A', action: () => this.select(this.items.map((x) => x.path)) },
+        { label: 'Cut', shortcut: 'Mod+X', disabled: !sel.length, action: () => this.cutSel() },
+        { label: 'Copy', shortcut: 'Mod+C', disabled: !sel.length, action: () => this.copy() },
+        { label: 'Paste', shortcut: 'Mod+V', disabled: !w || !sys.clipboard.files, action: () => this.paste() },
+        { label: 'Duplicate', shortcut: 'Mod+D', disabled: !sel.length, action: () => this.duplicate() },
+        { label: 'Select All', shortcut: 'Mod+A', action: () => this.select(this.items.map((x) => x.path)) },
         { divider: true },
-        { label: 'Найти', shortcut: 'Mod+F', action: () => this.searchInput.focus() },
+        { label: 'Find', shortcut: 'Mod+F', action: () => this.searchInput.focus() },
       ] },
-      { label: 'Вид', items: [
+      { label: 'View', items: [
         ...VIEWS.map(([v, , l], i) => ({ label: l, shortcut: `Mod+${i + 1}`, checked: this.view === v, action: () => this.setView(v) })),
         { divider: true },
-        { label: 'Сортировка', items: this.sortMenu() },
-        { label: 'Панель просмотра', checked: this.showPreview, action: () => sys.settings.set('finder.preview', !this.showPreview) },
-        { label: 'Строка пути', checked: s.get('finder.pathbar'), action: () => s.set('finder.pathbar', !s.get('finder.pathbar')) },
-        { label: 'Строка состояния', checked: s.get('finder.statusbar'), action: () => s.set('finder.statusbar', !s.get('finder.statusbar')) },
-        { label: 'Расширения имён файлов', checked: s.get('finder.extensions'), action: () => s.set('finder.extensions', !s.get('finder.extensions')) },
-        { label: 'Скрытые файлы', shortcut: 'Mod+Shift+.', checked: s.get('finder.hidden'), action: () => s.set('finder.hidden', !s.get('finder.hidden')) },
+        { label: 'Sort', items: this.sortMenu() },
+        { label: 'Preview pane', checked: this.showPreview, action: () => sys.settings.set('finder.preview', !this.showPreview) },
+        { label: 'Path Bar', checked: s.get('finder.pathbar'), action: () => s.set('finder.pathbar', !s.get('finder.pathbar')) },
+        { label: 'Status Bar', checked: s.get('finder.statusbar'), action: () => s.set('finder.statusbar', !s.get('finder.statusbar')) },
+        { label: 'File Name Extensions', checked: s.get('finder.extensions'), action: () => s.set('finder.extensions', !s.get('finder.extensions')) },
+        { label: 'Hidden Files', shortcut: 'Mod+Shift+.', checked: s.get('finder.hidden'), action: () => s.set('finder.hidden', !s.get('finder.hidden')) },
       ] },
-      { label: 'Переход', items: [
-        { label: 'Назад', shortcut: 'Mod+[', disabled: this.tab.idx <= 0, action: () => this.go(-1) },
-        { label: 'Вперёд', shortcut: 'Mod+]', disabled: this.tab.idx >= this.tab.history.length - 1, action: () => this.go(1) },
-        { label: 'Вверх', shortcut: 'Mod+ArrowUp', action: () => this.up() },
+      { label: 'Go', items: [
+        { label: 'Back', shortcut: 'Mod+[', disabled: this.tab.idx <= 0, action: () => this.go(-1) },
+        { label: 'Forward', shortcut: 'Mod+]', disabled: this.tab.idx >= this.tab.history.length - 1, action: () => this.go(1) },
+        { label: 'Enclosing Folder', shortcut: 'Mod+ArrowUp', action: () => this.up() },
         { divider: true },
-        { label: 'Недавние', action: () => this.navigate('recents:') },
-        { label: 'Документы', shortcut: 'Mod+Shift+O', action: () => this.navigate(join(home, 'Documents')) },
-        { label: 'Рабочий стол', shortcut: 'Mod+Shift+D', action: () => this.navigate(join(home, 'Desktop')) },
-        { label: 'Загрузки', shortcut: 'Mod+Shift+L', action: () => this.navigate(join(home, 'Downloads')) },
-        { label: 'Домой', shortcut: 'Mod+Shift+H', action: () => this.navigate(home) },
-        { label: 'Приложения', shortcut: 'Mod+Shift+A', action: () => this.navigate('/Applications') },
-        { label: 'Корзина', action: () => this.navigate(sys.fs.trashDir()) },
+        { label: 'Recents', action: () => this.navigate('recents:') },
+        { label: 'Documents', shortcut: 'Mod+Shift+O', action: () => this.navigate(join(home, 'Documents')) },
+        { label: 'Desktop', shortcut: 'Mod+Shift+D', action: () => this.navigate(join(home, 'Desktop')) },
+        { label: 'Downloads', shortcut: 'Mod+Shift+L', action: () => this.navigate(join(home, 'Downloads')) },
+        { label: 'Home', shortcut: 'Mod+Shift+H', action: () => this.navigate(home) },
+        { label: 'Applications', shortcut: 'Mod+Shift+A', action: () => this.navigate('/Applications') },
+        { label: 'Trash', action: () => this.navigate(sys.fs.trashDir()) },
         { divider: true },
-        { label: 'Перейти к папке…', shortcut: 'Mod+Shift+G', action: () => this.goTo() },
+        { label: 'Go to Folder…', shortcut: 'Mod+Shift+G', action: () => this.goTo() },
       ] },
     ];
   }
@@ -697,7 +697,7 @@ class Finder {
 
 function opName(x) {
   const b = (p) => (p ? `«${basename(p)}»` : '');
-  return { move: `Перемещение ${b(x.from)}`, rename: `Переименование ${b(x.from)} → ${b(x.to)}`, copy: `Копирование ${b(x.from)}`, trash: `В Корзину ${b(x.from)}`, mkdir: `Новая папка ${b(x.path)}`, create: `Создание ${b(x.path)}`, remove: `Удаление ${b(x.path)}`, write: `Сохранение ${b(x.path)}`, undo: 'Отмена' }[x.op] || x.op;
+  return { move: `Move ${b(x.from)}`, rename: `Rename ${b(x.from)} → ${b(x.to)}`, copy: `Copy ${b(x.from)}`, trash: `Move to Trash ${b(x.from)}`, mkdir: `New folder ${b(x.path)}`, create: `Create ${b(x.path)}`, remove: `Delete ${b(x.path)}`, write: `Save ${b(x.path)}`, undo: 'Cancel' }[x.op] || x.op;
 }
 
 // A small folder chooser used by "Move to…" / "Copy to…" (works well with touch, where dragging is awkward).
@@ -713,8 +713,8 @@ export async function pickFolder(title, start) {
       ...items.map((e) => h('button', { class: 'list-row', onclick: () => { cur = e.path; render(); } }, h('span', { class: 'fd-ico sm', html: folderIcon(e.name) }), h('span', { class: 'ellipsis' }, e.name))));
   };
   await render();
-  const quick = h('div', { class: 'btn-row' }, [['Дом', sys.fs.home()], ['Документы', join(sys.fs.home(), 'Documents')], ['Рабочий стол', join(sys.fs.home(), 'Desktop')]].map(([l, p]) => h('button', { class: 'btn sm', onclick: () => { cur = p; render(); } }, l)));
-  return dialog({ title, wide: true, body: h('div', { class: 'col-flex', style: { gap: '8px' } }, quick, path, list), buttons: [{ label: 'Отмена', value: null }, { label: 'Выбрать эту папку', value: () => cur, primary: true }] });
+  const quick = h('div', { class: 'btn-row' }, [['Home', sys.fs.home()], ['Documents', join(sys.fs.home(), 'Documents')], ['Desktop', join(sys.fs.home(), 'Desktop')]].map(([l, p]) => h('button', { class: 'btn sm', onclick: () => { cur = p; render(); } }, l)));
+  return dialog({ title, wide: true, body: h('div', { class: 'col-flex', style: { gap: '8px' } }, quick, path, list), buttons: [{ label: 'Cancel', value: null }, { label: 'Choose This Folder', value: () => cur, primary: true }] });
 }
 
 export default {
