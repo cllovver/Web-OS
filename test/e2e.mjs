@@ -273,6 +273,43 @@ async function localMode(browser) {
     assert.equal(await tp.inputValue(`${W} .br-addr`), before);
     await tp.keyboard.press('Escape');
   });
+  await step('iPad: with a browser server, a site that refuses frames opens inside; taps, typing and downloads work', async () => {
+    // A site that forbids frames, with a text field and a download link at known places.
+    const strict = http.createServer((req, res) => {
+      if (req.url === '/file') { res.writeHead(200, { 'content-type': 'text/plain', 'content-disposition': 'attachment; filename="report.txt"' }); return res.end('downloaded through the browser server'); }
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'x-frame-options': 'DENY' });
+      res.end('<title>Strict</title><body style="background:#ff0000;margin:0"><input id=q style="position:absolute;left:20px;top:20px;width:300px;height:40px;font-size:20px" oninput="document.title=\'typed:\'+this.value"><a href=/file style="position:absolute;left:20px;top:100px;font-size:30px">file</a></body>');
+    });
+    await new Promise((r) => strict.listen(0, '127.0.0.1', r));
+    // The browser server, reached through the page's own origin (as a Vercel URL would be its own https origin).
+    const key = 'e2e-browser-key-0123456789abcdef';
+    const { createRelay } = await import('../server/relay.js');
+    const relay = createRelay({ key });
+    st.on('upgrade', (req, sock, head) => relay.server.emit('upgrade', req, sock, head));
+    try {
+      await tp.fill(`${W} .br-addr`, 'nimbus://start');
+      await tp.press(`${W} .br-addr`, 'Enter');
+      await tp.tap(`${W} .br-mode .btn`);
+      await tp.fill('.alert input >> nth=0', BASE);
+      await tp.fill('.alert input >> nth=1', key);
+      await tp.tap('.alert .btn.primary');
+      await tp.waitForSelector(`${W} .br-mode >> text=Подключить сервер браузера`, { state: 'detached' });
+      await tp.fill(`${W} .br-addr`, `http://127.0.0.1:${strict.address().port}/`);
+      await tp.press(`${W} .br-addr`, 'Enter');
+      const red = () => { const c = document.querySelector('.win[data-app=browser] .br-screen canvas'); if (!c?.width) return false; const d = c.getContext('2d').getImageData(c.width - 5, c.height - 5, 1, 1).data; return d[0] > 200 && d[1] < 60; };
+      await tp.waitForFunction(red, null, { timeout: 25000 });
+      await tp.waitForTimeout(1500); // the server reports where the text fields are
+      const c = await tp.locator(`${W} .br-screen canvas`).boundingBox();
+      await tp.tap(`${W} .br-screen`, { position: { x: 60, y: 40 } });
+      await tp.waitForFunction(() => document.activeElement?.classList.contains('br-kbd'), null, { timeout: 3000 });
+      await tp.keyboard.type('привет');
+      await tp.waitForFunction(() => document.querySelector('.win[data-app=browser]')?.textContent.includes('typed:привет'), null, { timeout: 5000 });
+      await tp.tap(`${W} .br-screen`, { position: { x: 40, y: 120 } });
+      await tp.waitForFunction(async () => (await import('/js/core/sys.js')).sys.fs.exists((await import('/js/core/sys.js')).sys.fs.home() + '/Downloads/report.txt'), null, { timeout: 10000, polling: 300 });
+      assert.ok(c.width > 500);
+      await shot(tp, 'ipad-browser-server');
+    } finally { await relay.browser.close(); strict.close(); }
+  });
   await step('iPad: no JavaScript errors', async () => assert.deepEqual(terr, [], terr.join(' | ')));
   await ipad.close();
   st.close();

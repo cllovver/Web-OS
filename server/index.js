@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Auth, checkStrength, verifyPassword } from './auth.js';
 import { Storage, httpErr } from './files.js';
-import { RemoteBrowser } from './browser.js';
+import { RemoteBrowser, keyOf, sameKey, sessionOf } from './browser.js';
 import { normPath } from '../public/js/filetypes.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -38,7 +38,7 @@ export function createServer({ dataDir = process.env.NIMBUS_DATA || path.join(RO
   const MAIN_CSP = [
     // Same as the meta CSP in index.html (pictures, media and pages from the web are allowed; scripts are not).
     "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob: https:",
-    "media-src 'self' blob: https:", "connect-src 'self' https:", "frame-src 'self' blob: https:", "object-src 'self' blob:", "worker-src 'self' blob:",
+    "media-src 'self' blob: https:", "connect-src 'self' https: wss:", "frame-src 'self' blob: https:", "object-src 'self' blob:", "worker-src 'self' blob:",
     "font-src 'self' data:", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
   ].join('; ');
   // The sandbox page runs untrusted programs inside an opaque-origin iframe, so it may load emulators from CDNs.
@@ -171,11 +171,14 @@ export function createServer({ dataDir = process.env.NIMBUS_DATA || path.join(RO
     let originOk = false;
     try { originOk = new URL(req.headers.origin).host === host; } catch {}
     const fake = { headers: req.headers };
-    if (!req.url.startsWith('/api/browser') || !originOk || !auth.check(tokenOf(fake))) {
+    // Nimbus from this server signs in with its cookie; Nimbus elsewhere (GitHub Pages) with NIMBUS_BROWSER_KEY.
+    const key = process.env.NIMBUS_BROWSER_KEY;
+    const ok = (originOk && auth.check(tokenOf(fake))) || (key && sameKey(keyOf(req), key));
+    if (!req.url.startsWith('/api/browser') || !ok) {
       socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
       return socket.destroy();
     }
-    wss.handleUpgrade(req, socket, head, (ws) => browser.attach(ws));
+    wss.handleUpgrade(req, socket, head, (ws) => browser.attach(ws, sessionOf(req)));
   });
   server.on('close', () => browser.close());
   return { server, app, auth, store, browser };

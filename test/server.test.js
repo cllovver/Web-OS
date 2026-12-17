@@ -155,3 +155,38 @@ test('security headers and websocket auth', async () => {
     assert.equal(code, 401, 'browser stream refuses anonymous clients');
   } finally { await s.close(); }
 });
+
+test('browser relay: lets in only the right key and explains its state', async () => {
+  const { createRelay } = await import('../server/relay.js');
+  const { WebSocket } = await import('ws');
+  const listen = async (o) => { const r = createRelay(o); await new Promise((ok) => r.server.listen(0, '127.0.0.1', ok)); return { ...r, base: `http://127.0.0.1:${r.server.address().port}` }; };
+  const connect = (base, protocols) => new Promise((resolve) => {
+    const ws = new WebSocket(base.replace('http', 'ws') + '/api/browser?s=t1', protocols);
+    ws.on('unexpected-response', (_q, res) => resolve({ code: res.statusCode }));
+    ws.on('message', (d) => { resolve({ msg: JSON.parse(d) }); ws.close(); });
+    ws.on('error', () => {});
+  });
+
+  const bare = await listen({ key: '' });
+  try {
+    const r = await fetch(bare.base + '/api/browser');
+    assert.equal(r.status, 500);
+    assert.match((await r.json()).error, /NIMBUS_BROWSER_KEY/);
+    assert.equal((await connect(bare.base, ['nimbus', 'x'.repeat(32)])).code, 401, 'no key set: nobody gets in');
+  } finally { bare.server.close(); }
+
+  const key = 'k'.repeat(32);
+  // A Chromium that cannot start: enough to see the connection get past the key check.
+  const engine = { chromium: { launchPersistentContext: async () => { throw new Error('нет Chromium в тесте'); } } };
+  const s = await listen({ key, engine });
+  try {
+    const r = await fetch(s.base + '/api/browser');
+    assert.equal(r.headers.get('access-control-allow-origin'), '*');
+    assert.deepEqual(await r.json(), { nimbus: 'browser-relay', ok: true });
+    assert.equal((await connect(s.base)).code, 401, 'no key');
+    assert.equal((await connect(s.base, ['nimbus', 'w'.repeat(32)])).code, 401, 'wrong key');
+    const ok = await connect(s.base, ['nimbus', key]);
+    assert.equal(ok.msg?.t, 'error', 'right key reaches the browser');
+    assert.match(ok.msg.message, /нет Chromium в тесте/);
+  } finally { s.server.close(); }
+});
