@@ -241,6 +241,38 @@ async function localMode(browser) {
     await tp.waitForSelector('.menu', { timeout: 3000 });
     await shot(tp, 'ipad-context-menu');
   });
+  const W = '.win[data-app=browser]';
+  await step('iPad: Browser frames what it can, opens the rest in Safari, plays YouTube inside', async () => {
+    await ipad.route(/^https:\/\/(ru\.wikipedia\.org|github\.com|www\.youtube\.com)\//, (r) => r.fulfill({ contentType: 'text/html', body: '<h1>site</h1>' }));
+    await S(tp, () => sys.apps.launch('browser'));
+    await tp.waitForSelector(`${W}.maximized`);
+    const popup = ipad.waitForEvent('page');
+    await tp.tap(`${W} .br-mark >> text=GitHub`);
+    const pg = await popup;
+    await pg.waitForLoadState();
+    assert.match(pg.url(), /github\.com/);
+    await pg.close();
+    await tp.waitForSelector(`${W} .br-outside >> text=Открыто в Safari`);
+    await tp.tap(`${W} .br-mark >> text=Википедия`);
+    await tp.waitForSelector(`${W} iframe.br-frame[src^="https://ru.wikipedia.org/"]`);
+    await tp.fill(`${W} .br-addr`, 'youtu.be/dQw4w9WgXcQ');
+    await tp.press(`${W} .br-addr`, 'Enter');
+    await tp.waitForSelector(`${W} iframe.br-frame[src="https://www.youtube.com/embed/dQw4w9WgXcQ"]`);
+    await shot(tp, 'ipad-browser');
+  });
+  await step('iPad: long-press on a bookmark opens its menu without picking an item', async () => {
+    const before = await tp.inputValue(`${W} .br-addr`);
+    const r = await tp.locator(`${W} .br-mark >> text=GitHub`).boundingBox();
+    const cdp = await ipad.newCDPSession(tp);
+    const pt = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pt] });
+    await tp.waitForTimeout(900);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await tp.waitForTimeout(300);
+    assert.equal(await tp.locator('.menu').count(), 1);
+    assert.equal(await tp.inputValue(`${W} .br-addr`), before);
+    await tp.keyboard.press('Escape');
+  });
   await step('iPad: no JavaScript errors', async () => assert.deepEqual(terr, [], terr.join(' | ')));
   await ipad.close();
   st.close();
