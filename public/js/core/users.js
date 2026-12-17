@@ -11,6 +11,17 @@ async function pbkdf2(pw, salt, iter = ITER) {
   return b64(new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, k, 256)));
 }
 const safeEq = (a, b) => { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; };
+const KEY_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const normKey = (k) => String(k).toUpperCase().replace(/[^A-Z0-9]/g, '');
+// 24 characters from a 32-letter alphabet = 120 random bits, grouped XXXX-XXXX-… for writing down.
+export function recoveryKey() { return [...crypto.getRandomValues(new Uint8Array(24))].map((b) => KEY_ABC[b & 31]).join('').match(/.{4}/g).join('-'); }
+// Deletes every account, file, setting and app in this browser.
+export async function eraseAllData() {
+  await kv.wipe();
+  for (const db of ['nimbus-fs', 'nimbus-sys', 'nimbus']) await new Promise((r) => { const q = indexedDB.deleteDatabase(db); q.onsuccess = q.onerror = q.onblocked = () => r(); });
+  localStorage.clear();
+  if (globalThis.caches) for (const k of await caches.keys()) await caches.delete(k);
+}
 export const ROLES = { admin: 'Administrator', standard: 'Standard', guest: 'Guest' };
 const COLORS = ['#6366f1', '#0a84ff', '#30d158', '#ff9f0a', '#ff375f', '#bf5af2', '#40c8e0', '#8e8e93'];
 
@@ -30,7 +41,7 @@ export class Users {
   async load() { this.accounts = await kv.get('accounts', []); }
   save() { return kv.setSynced('accounts', this.accounts); }
   list() { return this.accounts.filter((a) => !a.disabled || this.isAdmin()).map((a) => this.public(a)); }
-  public(a) { const { hash, salt, iter, ...rest } = a; return { ...rest, hasPassword: !!hash || !!a.server }; }
+  public(a) { const { hash, salt, iter, rk, rkSalt, ...rest } = a; return { ...rest, hasPassword: !!hash || !!a.server, hasRecoveryKey: !!rk }; }
   get(name) { const a = this.accounts.find((x) => x.name === name); return a ? this.public(a) : null; }
   raw(name) { return this.accounts.find((x) => x.name === name); }
   isAdmin(name = this.current?.name) { return this.raw(name)?.role === 'admin'; }
@@ -100,6 +111,39 @@ export class Users {
     Object.assign(a, await this.hash(next));
     await this.save();
     sys.log?.notice('accounts', `Changed the password of ${name}`);
+  }
+  // Recovery key: shown once, only its PBKDF2 hash is kept. It lets the owner set a new password without the old one.
+  async newRecoveryKey(name) {
+    const a = this.raw(name);
+    if (!a || a.server) throw err('EINVAL', `no such local user: ${name}`);
+    if (name !== this.current?.name && !this.isElevated()) throw err('EPERM', 'administrator rights required', { needAdmin: true });
+    const key = recoveryKey();
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    Object.assign(a, { rk: await pbkdf2(normKey(key), salt), rkSalt: b64(salt) });
+    await this.save();
+    sys.log?.notice('accounts', `New recovery key for ${name}`);
+    return key;
+  }
+  // Same lockout as sign-in, so the key can't be guessed by brute force either.
+  async recover(name, key, next) {
+    const a = this.raw(name);
+    if (!a?.rk) return { ok: false, error: 'This account has no recovery key' };
+    const st = await this.lockState(name);
+    if (st.until > Date.now()) return { ok: false, lockedMs: st.until - Date.now() };
+    if (!safeEq(await pbkdf2(normKey(key), unb64(a.rkSalt)), a.rk)) {
+      const max = sys.settings.get('security.lockoutAttempts');
+      const fails = st.fails + 1;
+      const until = fails >= max ? Date.now() + Math.min(3600e3, sys.settings.get('security.lockoutSeconds') * 1000 * 2 ** (fails - max)) : 0;
+      await kv.set('auth.fails.' + name, { fails, until });
+      sys.log?.warn('auth', `Wrong recovery key: ${name} (${fails})`);
+      return { ok: false, error: 'Wrong recovery key', lockedMs: until ? until - Date.now() : 0 };
+    }
+    if (!next || next.length < 8) return { ok: false, error: 'The new password must be at least 8 characters' };
+    Object.assign(a, await this.hash(next));
+    await this.save();
+    await kv.set('auth.fails.' + name, { fails: 0, until: 0 });
+    sys.log?.notice('auth', `Password reset with the recovery key: ${name}`);
+    return { ok: true };
   }
   async check(a, pw) {
     if (a.server) {

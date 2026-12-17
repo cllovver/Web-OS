@@ -333,6 +333,8 @@
 .lk-go:disabled { opacity: .4; }
 .lk-msg { min-height: 20px; font-size: var(--fs); text-shadow: 0 1px 4px rgba(0, 0, 0, .5); text-align: center; max-width: 320px; }
 .lk-links { display: flex; gap: 18px; }
+.lk-forgot { border: 0; background: none; color: rgba(255, 255, 255, .8); font-size: var(--fs-sm); text-shadow: 0 1px 4px rgba(0, 0, 0, .4); padding: 6px; }
+#lock ~ .modal-back { z-index: 9900; }
 .lk-links button { border: 0; background: none; color: rgba(255, 255, 255, .85); font-size: var(--fs-sm); display: flex; flex-direction: column; align-items: center; gap: 4px; text-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
 .lk-links button .lk-circ { width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .2); display: grid; place-items: center; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 .lk-form.shake { animation: shake .4s; }
