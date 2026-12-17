@@ -411,6 +411,8 @@ shell.toastError = (e) => {
   sys.notify.post({ app: 'system', title: e.code ? errText(e.code) : 'Ошибка', body: e.code ? (e.detail || '') : (e.message || String(e)), icon: 'circle-alert', transient: true, sound: false });
 };
 
+shell.toast = (body, { title = 'Готово', icon = 'circle-check' } = {}) => sys.notify.post({ app: 'system', title, body, icon, transient: true, sound: false });
+
 // ------------------------------------------------------------------ shortcuts and hot corners
 function bindShortcuts() {
   const S = sys.shortcuts;

@@ -11,7 +11,7 @@ const SYSTEM_DIRS = ['/System', '/etc', '/Users', '/Applications', '/Library', '
 export const HOME_DIRS = ['Desktop', 'Documents', 'Downloads', 'Pictures', 'Music', 'Movies', 'Apps', 'Public'];
 export const DISPLAY = {
   Desktop: 'Рабочий стол', Documents: 'Документы', Downloads: 'Загрузки', Pictures: 'Изображения', Music: 'Музыка', Movies: 'Видео',
-  Apps: 'Программы', Public: 'Общие', '.Trash': 'Корзина', Applications: 'Приложения', Users: 'Пользователи', System: 'Система', tmp: 'Временные',
+  Apps: 'Программы', Notes: 'Заметки', Public: 'Общие', '.Trash': 'Корзина', Applications: 'Приложения', Users: 'Пользователи', System: 'Система', tmp: 'Временные',
 };
 const toBlob = (data, name) => data instanceof Blob ? data : new Blob([data ?? ''], { type: mimeOf(name) });
 

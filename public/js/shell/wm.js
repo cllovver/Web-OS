@@ -31,8 +31,8 @@ class Win {
     const area = wm.area();
     const w = Math.min(o.width || 720, area.w - 20), hh = Math.min(o.height || 480, area.h - 20);
     const n = wm.wins.filter((x) => x.app?.id === this.app?.id).length + wm.wins.length;
-    this.x = o.x ?? Math.round(area.x + (area.w - w) / 2 + ((n % 6) - 2) * 26);
-    this.y = o.y ?? Math.round(area.y + Math.max(8, (area.h - hh) / 2.6) + ((n % 6) - 2) * 22);
+    this.x = o.x ?? Math.max(area.x, Math.min(area.x + area.w - w, Math.round(area.x + (area.w - w) / 2 + ((n % 6) - 2) * 26)));
+    this.y = o.y ?? Math.max(area.y, Math.min(area.y + area.h - hh, Math.round(area.y + Math.max(8, (area.h - hh) / 2.6) + ((n % 6) - 2) * 22)));
     this.w = w; this.h = hh;
     this.build(o);
     this.apply();

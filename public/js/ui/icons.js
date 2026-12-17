@@ -42,7 +42,7 @@ export async function hydrateIcons(root) {
 
 export const TRASH = (full) => `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="tr${full ? 1 : 0}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f4f5" stop-opacity=".92"/><stop offset="1" stop-color="#a1a1aa" stop-opacity=".92"/></linearGradient></defs>${full ? '<path d="M28 22c6-9 14-3 20-10 6 6 16 1 24 9l-3 9H30z" fill="#fff" stroke="#a1a1aa"/>' : ''}<path d="M22 24h56l-6 66a6 6 0 0 1-6 5H34a6 6 0 0 1-6-5z" fill="url(#tr${full ? 1 : 0})" stroke="#71717a" stroke-opacity=".6"/><ellipse cx="50" cy="24" rx="29" ry="5" fill="#d4d4d8" stroke="#71717a" stroke-opacity=".5"/><g stroke="#71717a" stroke-opacity=".55" stroke-width="2.2" stroke-linecap="round"><path d="M38 38l2 46M50 38v46M62 38l-2 46"/></g></svg>`;
 
-const FOLDER_GLYPH = { Desktop: 'monitor', Documents: 'file-text', Downloads: 'download', Pictures: 'image', Music: 'music', Movies: 'film', Apps: 'rocket', Public: 'users', Applications: 'layout-grid', Users: 'users', System: 'cog', tmp: 'clock', home: 'home', Library: 'book-open' };
+const FOLDER_GLYPH = { Notes: 'sticky-note', Desktop: 'monitor', Documents: 'file-text', Downloads: 'download', Pictures: 'image', Music: 'music', Movies: 'film', Apps: 'rocket', Public: 'users', Applications: 'layout-grid', Users: 'users', System: 'cog', tmp: 'clock', home: 'home', Library: 'book-open' };
 export function folderIcon(name, { color } = {}) {
   const g = FOLDER_GLYPH[name];
   const id = 'fd' + n++;

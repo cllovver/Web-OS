@@ -33,14 +33,16 @@ function tokenize(src) {
 }
 
 // Grammar (lowest → highest): bitor | ; bitand & ; shift << >> ; add + - ; mul * / % (and implicit) ; unary - + ~ ; pow ^ ** (right) ; postfix ! %
-export function evaluate(src, { deg = false, vars = {} } = {}) {
+// xor: true makes ^ a bitwise XOR between & and | (programmer calculators), instead of power.
+export function evaluate(src, { deg = false, vars = {}, xor = false } = {}) {
   const tk = tokenize(String(src));
   if (!tk.length) throw new Error('пустое выражение');
   let p = 0;
   const peek = () => tk[p], isOp = (v) => tk[p]?.t === 'op' && tk[p].v === v;
   const eat = (v) => { if (!isOp(v)) throw new Error(`ожидалось «${v}»`); p++; };
   const bit = (a, b, f) => { if (!Number.isInteger(a) || !Number.isInteger(b)) throw new Error('битовые операции — только для целых'); return Number(f(BigInt(a), BigInt(b))); };
-  function bor() { let a = band(); while (isOp('|')) { p++; a = bit(a, band(), (x, y) => x | y); } return a; }
+  function bor() { let a = bxor(); while (isOp('|')) { p++; a = bit(a, bxor(), (x, y) => x | y); } return a; }
+  function bxor() { let a = band(); while (xor && isOp('^')) { p++; a = bit(a, band(), (x, y) => x ^ y); } return a; }
   function band() { let a = shift(); while (isOp('&')) { p++; a = bit(a, shift(), (x, y) => x & y); } return a; }
   function shift() { let a = add(); while (isOp('<<') || isOp('>>')) { const o = tk[p++].v; const b = add(); a = bit(a, b, o === '<<' ? (x, y) => x << y : (x, y) => x >> y); } return a; }
   function add() { let a = mul(); while (isOp('+') || isOp('-')) { const o = tk[p++].v; const b = mul(); a = o === '+' ? a + b : a - b; } return a; }
@@ -61,7 +63,7 @@ export function evaluate(src, { deg = false, vars = {} } = {}) {
     if (isOp('~')) { p++; const v = unary(); if (!Number.isInteger(v)) throw new Error('~ — только для целых'); return ~v; }
     return pow();
   }
-  function pow() { const b = postfix(); if (isOp('^') || isOp('**')) { p++; return b ** unary(); } return b; }
+  function pow() { const b = postfix(); if ((!xor && isOp('^')) || isOp('**')) { p++; return b ** unary(); } return b; }
   function postfix() {
     let v = primary();
     for (;;) {

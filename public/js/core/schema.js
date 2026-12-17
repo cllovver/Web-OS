@@ -173,7 +173,9 @@ def('terminal.bell', 'bool', true);
 
 // Browser & editor
 def('browser.home', 'string', 'nimbus://start');
+def('browser.bookmarksBar', 'bool', true);
 def('browser.search', 'enum', 'duckduckgo', { options: ['duckduckgo', 'google', 'bing', 'yandex', 'wikipedia'] });
+def('calc.mode', 'enum', 'basic', { options: ['basic', 'sci', 'prog'] });
 def('editor.fontSize', 'int', 14, { min: 10, max: 28 });
 def('editor.wrap', 'bool', true);
 def('editor.lineNumbers', 'bool', true);
