@@ -14,7 +14,8 @@ function places() {
 }
 
 // accept: array of extensions ('txt') or kinds ('image', 'text'…); empty = everything.
-function browser({ start, accept = [], multiple = false, foldersOnly = false, onPick, onDir }) {
+// folders: folders can be selected too (single click selects, double click opens)
+function browser({ start, accept = [], multiple = false, foldersOnly = false, folders = false, onPick, onDir }) {
   let cur = start, sel = new Set(), items = [];
   const list = h('div', { class: 'fdlg-list', role: 'listbox', 'aria-multiselectable': String(multiple) });
   const crumbs = h('div', { class: 'fdlg-crumbs' });
@@ -30,7 +31,7 @@ function browser({ start, accept = [], multiple = false, foldersOnly = false, on
     fill(list, items.length ? items.map((e) => {
       const enabled = ok(e);
       const row = h('button', { class: ['fdlg-row', sel.has(e.path) && 'sel'], disabled: !enabled, role: 'option', 'aria-selected': String(sel.has(e.path)),
-        onclick: (ev) => { if (e.type === 'dir' && foldersOnly) { sel = new Set([e.path]); render(); return; } if (e.type === 'dir') return go(e.path); if (multiple && (ev.metaKey || ev.ctrlKey || ev.shiftKey)) { sel.has(e.path) ? sel.delete(e.path) : sel.add(e.path); } else sel = new Set([e.path]); onPick?.([...sel], false); render(); },
+        onclick: (ev) => { if (e.type === 'dir' && foldersOnly) { sel = new Set([e.path]); render(); return; } if (e.type === 'dir' && !folders) return go(e.path); if (multiple && (ev.metaKey || ev.ctrlKey || ev.shiftKey)) { sel.has(e.path) ? sel.delete(e.path) : sel.add(e.path); } else sel = new Set([e.path]); onPick?.([...sel], false); render(); },
         ondblclick: () => { if (e.type === 'dir') go(e.path); else onPick?.([e.path], true); } },
         h('span', { class: 'fdlg-ico', html: e.type === 'dir' ? folderIcon(e.name) : fileIcon(e) }), h('span', { class: 'ellipsis grow' }, DISPLAY[e.name] && dirname(e.path) === sys.fs.home() ? DISPLAY[e.name] : e.name),
         h('span', { class: 'small muted num' }, e.type === 'dir' ? '' : humanSize(e.size)), h('span', { class: 'small muted' }, fmtDate(e.mtime)));
@@ -43,9 +44,9 @@ function browser({ start, accept = [], multiple = false, foldersOnly = false, on
 }
 
 // → array of paths (multiple) / one path / null
-export async function openFile({ title = 'Открыть', accept = [], multiple = false, start } = {}) {
+export async function openFile({ title = 'Открыть', accept = [], multiple = false, start, folders = false } = {}) {
   let picked = [];
-  const b = browser({ start: start || join(sys.fs.home(), 'Documents'), accept, multiple, onPick: (p, dbl) => { picked = p; if (dbl) b.el.closest('.alert')?.querySelector('.btn.primary')?.click(); } });
+  const b = browser({ start: start || join(sys.fs.home(), 'Documents'), accept, multiple, folders, onPick: (p, dbl) => { picked = p; if (dbl) b.el.closest('.alert')?.querySelector('.btn.primary')?.click(); } });
   const res = await dialog({ title, wide: true, body: b.el, buttons: [{ label: 'Отмена', value: null }, { label: 'Открыть', value: () => picked, primary: true }], validate: (v) => (!v.length ? 'Выберите файл' : null) });
   if (!res?.length) return null;
   return multiple ? res : res[0];
