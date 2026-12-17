@@ -242,17 +242,13 @@ async function localMode(browser) {
     await shot(tp, 'ipad-context-menu');
   });
   const W = '.win[data-app=browser]';
-  await step('iPad: Browser frames what it can, opens the rest in Safari, plays YouTube inside', async () => {
+  await step('iPad: Browser frames what it can, offers the server for the rest, plays YouTube inside', async () => {
     await ipad.route(/^https:\/\/(ru\.wikipedia\.org|github\.com|www\.youtube\.com)\//, (r) => r.fulfill({ contentType: 'text/html', body: '<h1>site</h1>' }));
     await S(tp, () => sys.apps.launch('browser'));
     await tp.waitForSelector(`${W}.maximized`);
-    const popup = ipad.waitForEvent('page');
     await tp.tap(`${W} .br-mark >> text=GitHub`);
-    const pg = await popup;
-    await pg.waitForLoadState();
-    assert.match(pg.url(), /github\.com/);
-    await pg.close();
-    await tp.waitForSelector(`${W} .br-outside >> text=Открыто в Safari`);
+    await tp.waitForSelector(`${W} .br-outside >> text=Показать здесь через сервер`);
+    assert.equal(ipad.pages().length, 1, 'never jumps to Safari by itself');
     await tp.tap(`${W} .br-mark >> text=Википедия`);
     await tp.waitForSelector(`${W} iframe.br-frame[src^="https://ru.wikipedia.org/"]`);
     await tp.fill(`${W} .br-addr`, 'youtu.be/dQw4w9WgXcQ');
@@ -293,7 +289,7 @@ async function localMode(browser) {
       await tp.fill('.alert input >> nth=0', BASE);
       await tp.fill('.alert input >> nth=1', key);
       await tp.tap('.alert .btn.primary');
-      await tp.waitForSelector(`${W} .br-mode >> text=Подключить сервер браузера`, { state: 'detached' });
+      await tp.waitForSelector(`${W} .br-mode >> text=Подключить сервер браузера`, { state: "detached" });
       await tp.fill(`${W} .br-addr`, `http://127.0.0.1:${strict.address().port}/`);
       await tp.press(`${W} .br-addr`, 'Enter');
       const red = () => { const c = document.querySelector('.win[data-app=browser] .br-screen canvas'); if (!c?.width) return false; const d = c.getContext('2d').getImageData(c.width - 5, c.height - 5, 1, 1).data; return d[0] > 200 && d[1] < 60; };
