@@ -95,6 +95,8 @@ async function startSession() {
   if (sys.settings.get('sound.startup')) sys.sound.play('startup');
   if (sys.settings.get('wm.restoreSession')) await restoreSession();
   await sys.apps.startupItems();
+  import('../apps/calendar.js').then((m) => m.syncReminders()).catch(() => {}); // event reminders for the next two weeks
+  import('../apps/clock.js').then((m) => m.syncAlarms()).catch(() => {}); // alarms keep their next ring time current
   if (!(await kv.get('welcomed.' + u.name))) {
     kv.set('welcomed.' + u.name, true);
     sys.notify.post({ app: 'help', title: 'Добро пожаловать в Nimbus 2', body: 'Нажмите, чтобы открыть краткое руководство. Поиск — ⌘ Пробел или значок лупы.', icon: 'sparkles' });

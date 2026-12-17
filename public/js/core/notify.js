@@ -34,7 +34,8 @@ export class Notifier {
     if (!rule.allow) return null;
     if (sys.apps?.get(app) && !sys.apps.get(app).builtin && sys.perms?.status(app, 'notifications') === 'denied') return null;
     const item = { id: n.id || uid(), app, title: String(n.title || ''), body: String(n.body || ''), icon: n.icon, t: Date.now(), actions: n.actions || [], read: false, urgent: !!n.urgent };
-    if (!n.transient) { this.history.unshift(item); this.save(); }
+    // history is persisted: keep the action labels, not their callbacks
+    if (!n.transient) { this.history.unshift({ ...item, actions: item.actions.map(({ id, label }) => ({ id, label })) }); this.save(); }
     const quiet = this.dndActive() && !n.urgent;
     if (!quiet && rule.banner) this.bus.emit('notify:show', { ...item, timeout: n.timeout ?? sys.settings.get('notify.bannerSeconds') * 1000, onClick: n.onClick });
     if (!quiet && rule.sound && n.sound !== false && sys.settings.get('notify.sound')) sys.sound?.play(n.sound || 'alert');
@@ -58,7 +59,10 @@ export class Notifier {
     const due = this.scheduled.filter((x) => x.at <= now);
     if (!due.length) return;
     for (const d of due) {
-      this.post({ ...d, urgent: d.urgent ?? d.alarm, id: undefined });
+      const stop = () => sys.sound?.stopAlarm?.();
+      const actions = d.alarm ? [{ id: 'stop', label: 'Остановить', run: stop },
+        { id: 'snooze', label: 'Отложить на 9 мин', run: () => { stop(); this.schedule({ ...d, id: d.id + ':snooze', at: Date.now() + 9 * 60e3, repeat: undefined, done: undefined }); } }] : d.actions;
+      this.post({ ...d, actions, urgent: d.urgent ?? d.alarm, id: undefined, timeout: d.alarm ? 60e3 : d.timeout, onClick: d.alarm ? stop : undefined });
       if (d.alarm) sys.sound?.alarm?.(d.app);
       if (d.repeat === 'daily') d.at += 86400e3; else if (d.repeat === 'weekly') d.at += 7 * 86400e3; else d.done = true;
       this.bus.emit('scheduled-fired', d);
