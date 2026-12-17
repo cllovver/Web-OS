@@ -10,7 +10,7 @@ const TRIG = { sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, aco
 const CONST = { pi: Math.PI, 'π': Math.PI, e: Math.E, tau: Math.PI * 2, phi: (1 + Math.sqrt(5)) / 2, inf: Infinity };
 
 function fact(n) {
-  if (n < 0 || !Number.isInteger(n)) throw new Error('факториал определён для целых n ≥ 0');
+  if (n < 0 || !Number.isInteger(n)) throw new Error('factorial is defined for integers n ≥ 0');
   if (n > 170) return Infinity;
   let r = 1; for (let i = 2; i <= n; i++) r *= i; return r;
 }
@@ -27,7 +27,7 @@ function tokenize(src) {
     if ((m = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(s.slice(i)))) { out.push({ t: 'n', v: parseFloat(m[0]) }); i += m[0].length; continue; }
     if ((m = /^[a-zπ_][a-z0-9_]*/i.exec(s.slice(i)))) { out.push({ t: 'id', v: m[0].toLowerCase() }); i += m[0].length; continue; }
     if ((m = /^(\*\*|<<|>>|[-+*/%^!(),&|~])/.exec(s.slice(i)))) { out.push({ t: 'op', v: m[0] }); i += m[0].length; continue; }
-    throw new Error(`непонятный символ «${c}»`);
+    throw new Error(`unexpected character “${c}”`);
   }
   return out;
 }
@@ -36,11 +36,11 @@ function tokenize(src) {
 // xor: true makes ^ a bitwise XOR between & and | (programmer calculators), instead of power.
 export function evaluate(src, { deg = false, vars = {}, xor = false } = {}) {
   const tk = tokenize(String(src));
-  if (!tk.length) throw new Error('пустое выражение');
+  if (!tk.length) throw new Error('empty expression');
   let p = 0;
   const peek = () => tk[p], isOp = (v) => tk[p]?.t === 'op' && tk[p].v === v;
-  const eat = (v) => { if (!isOp(v)) throw new Error(`ожидалось «${v}»`); p++; };
-  const bit = (a, b, f) => { if (!Number.isInteger(a) || !Number.isInteger(b)) throw new Error('битовые операции — только для целых'); return Number(f(BigInt(a), BigInt(b))); };
+  const eat = (v) => { if (!isOp(v)) throw new Error(`expected “${v}”`); p++; };
+  const bit = (a, b, f) => { if (!Number.isInteger(a) || !Number.isInteger(b)) throw new Error('bitwise operations work on integers only'); return Number(f(BigInt(a), BigInt(b))); };
   function bor() { let a = bxor(); while (isOp('|')) { p++; a = bit(a, bxor(), (x, y) => x | y); } return a; }
   function bxor() { let a = band(); while (xor && isOp('^')) { p++; a = bit(a, band(), (x, y) => x ^ y); } return a; }
   function band() { let a = shift(); while (isOp('&')) { p++; a = bit(a, shift(), (x, y) => x & y); } return a; }
@@ -51,7 +51,7 @@ export function evaluate(src, { deg = false, vars = {}, xor = false } = {}) {
     for (;;) {
       if (isOp('*') || isOp('/') || isOp('%')) {
         const o = tk[p++].v; const b = unary();
-        if (o === '/' && b === 0) throw new Error('деление на ноль');
+        if (o === '/' && b === 0) throw new Error('division by zero');
         a = o === '*' ? a * b : o === '/' ? a / b : a % b;
       } else if (peek() && (peek().t === 'n' || peek().t === 'id' || isOp('('))) a *= unary(); // implicit: 2pi, 3(4+1)
       else return a;
@@ -60,7 +60,7 @@ export function evaluate(src, { deg = false, vars = {}, xor = false } = {}) {
   function unary() {
     if (isOp('-')) { p++; return -unary(); }
     if (isOp('+')) { p++; return unary(); }
-    if (isOp('~')) { p++; const v = unary(); if (!Number.isInteger(v)) throw new Error('~ — только для целых'); return ~v; }
+    if (isOp('~')) { p++; const v = unary(); if (!Number.isInteger(v)) throw new Error('~ works on integers only'); return ~v; }
     return pow();
   }
   function pow() { const b = postfix(); if ((!xor && isOp('^')) || isOp('**')) { p++; return b ** unary(); } return b; }
@@ -75,14 +75,14 @@ export function evaluate(src, { deg = false, vars = {}, xor = false } = {}) {
   }
   function primary() {
     const t = tk[p++];
-    if (!t) throw new Error('выражение оборвано');
+    if (!t) throw new Error('incomplete expression');
     if (t.t === 'n') return t.v;
     if (t.t === 'op' && t.v === '(') { const v = bor(); eat(')'); return v; }
     if (t.t === 'id') {
       if (t.v in vars) return vars[t.v];
       if (t.v in CONST) return CONST[t.v];
       const f = FN[t.v] || TRIG[t.v];
-      if (!f) throw new Error(`неизвестное имя «${t.v}»`);
+      if (!f) throw new Error(`unknown name “${t.v}”`);
       eat('(');
       const args = [];
       if (!isOp(')')) { args.push(bor()); while (isOp(',')) { p++; args.push(bor()); } }
@@ -94,10 +94,10 @@ export function evaluate(src, { deg = false, vars = {}, xor = false } = {}) {
       }
       return f(...args);
     }
-    throw new Error(`неожиданный «${t.v}»`);
+    throw new Error(`unexpected “${t.v}”`);
   }
   const v = bor();
-  if (p < tk.length) throw new Error(`лишний «${tk[p].v}»`);
+  if (p < tk.length) throw new Error(`extra “${tk[p].v}”`);
   return v;
 }
 
@@ -105,7 +105,7 @@ export function evaluate(src, { deg = false, vars = {}, xor = false } = {}) {
 export const looksMath = (s) => /\d/.test(s) && /^[\d\s.,+\-*/%^!()×÷−a-zπ]*$/i.test(s) && /[+\-*/%^!()×÷]|sqrt|sin|cos|log|pi/i.test(s);
 
 export function format(v, digits = 12) {
-  if (typeof v !== 'number' || Number.isNaN(v)) return 'Не число';
+  if (typeof v !== 'number' || Number.isNaN(v)) return 'Not a number';
   if (!Number.isFinite(v)) return v > 0 ? '∞' : '−∞';
   const r = Number(v.toPrecision(digits));
   return Math.abs(r) >= 1e15 || (Math.abs(r) < 1e-9 && r !== 0) ? r.toExponential(8).replace(/\.?0+e/, 'e') : String(r);

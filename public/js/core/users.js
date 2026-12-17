@@ -11,7 +11,7 @@ async function pbkdf2(pw, salt, iter = ITER) {
   return b64(new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, k, 256)));
 }
 const safeEq = (a, b) => { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; };
-export const ROLES = { admin: 'Администратор', standard: 'Обычный', guest: 'Гость' };
+export const ROLES = { admin: 'Administrator', standard: 'Standard', guest: 'Guest' };
 const COLORS = ['#6366f1', '#0a84ff', '#30d158', '#ff9f0a', '#ff375f', '#bf5af2', '#40c8e0', '#8e8e93'];
 
 export function passwordStrength(pw) {
@@ -22,7 +22,7 @@ export function passwordStrength(pw) {
   if (/\d/.test(pw)) score++;
   if (/[^\p{L}\d]/u.test(pw)) score++;
   if (/^(.)\1+$/.test(pw) || /^(12345|qwerty|password|пароль|йцукен)/i.test(pw)) score = 0;
-  return { score: Math.min(4, score), label: ['очень слабый', 'слабый', 'средний', 'хороший', 'надёжный'][Math.min(4, score)] };
+  return { score: Math.min(4, score), label: ['very weak', 'weak', 'fair', 'good', 'strong'][Math.min(4, score)] };
 }
 
 export class Users {
@@ -38,46 +38,46 @@ export class Users {
   get needsSetup() { return this.accounts.length === 0; }
 
   validName(name) {
-    if (!/^[a-z_][a-z0-9_-]{0,31}$/.test(name)) throw err('EINVAL', 'имя входа: латиница в нижнем регистре, цифры, «-» и «_», до 32 символов');
-    if (['root', 'nobody', 'system', 'shared'].includes(name)) throw err('EINVAL', `имя «${name}» зарезервировано`);
-    if (this.raw(name)) throw err('EEXIST', `пользователь ${name}`);
+    if (!/^[a-z_][a-z0-9_-]{0,31}$/.test(name)) throw err('EINVAL', 'login name: lowercase Latin letters, digits, “-” and “_”, up to 32 characters');
+    if (['root', 'nobody', 'system', 'shared'].includes(name)) throw err('EINVAL', `the name “${name}” is reserved`);
+    if (this.raw(name)) throw err('EEXIST', `user ${name}`);
   }
   async create({ name, fullName, password, role = 'standard', hint = '', avatar, server = false }) {
-    if (this.accounts.length && !this.isElevated()) throw err('EPERM', 'создавать учётные записи может только администратор', { needAdmin: true });
+    if (this.accounts.length && !this.isElevated()) throw err('EPERM', 'only an administrator can create accounts', { needAdmin: true });
     this.validName(name);
-    if (role !== 'guest' && !server && (!password || password.length < (this.accounts.length ? 4 : 8))) throw err('EINVAL', `пароль должен быть не короче ${this.accounts.length ? 4 : 8} символов`);
+    if (role !== 'guest' && !server && (!password || password.length < (this.accounts.length ? 4 : 8))) throw err('EINVAL', `the password must be at least ${this.accounts.length ? 4 : 8} characters`);
     const acc = { name, fullName: fullName || name, role: this.accounts.length ? role : 'admin', hint, created: Date.now(), avatar: avatar || { color: COLORS[this.accounts.length % COLORS.length] } };
     if (server) acc.server = true;
     if (password && !server) Object.assign(acc, await this.hash(password));
     this.accounts.push(acc);
     await this.save();
     await sys.fs?.createHome?.(name);
-    sys.log?.notice('accounts', `Создан пользователь ${name} (${ROLES[acc.role]})`);
+    sys.log?.notice('accounts', `Created user ${name} (${ROLES[acc.role]})`);
     this.bus.emit('accounts', { op: 'create', name });
     return this.public(acc);
   }
   async hash(pw) { const salt = crypto.getRandomValues(new Uint8Array(16)); return { hash: await pbkdf2(pw, salt), salt: b64(salt), iter: ITER }; }
   async remove(name, { deleteHome = true } = {}) {
-    if (!this.isElevated()) throw err('EPERM', 'нужны права администратора', { needAdmin: true });
-    if (name === this.current?.name) throw err('EBUSY', 'нельзя удалить пользователя, под которым выполнен вход');
+    if (!this.isElevated()) throw err('EPERM', 'administrator rights required', { needAdmin: true });
+    if (name === this.current?.name) throw err('EBUSY', 'you can\'t delete the user who is signed in');
     const a = this.raw(name);
-    if (!a) throw err('EINVAL', `нет пользователя ${name}`);
-    if (a.role === 'admin' && this.accounts.filter((x) => x.role === 'admin').length === 1) throw err('EPERM', 'нельзя удалить последнего администратора');
+    if (!a) throw err('EINVAL', `no such user: ${name}`);
+    if (a.role === 'admin' && this.accounts.filter((x) => x.role === 'admin').length === 1) throw err('EPERM', 'you can\'t delete the last administrator');
     this.accounts = this.accounts.filter((x) => x.name !== name);
     await this.save();
     if (deleteHome) await sys.fs.remove(`/Users/${name}`, { sys: true }).catch(() => {});
     for (const k of await kv.keys()) if (k.endsWith('.' + name)) await kv.del(k);
-    sys.log?.notice('accounts', `Удалён пользователь ${name}`);
+    sys.log?.notice('accounts', `Deleted user ${name}`);
     this.bus.emit('accounts', { op: 'remove', name });
   }
   async update(name, patch) {
     const a = this.raw(name);
-    if (!a) throw err('EINVAL', `нет пользователя ${name}`);
-    if (name !== this.current?.name && !this.isElevated()) throw err('EPERM', 'нужны права администратора', { needAdmin: true });
+    if (!a) throw err('EINVAL', `no such user: ${name}`);
+    if (name !== this.current?.name && !this.isElevated()) throw err('EPERM', 'administrator rights required', { needAdmin: true });
     if ('role' in patch) {
-      if (!this.isElevated()) throw err('EPERM', 'нужны права администратора', { needAdmin: true });
-      if (!ROLES[patch.role]) throw err('EINVAL', 'роль: admin, standard или guest');
-      if (a.role === 'admin' && patch.role !== 'admin' && this.accounts.filter((x) => x.role === 'admin').length === 1) throw err('EPERM', 'должен остаться хотя бы один администратор');
+      if (!this.isElevated()) throw err('EPERM', 'administrator rights required', { needAdmin: true });
+      if (!ROLES[patch.role]) throw err('EINVAL', 'role: admin, standard or guest');
+      if (a.role === 'admin' && patch.role !== 'admin' && this.accounts.filter((x) => x.role === 'admin').length === 1) throw err('EPERM', 'at least one administrator must remain');
     }
     for (const k of ['fullName', 'hint', 'avatar', 'role', 'disabled', 'autoLogin']) if (k in patch) a[k] = patch[k];
     await this.save();
@@ -87,19 +87,19 @@ export class Users {
   }
   async setPassword(name, next, current) {
     const a = this.raw(name);
-    if (!a) throw err('EINVAL', `нет пользователя ${name}`);
+    if (!a) throw err('EINVAL', `no such user: ${name}`);
     if (a.server) {
       const r = await fetch('api/password', { method: 'POST', headers: { 'x-nimbus': '1', 'content-type': 'application/json' }, body: JSON.stringify({ current, next }) });
       if (!r.ok) throw err('EAUTH', (await r.json().catch(() => ({}))).error);
       return;
     }
     const self = name === this.current?.name;
-    if (self && a.hash && !(await this.check(a, current || ''))) throw err('EAUTH', 'текущий пароль неверный');
-    if (!self && !this.isElevated()) throw err('EPERM', 'нужны права администратора', { needAdmin: true });
-    if (!next || next.length < 4) throw err('EINVAL', 'пароль должен быть не короче 4 символов');
+    if (self && a.hash && !(await this.check(a, current || ''))) throw err('EAUTH', 'the current password is wrong');
+    if (!self && !this.isElevated()) throw err('EPERM', 'administrator rights required', { needAdmin: true });
+    if (!next || next.length < 4) throw err('EINVAL', 'the password must be at least 4 characters');
     Object.assign(a, await this.hash(next));
     await this.save();
-    sys.log?.notice('accounts', `Изменён пароль пользователя ${name}`);
+    sys.log?.notice('accounts', `Changed the password of ${name}`);
   }
   async check(a, pw) {
     if (a.server) {
@@ -112,7 +112,7 @@ export class Users {
   async lockState(name) { return kv.get('auth.fails.' + name, { fails: 0, until: 0 }); }
   async login(name, pw) {
     const a = this.raw(name);
-    if (!a || a.disabled) return { ok: false, error: 'Нет такого пользователя' };
+    if (!a || a.disabled) return { ok: false, error: 'No such user' };
     const st = await this.lockState(name);
     if (st.until > Date.now()) return { ok: false, lockedMs: st.until - Date.now() };
     const ok = a.role === 'guest' ? true : await this.check(a, pw);
@@ -124,7 +124,7 @@ export class Users {
       const fails = st.fails + 1;
       const until = fails >= max ? Date.now() + Math.min(3600e3, sys.settings.get('security.lockoutSeconds') * 1000 * 2 ** (fails - max)) : 0;
       await kv.set('auth.fails.' + name, { fails, until });
-      sys.log?.warn('auth', `Неудачный вход: ${name} (${fails})`);
+      sys.log?.warn('auth', `Failed sign-in: ${name} (${fails})`);
       return { ok: false, attemptsLeft: Math.max(0, max - fails), lockedMs: until ? until - Date.now() : 0, hint: fails >= 3 && sys.settings.get('security.passwordHint') ? a.hint : '' };
     }
     await kv.set('auth.fails.' + name, { fails: 0, until: 0 });
@@ -132,19 +132,19 @@ export class Users {
     await this.save();
     this.current = this.public(a);
     this.elevatedUntil = 0;
-    sys.log?.notice('auth', `Вход: ${name}`);
+    sys.log?.notice('auth', `Signed in: ${name}`);
     return { ok: true };
   }
-  logout() { const u = this.current; this.current = null; this.elevatedUntil = 0; if (u) sys.log?.notice('auth', `Выход: ${u.name}`); return u; }
+  logout() { const u = this.current; this.current = null; this.elevatedUntil = 0; if (u) sys.log?.notice('auth', `Signed out: ${u.name}`); return u; }
   // sudo: an administrator re-enters a password and gets admin rights for a few minutes. A standard user may
   // authorise one action with an administrator's credentials (like UAC); that grant lasts a few seconds.
   async elevate(pw, name = this.current?.name) {
     const a = this.raw(name);
-    if (!a || a.role !== 'admin' || a.disabled) throw err('EPERM', `${name || '?'} не администратор`);
-    if (!(await this.check(a, pw))) { sys.log?.warn('auth', `Неудачная попытка повышения прав: ${name}`); throw err('EAUTH'); }
+    if (!a || a.role !== 'admin' || a.disabled) throw err('EPERM', `${name || '?'} is not an administrator`);
+    if (!(await this.check(a, pw))) { sys.log?.warn('auth', `Failed attempt to gain admin rights: ${name}`); throw err('EAUTH'); }
     const self = a.name === this.current?.name;
     this.elevatedUntil = Date.now() + (self ? Math.max(sys.settings.get('security.sudoMinutes'), 0.1) * 60e3 : 4000);
-    sys.log?.notice('auth', `Права администратора: ${this.current?.name}${self ? '' : ' (подтвердил ' + a.name + ')'}`);
+    sys.log?.notice('auth', `Admin rights: ${this.current?.name}${self ? '' : ' (approved by ' + a.name + ')'}`);
     this.bus.emit('elevation', { until: this.elevatedUntil });
     return true;
   }

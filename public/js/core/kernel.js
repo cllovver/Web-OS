@@ -23,20 +23,20 @@ import { Shortcuts, speech } from './shortcuts.js';
 import { Theme } from './theme.js';
 import { join } from './util.js';
 
-const HOSTS = `# /etc/hosts — короткие имена для Браузера и curl в Nimbus.
-# Формат: адрес  имя [имя…]
-https://ru.wikipedia.org  wiki
+const HOSTS = `# /etc/hosts — short names for Browser and curl in Nimbus.
+# Format: address  name [name…]
+https://en.wikipedia.org  wiki
 https://duckduckgo.com    ddg
 https://github.com        gh
 `;
-const MOTD = 'Добро пожаловать в Nimbus. Введите help, чтобы увидеть команды, или man <команда> для справки.\n';
+const MOTD = 'Welcome to Nimbus. Type help to see the commands, or man <command> for help on one.\n';
 
 export async function boot(onStep = () => {}) {
   const bus = new Bus();
   Object.assign(sys, { bus, kv, log, speech });
   log.onwrite = (e) => bus.emit('log', e);
   await log.load();
-  log.notice('kernel', `Nimbus ${sys.version} загружается`);
+  log.notice('kernel', `Nimbus ${sys.version} is starting`);
   onStep(0.1);
 
   sys.proc = new ProcessManager(bus);
@@ -74,16 +74,16 @@ export async function boot(onStep = () => {}) {
   const fresh = await root.init();
   sys.fs.mount('/', root, { name: 'Nimbus HD' });
   sys.fs.mount('/tmp', new MemBackend(), { name: 'tmpfs' });
-  sys.fs.mount('/Applications', new AppsBackend(sys.apps), { readonly: true, virtual: true, name: 'Приложения', decorate: (e) => { const a = sys.apps.all().find((x) => x.name + '.app' === e.name); if (a) { e.app = a.id; e.kind = 'app'; e.kindName = 'Приложение'; } } });
+  sys.fs.mount('/Applications', new AppsBackend(sys.apps), { readonly: true, virtual: true, name: 'Apps', decorate: (e) => { const a = sys.apps.all().find((x) => x.name + '.app' === e.name); if (a) { e.app = a.id; e.kind = 'app'; e.kindName = 'App'; } } });
   await sys.fs.init();
   for (const d of ['/Users', '/System', '/System/Apps', '/etc', '/Library', '/var', '/Applications', '/tmp']) await root.mkdir(d).catch(() => {});
   if (!(await root.stat('/etc/hosts').catch(() => null))) await root.write('/etc/hosts', new Blob([HOSTS]));
   if (!(await root.stat('/etc/motd').catch(() => null))) await root.write('/etc/motd', new Blob([MOTD]));
   sys.fs.createHome = (name) => createHome(name);
-  if (fresh) log.notice('kernel', 'Создана новая файловая система');
+  if (fresh) log.notice('kernel', 'Created a new file system');
   onStep(0.55);
 
-  if (sys.mode === 'local' && sys.users.needsSetup) await migrateV1().catch((e) => log.warn('kernel', 'Перенос данных v1 не удался: ' + e.message));
+  if (sys.mode === 'local' && sys.users.needsSetup) await migrateV1().catch((e) => log.warn('kernel', 'Migrating v1 data failed: ' + e.message));
 
   sys.theme.init();
   await sys.power.init();
@@ -95,15 +95,15 @@ export async function boot(onStep = () => {}) {
 
   // ---- system services ----
   const P = sys.proc;
-  P.define('notifyd', { desc: 'Доставка запланированных уведомлений, будильников и напоминаний', critical: true, start: (p) => p.setInterval(() => sys.users.current && sys.notify.tick(), 5000) });
-  P.define('powerd', { desc: 'Простой, отключение дисплея и автоблокировка', critical: true, start: (p) => p.setInterval(() => sys.power.tick(), 5000) });
-  P.define('shieldd', { desc: 'Защита Shield в реальном времени: проверка каждого сохраняемого файла', start: () => {} });
-  P.define('updated', { desc: 'Проверка обновлений системы и приложений', start: (p) => { const run = () => { if (sys.update.due()) { sys.update.check().catch((e) => log.warn('update', e.message)); sys.apps.autoUpdate().catch(() => {}); } }; p.setTimeout(run, 8000); p.setInterval(run, 10 * 60e3); } });
-  P.define('trashd', { desc: 'Автоматическая очистка старых объектов в Корзине', start: (p) => { const run = async () => { const d = sys.users.current && sys.settings.get('finder.trashDays'); if (d) { const n = await sys.fs.emptyTrash(d * 86400e3).catch(() => 0); if (n) log.info('trash', `Удалено из Корзины: ${n}`); } }; p.setTimeout(run, 20000); p.setInterval(run, 3600e3); } });
-  P.define('sessiond', { desc: 'Сохранение открытых окон для восстановления сеанса', start: (p) => p.setInterval(() => sys.shell?.saveSession?.(), 20000) });
+  P.define('notifyd', { desc: 'Delivers scheduled notifications, alarms and reminders', critical: true, start: (p) => p.setInterval(() => sys.users.current && sys.notify.tick(), 5000) });
+  P.define('powerd', { desc: 'Idle, display sleep and auto-lock', critical: true, start: (p) => p.setInterval(() => sys.power.tick(), 5000) });
+  P.define('shieldd', { desc: 'Shield real-time protection: scans every saved file', start: () => {} });
+  P.define('updated', { desc: 'Checks for system and app updates', start: (p) => { const run = () => { if (sys.update.due()) { sys.update.check().catch((e) => log.warn('update', e.message)); sys.apps.autoUpdate().catch(() => {}); } }; p.setTimeout(run, 8000); p.setInterval(run, 10 * 60e3); } });
+  P.define('trashd', { desc: 'Empties old items from the Trash automatically', start: (p) => { const run = async () => { const d = sys.users.current && sys.settings.get('finder.trashDays'); if (d) { const n = await sys.fs.emptyTrash(d * 86400e3).catch(() => 0); if (n) log.info('trash', `Removed from Trash: ${n}`); } }; p.setTimeout(run, 20000); p.setInterval(run, 3600e3); } });
+  P.define('sessiond', { desc: 'Saves open windows to restore the session', start: (p) => p.setInterval(() => sys.shell?.saveSession?.(), 20000) });
   for (const name of ['notifyd', 'powerd', 'shieldd', 'updated', 'trashd', 'sessiond']) await P.start(name).catch(() => {});
   P.startMonitor();
-  log.info('kernel', `Режим: ${sys.mode === 'server' ? 'сервер' : 'локальный'}`);
+  log.info('kernel', `Mode: ${sys.mode === 'server' ? 'server' : 'local'}`);
   sys.booted = true;
   onStep(0.85);
   return sys;
@@ -128,8 +128,8 @@ export async function createHome(name) {
 async function migrateV1() {
   const auth = JSON.parse(localStorage.getItem('nimbus.auth') || 'null');
   if (!auth?.hash) return;
-  log.notice('kernel', 'Перенос данных из Nimbus 1');
-  const acc = { name: 'owner', fullName: 'Владелец', role: 'admin', hint: '', created: Date.now(), avatar: { color: '#6366f1' }, hash: auth.hash, salt: auth.salt, iter: 310000 };
+  log.notice('kernel', 'Migrate data from Nimbus 1');
+  const acc = { name: 'owner', fullName: 'Owner', role: 'admin', hint: '', created: Date.now(), avatar: { color: '#6366f1' }, hash: auth.hash, salt: auth.salt, iter: 310000 };
   sys.users.accounts.push(acc);
   await sys.users.save();
   await createHome('owner');
@@ -152,7 +152,7 @@ async function migrateV1() {
   if (s.autoLock != null) user['power.lockAfter'] = s.autoLock;
   await kv.set('settings.user.owner', user);
   localStorage.setItem('nimbus.migrated', String(Date.now()));
-  log.notice('kernel', 'Данные Nimbus 1 перенесены в /Users/owner');
+  log.notice('kernel', 'Nimbus 1 data moved to /Users/owner');
 }
 
 // Server mode: settings, accounts and app registry live on the server too.
@@ -171,13 +171,13 @@ export async function attachServer() {
   await sys.settings.load(null);
   await sys.apps.load();
   if (!sys.users.accounts.some((a) => a.server)) {
-    const acc = { name: 'admin', fullName: 'Владелец', role: 'admin', server: true, hint: '', created: Date.now(), avatar: { color: '#6366f1' } };
+    const acc = { name: 'admin', fullName: 'Owner', role: 'admin', server: true, hint: '', created: Date.now(), avatar: { color: '#6366f1' } };
     sys.users.accounts.unshift(acc);
     await sys.users.save();
   }
   const owner = sys.users.accounts.find((a) => a.server);
   await sys.fs.rootBackend().mkdir(`/Users/${owner.name}`).catch(() => {});
-  sys.fs.mount(`/Users/${owner.name}`, new RemoteBackend('api/'), { name: 'Облако Nimbus', remote: true });
+  sys.fs.mount(`/Users/${owner.name}`, new RemoteBackend('api/'), { name: 'Nimbus Cloud', remote: true });
   for (const d of ['.Trash', 'Library']) await sys.fs.mkdir(`/Users/${owner.name}/${d}`, { sys: true, journal: false }).catch(() => {});
   return owner;
 }

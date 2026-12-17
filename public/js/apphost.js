@@ -40,7 +40,7 @@
       document.write('<!DOCTYPE html>' + doc.documentElement.outerHTML);
       document.close();
     }).catch(function (err) {
-      document.body.textContent = 'Не удалось запустить приложение: ' + (err && err.message || err);
+      document.body.textContent = "Couldn't start the app: " + (err && err.message || err);
     });
   });
   parent.postMessage({ nimbusHost: 'ready' }, '*');

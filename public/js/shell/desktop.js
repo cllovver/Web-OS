@@ -227,20 +227,20 @@ export class Desktop {
     const p = pt(e), lr = rect(this.layer);
     const placeAt = (path) => { this.pos[basename(path)] = this.snap({ x: p.x - lr.left - 30, y: p.y - lr.top - 20 }); this.savePos(); };
     return [
-      { label: 'Новая папка', icon: 'folder-plus', action: async () => { const path = await newFolder(this.dir); placeAt(path); await this.load(); this.inlineRename(this.items.find((x) => x.path === path)); } },
-      { label: 'Новый документ', icon: 'file-plus', items: Object.entries(TEMPLATES).map(([k, [name]]) => ({ label: `${name} (.${k})`, action: async () => { const path = await newFile(this.dir, k); placeAt(path); await this.load(); this.inlineRename(this.items.find((x) => x.path === path)); } })) },
-      { label: 'Вставить', icon: 'clipboard-paste', shortcut: 'Mod+V', disabled: !sys.clipboard.files, action: () => sys.clipboard.pasteFiles(this.dir).catch((x) => sys.shell.toastError(x)) },
-      { label: 'Загрузить файлы с устройства…', icon: 'upload', action: async () => importFiles(await pickFiles(), this.dir) },
+      { label: 'New Folder', icon: 'folder-plus', action: async () => { const path = await newFolder(this.dir); placeAt(path); await this.load(); this.inlineRename(this.items.find((x) => x.path === path)); } },
+      { label: 'New Document', icon: 'file-plus', items: Object.entries(TEMPLATES).map(([k, [name]]) => ({ label: `${name} (.${k})`, action: async () => { const path = await newFile(this.dir, k); placeAt(path); await this.load(); this.inlineRename(this.items.find((x) => x.path === path)); } })) },
+      { label: 'Paste', icon: 'clipboard-paste', shortcut: 'Mod+V', disabled: !sys.clipboard.files, action: () => sys.clipboard.pasteFiles(this.dir).catch((x) => sys.shell.toastError(x)) },
+      { label: 'Upload Files from Device…', icon: 'upload', action: async () => importFiles(await pickFiles(), this.dir) },
       { divider: true },
-      { label: 'Упорядочить', icon: 'layout-grid', items: [['name', 'По имени'], ['kind', 'По типу'], ['date', 'По дате изменения'], ['size', 'По размеру']].map(([k, l]) => ({ label: l, action: () => this.arrange(k) })) },
-      { label: 'Привязка к сетке', checked: sys.settings.get('appearance.iconGrid'), action: () => sys.settings.set('appearance.iconGrid', !sys.settings.get('appearance.iconGrid')) },
-      { label: 'Размер значков', items: [[48, 'Маленькие'], [64, 'Средние'], [80, 'Крупные'], [100, 'Очень крупные']].map(([v, l]) => ({ label: l, checked: sys.settings.get('appearance.iconSize') === v, action: () => sys.settings.set('appearance.iconSize', v) })) },
-      { label: 'Показывать значки', checked: sys.settings.get('appearance.desktopIcons'), action: () => sys.settings.set('appearance.desktopIcons', !sys.settings.get('appearance.desktopIcons')) },
+      { label: 'Sort By', icon: 'layout-grid', items: [['name', 'Name'], ['kind', 'Kind'], ['date', 'Date Modified'], ['size', 'Size']].map(([k, l]) => ({ label: l, action: () => this.arrange(k) })) },
+      { label: 'Snap to Grid', checked: sys.settings.get('appearance.iconGrid'), action: () => sys.settings.set('appearance.iconGrid', !sys.settings.get('appearance.iconGrid')) },
+      { label: 'Icon Size', items: [[48, 'Small'], [64, 'Medium'], [80, 'Large'], [100, 'Extra Large']].map(([v, l]) => ({ label: l, checked: sys.settings.get('appearance.iconSize') === v, action: () => sys.settings.set('appearance.iconSize', v) })) },
+      { label: 'Show Icons', checked: sys.settings.get('appearance.desktopIcons'), action: () => sys.settings.set('appearance.desktopIcons', !sys.settings.get('appearance.desktopIcons')) },
       { divider: true },
-      { label: 'Открыть в Терминале', icon: 'square-terminal', action: () => sys.apps.launch('terminal', { cwd: this.dir }) },
-      { label: 'Открыть в Finder', icon: 'folder-open', action: () => sys.apps.launch('finder', { path: this.dir }) },
-      { label: 'Сменить обои…', icon: 'image', action: () => sys.apps.launch('settings', { pane: 'wallpaper' }) },
-      { label: 'Персонализация…', icon: 'palette', action: () => sys.apps.launch('settings', { pane: 'appearance' }) },
+      { label: 'Open in Terminal', icon: 'square-terminal', action: () => sys.apps.launch('terminal', { cwd: this.dir }) },
+      { label: 'Open in Finder', icon: 'folder-open', action: () => sys.apps.launch('finder', { path: this.dir }) },
+      { label: 'Change Wallpaper…', icon: 'image', action: () => sys.apps.launch('settings', { pane: 'wallpaper' }) },
+      { label: 'Personalize…', icon: 'palette', action: () => sys.apps.launch('settings', { pane: 'appearance' }) },
     ];
   }
 }

@@ -14,7 +14,7 @@
     out.scrollTop = out.scrollHeight;
   };
   const status = (m) => parent.postMessage({ nimbus: 'status', message: m }, '*');
-  const loadScript = (src) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Не удалось загрузить ' + src)); document.head.append(s); });
+  const loadScript = (src) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Couldn't load " + src)); document.head.append(s); });
   const loadCss = (href) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.append(l); };
 
   async function runJs(code) {
@@ -28,26 +28,26 @@
       const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
       const r = await new AsyncFunction(code)();
       if (r !== undefined) print((headless ? '' : '← ') + fmt([r]), 'muted');
-      if (!headless) print('\n[программа завершена]\n', 'ok');
+      if (!headless) print('\n[program finished]\n', 'ok');
       return 0;
     } catch (e) { print(String(e && e.stack || e) + '\n', 'err'); return 1; }
   }
 
   async function runPython(code) {
     out.textContent = '';
-    print('Загружаю Python (Pyodide)… ', 'muted');
+    print('Loading Python (Pyodide)… ', 'muted');
     const spin = document.createElement('span'); spin.className = 'spin muted'; spin.textContent = '◐'; out.append(spin);
     try {
-      const { loadPyodide } = await import(PYODIDE + 'pyodide.mjs').catch(() => { throw new Error('не удалось загрузить Python: нужен доступ к cdn.jsdelivr.net (около 10 МБ при первом запуске, потом из кэша браузера)'); });
+      const { loadPyodide } = await import(PYODIDE + 'pyodide.mjs').catch(() => { throw new Error("couldn't load Python: it needs access to cdn.jsdelivr.net (about 10 MB on first run, then from the browser cache)"); });
       const py = await loadPyodide({ indexURL: PYODIDE });
-      spin.remove(); print('готово\n\n', 'muted');
+      spin.remove(); print('done\n\n', 'muted');
       py.setStdout({ batched: (s) => print(s + '\n') });
       py.setStderr({ batched: (s) => print(s + '\n', 'err') });
       // Auto-install imported packages that Pyodide ships (numpy, pandas, …).
       try { await py.loadPackagesFromImports(code, { messageCallback: (m) => print(m + '\n', 'muted') }); } catch {}
       const r = await py.runPythonAsync(code);
       if (r !== undefined && r !== null) print((headless ? '' : '← ') + String(r) + '\n', 'muted');
-      if (!headless) print('\n[программа завершена]\n', 'ok');
+      if (!headless) print('\n[program finished]\n', 'ok');
       return 0;
     } catch (e) { spin.remove(); print('\n' + String(e && e.message || e) + '\n', 'err'); return 1; }
   }
@@ -61,7 +61,7 @@
   async function runDos(name, bytes, exe) {
     out.remove();
     const box = document.createElement('div'); box.id = 'dos'; document.body.append(box);
-    status('Загружаю эмулятор DOS…');
+    status('Loading the DOS emulator…');
     loadCss(JSDOS + 'js-dos.css');
     await loadScript(JSDOS + 'js-dos.js');
     const opts = { pathPrefix: JSDOS + 'emulators/', autoStart: true, noCloud: true, kiosk: true, theme: 'dark' };
@@ -87,7 +87,7 @@
       else if (kind === 'py') await runPython(td.decode(bytes));
       else if (kind === 'html') runHtml(td.decode(bytes));
       else if (kind === 'dos') await runDos(name, new Uint8Array(bytes), exe);
-    } catch (err) { status(''); print('Ошибка: ' + (err && err.message || err) + '\n', 'err'); }
+    } catch (err) { status(''); print('Error: ' + (err && err.message || err) + '\n', 'err'); }
   });
   out.textContent = '';
   parent.postMessage({ nimbus: 'ready' }, '*');

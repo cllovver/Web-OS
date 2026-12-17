@@ -15,7 +15,7 @@ const SOUNDS = {
   volume: [[1200, 0, .05, 'sine']],
   lock: [[660, 0, .06, 'triangle'], [440, .06, .08, 'triangle']],
 };
-export const SOUND_NAMES = { glass: 'Стекло', pop: 'Хлопок', chime: 'Перезвон', bell: 'Колокол', pulse: 'Пульс', none: 'Без звука' };
+export const SOUND_NAMES = { glass: 'Glass', pop: 'Pop', chime: 'Chime', bell: 'Bell', pulse: 'Pulse', none: 'None' };
 
 export class Sound {
   constructor(bus) { this.bus = bus; this.ctx = null; this.media = new Set(); }

@@ -2,15 +2,15 @@
 // and Tab completion always match what the command really does.
 export const COMMANDS = new Map();
 export const GROUPS = {
-  files: 'Файлы и папки', text: 'Обработка текста', shell: 'Оболочка и сценарии', system: 'Система и процессы',
-  apps: 'Приложения и окна', net: 'Сеть', security: 'Безопасность и пользователи', archive: 'Архивы и данные',
-  dev: 'Разработка и утилиты', fun: 'Прочее',
+  files: 'Files and folders', text: 'Text processing', shell: 'Shell and scripts', system: 'System and processes',
+  apps: 'Apps and windows', net: 'Network', security: 'Security and users', archive: 'Archives and data',
+  dev: 'Development and utilities', fun: 'Other',
 };
 
 export class UsageError extends Error { constructor(msg) { super(msg); this.usage = true; } }
 
 /**
- * def(name, { group, summary, usage, desc, opts: [['-x', 'что делает']], examples: [['cmd', 'пояснение']], aliases, limit }, run)
+ * def(name, { group, summary, usage, desc, opts: [['-x', 'what it does']], examples: [['cmd', 'explanation']], aliases, limit }, run)
  * run(c) gets the command context; returns an exit status (default 0).
  */
 export function def(name, meta, run) {
@@ -31,9 +31,9 @@ export function getopts(args, spec = '', { longs = {}, numeric = false, stopAtFi
     if (a.startsWith('--') && a.length > 2) {
       const [k, v] = a.slice(2).split(/=(.*)/s);
       const m = longs[k] ?? longs[k + '='];
-      if (m == null) throw new UsageError(`неизвестный параметр --${k}`);
+      if (m == null) throw new UsageError(`unknown option --${k}`);
       const needs = (k + '=') in longs || takes(m);
-      if (needs) { const val = v ?? args[++i]; if (val == null) throw new UsageError(`параметру --${k} нужно значение`); flags[m] = val; }
+      if (needs) { const val = v ?? args[++i]; if (val == null) throw new UsageError(`option --${k} needs a value`); flags[m] = val; }
       else flags[m] = true;
       continue;
     }
@@ -41,8 +41,8 @@ export function getopts(args, spec = '', { longs = {}, numeric = false, stopAtFi
     if (a.startsWith('-') && a.length > 1 && (!/^-\d/.test(a) || spec.includes(a[1]))) {
       for (let j = 1; j < a.length; j++) {
         const ch = a[j];
-        if (!spec.includes(ch)) throw new UsageError(`неизвестный параметр -${ch}`);
-        if (takes(ch)) { const val = a.slice(j + 1) || args[++i]; if (val == null) throw new UsageError(`параметру -${ch} нужно значение`); flags[ch] = val; break; }
+        if (!spec.includes(ch)) throw new UsageError(`unknown option -${ch}`);
+        if (takes(ch)) { const val = a.slice(j + 1) || args[++i]; if (val == null) throw new UsageError(`option -${ch} needs a value`); flags[ch] = val; break; }
         flags[ch] = (flags[ch] === true || typeof flags[ch] === 'number') ? (flags[ch] === true ? 2 : flags[ch] + 1) : true;
       }
       continue;
@@ -70,13 +70,13 @@ export function suggest(word, names, max = 3) {
 export function manPage(cmd, { color = true } = {}) {
   const B = (s) => (color ? `\x1b[1m${s}\x1b[0m` : s);
   const out = [];
-  out.push(B('НАЗВАНИЕ'), `    ${cmd.name}${cmd.aliases?.length ? ', ' + cmd.aliases.join(', ') : ''} — ${cmd.summary}`, '');
-  out.push(B('СИНТАКСИС'), ...String(cmd.usage || cmd.name).split('\n').map((l) => '    ' + l), '');
-  if (cmd.desc) out.push(B('ОПИСАНИЕ'), ...wrap(cmd.desc, 76).map((l) => '    ' + l), '');
-  if (cmd.opts?.length) { out.push(B('ПАРАМЕТРЫ')); for (const [o, d] of cmd.opts) out.push(`    ${o.padEnd(18)} ${d}`); out.push(''); }
-  if (cmd.examples?.length) { out.push(B('ПРИМЕРЫ')); for (const [e, d] of cmd.examples) out.push(`    $ ${e}`, ...(d ? [`      ${d}`] : [])); out.push(''); }
-  if (cmd.limit) out.push(B('ОГРАНИЧЕНИЯ'), ...wrap(cmd.limit, 76).map((l) => '    ' + l), '');
-  out.push(B('РАЗДЕЛ'), `    ${GROUPS[cmd.group] || cmd.group}`);
+  out.push(B('NAME'), `    ${cmd.name}${cmd.aliases?.length ? ', ' + cmd.aliases.join(', ') : ''} — ${cmd.summary}`, '');
+  out.push(B('SYNOPSIS'), ...String(cmd.usage || cmd.name).split('\n').map((l) => '    ' + l), '');
+  if (cmd.desc) out.push(B('DESCRIPTION'), ...wrap(cmd.desc, 76).map((l) => '    ' + l), '');
+  if (cmd.opts?.length) { out.push(B('OPTIONS')); for (const [o, d] of cmd.opts) out.push(`    ${o.padEnd(18)} ${d}`); out.push(''); }
+  if (cmd.examples?.length) { out.push(B('EXAMPLES')); for (const [e, d] of cmd.examples) out.push(`    $ ${e}`, ...(d ? [`      ${d}`] : [])); out.push(''); }
+  if (cmd.limit) out.push(B('LIMITATIONS'), ...wrap(cmd.limit, 76).map((l) => '    ' + l), '');
+  out.push(B('SECTION'), `    ${GROUPS[cmd.group] || cmd.group}`);
   return out.join('\n');
 }
 export function wrap(text, width) {

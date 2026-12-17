@@ -18,7 +18,7 @@ const RULES = {
   ini: [['com', /[#;][^\n]*/y], ['kw', /^\[[^\]\n]*\]/my], ['attr', /^[\w.-]+(?=\s*[=:])/my], ['str', /"[^"\n]*"/y]],
 };
 const LANG_BY_EXT = { js: 'js', mjs: 'js', cjs: 'js', ts: 'js', jsx: 'js', tsx: 'js', py: 'py', sh: 'sh', nsh: 'sh', bash: 'sh', zsh: 'sh', css: 'css', scss: 'css', json: 'json', html: 'html', htm: 'html', xml: 'html', svg: 'html', vue: 'html', md: 'md', markdown: 'md', sql: 'sql', ini: 'ini', conf: 'ini', toml: 'ini', env: 'ini', yml: 'ini', yaml: 'ini', nshrc: 'sh' };
-export const LANGS = [['plain', 'Простой текст'], ['js', 'JavaScript'], ['py', 'Python'], ['sh', 'Shell (nsh)'], ['html', 'HTML / XML'], ['css', 'CSS'], ['json', 'JSON'], ['md', 'Markdown'], ['sql', 'SQL'], ['ini', 'INI / YAML']];
+export const LANGS = [['plain', 'Plain text'], ['js', 'JavaScript'], ['py', 'Python'], ['sh', 'Shell (nsh)'], ['html', 'HTML / XML'], ['css', 'CSS'], ['json', 'JSON'], ['md', 'Markdown'], ['sql', 'SQL'], ['ini', 'INI / YAML']];
 export const langOf = (name) => { const n = String(name || '').toLowerCase(); const e = n.includes('.') ? n.split('.').pop() : n.replace(/^\./, ''); return LANG_BY_EXT[e] || 'plain'; };
 export const COMMENT = { js: '//', py: '#', sh: '#', css: ['/*', '*/'], sql: '--', ini: '#', html: ['<!--', '-->'], md: ['<!--', '-->'] };
 

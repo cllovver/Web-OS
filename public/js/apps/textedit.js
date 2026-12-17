@@ -14,7 +14,7 @@ let untitled = 0;
 class Doc {
   constructor(ed, { path = null, text = '', readonly = false } = {}) {
     this.ed = ed; this.path = path; this.readonly = readonly;
-    this.name = path ? basename(path) : `Без названия${untitled++ ? ' ' + untitled : ''}.txt`;
+    this.name = path ? basename(path) : `Untitled${untitled++ ? ' ' + untitled : ''}.txt`;
     this.lang = langOf(this.name);
     this.eol = /\r\n/.test(text) ? 'CRLF' : 'LF';
     this.saved = text.replace(/\r\n/g, '\n');
@@ -29,7 +29,7 @@ class Editor {
   constructor(ctx) {
     this.ctx = ctx;
     this.docs = [];
-    this.win = ctx.openWindow({ title: 'Текст', width: 820, height: 600, minWidth: 360, minHeight: 240 });
+    this.win = ctx.openWindow({ title: 'Text', width: 820, height: 600, minWidth: 360, minHeight: 240 });
     this.win.menus = () => this.menus();
     this.win.sessionArgs = () => (this.doc?.path ? { path: this.doc.path } : {});
     this.win.onBeforeClose = () => this.confirmClose(this.docs.filter((d) => d.dirty));
@@ -42,13 +42,13 @@ class Editor {
   // ---------------------------------------------------------------- layout
   build() {
     const tb = (icon, label, fn) => h('button', { class: 'tb', 'aria-label': label, 'data-tip': label, html: svgSym(icon), onclick: fn });
-    this.previewBtn = tb('eye', 'Просмотр Markdown', () => this.togglePreview());
-    this.win.toolbar.append(tb('file-plus', 'Новый документ', () => this.newDoc()), tb('folder-open', 'Открыть…', () => this.openDialog()), tb('save', 'Сохранить', () => this.save()),
-      h('span', { class: 'tb-sep' }), tb('undo-2', 'Отменить', () => this.exec('undo')), tb('redo-2', 'Повторить', () => this.exec('redo')), tb('search', 'Найти и заменить', () => this.showFind(true)), this.previewBtn);
+    this.previewBtn = tb('eye', 'Markdown Preview', () => this.togglePreview());
+    this.win.toolbar.append(tb('file-plus', 'New Document', () => this.newDoc()), tb('folder-open', 'Open…', () => this.openDialog()), tb('save', 'Save', () => this.save()),
+      h('span', { class: 'tb-sep' }), tb('undo-2', 'Undo', () => this.exec('undo')), tb('redo-2', 'Redo', () => this.exec('redo')), tb('search', 'Find and Replace', () => this.showFind(true)), this.previewBtn);
     this.tabsEl = h('div', { class: 'tabs ed-tabs' });
     this.banner = h('div', { class: 'ed-banner', hidden: true });
     this.findBar = this.buildFind();
-    this.ta = h('textarea', { class: 'ed-ta', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', wrap: 'soft', 'aria-label': 'Текст документа' });
+    this.ta = h('textarea', { class: 'ed-ta', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', wrap: 'soft', 'aria-label': 'Document text' });
     this.hl = h('pre', { class: 'ed-hl', 'aria-hidden': 'true' });
     this.hlWrap = h('div', { class: 'ed-hlwrap' }, this.hl);
     this.area = h('div', { class: 'ed-area' }, this.hlWrap, this.ta);
@@ -98,14 +98,14 @@ class Editor {
     if (open) return this.switchTo(open);
     try {
       const st = await sys.fs.stat(path);
-      if (st.size > 8 * 1024 * 1024) throw new Error('файл больше 8 МБ — откройте его в Терминале (head, less) или в Просмотре');
+      if (st.size > 8 * 1024 * 1024) throw new Error('the file is larger than 8 MB: open it in Terminal (head, less) or in Preview');
       const text = await sys.fs.readText(path);
-      if (/\u0000/.test(text.slice(0, 4000)) && !(await confirmBox('Похоже, это не текстовый файл', `«${basename(path)}» содержит двоичные данные. Открыть как текст? Сохранение может его повредить.`, { ok: 'Открыть' }))) return;
+      if (/\u0000/.test(text.slice(0, 4000)) && !(await confirmBox("This doesn't look like a text file", `“${basename(path)}” contains binary data. Open it as text? Saving may damage it.`, { ok: 'Open' }))) return;
       this.addDoc(new Doc(this, { path, text, readonly: !!st.readonly }));
       sys.fs.addRecent?.(path);
     } catch (e) { sys.shell.toastError(e); }
   }
-  async openDialog() { const p = await openFile({ title: 'Открыть документ', multiple: true, start: this.doc?.path ? dirname(this.doc.path) : undefined }); for (const x of p || []) await this.openPath(x); }
+  async openDialog() { const p = await openFile({ title: 'Open a document', multiple: true, start: this.doc?.path ? dirname(this.doc.path) : undefined }); for (const x of p || []) await this.openPath(x); }
   switchTo(d) {
     if (this.doc) { this.doc.selection = [this.ta.selectionStart, this.ta.selectionEnd]; this.doc.scroll = this.ta.scrollTop; }
     this.active = d;
@@ -130,8 +130,8 @@ class Editor {
   async confirmClose(dirty) {
     for (const d of dirty) {
       this.switchTo(d);
-      const r = await dialog({ title: `Сохранить изменения в «${d.name}»?`, message: 'Если не сохранить, изменения будут потеряны.', icon: 'file-text',
-        buttons: [{ label: 'Не сохранять', value: 'drop', danger: true }, { label: 'Отмена', value: null }, { label: 'Сохранить', value: 'save', primary: true }] });
+      const r = await dialog({ title: `Save changes to “${d.name}”?`, message: "If you don't save, your changes will be lost.", icon: 'file-text',
+        buttons: [{ label: "Don't Save", value: 'drop', danger: true }, { label: 'Cancel', value: null }, { label: 'Save', value: 'save', primary: true }] });
       if (!r) return false;
       if (r === 'save' && !(await this.save(d))) return false;
     }
@@ -139,7 +139,7 @@ class Editor {
   }
   async save(d = this.doc, as = false) {
     if (!d.path || as || d.readonly) {
-      const p = await saveFile({ title: as ? 'Сохранить как' : 'Сохранить документ', name: d.name, dir: d.path ? dirname(d.path) : join(sys.fs.home(), 'Documents') });
+      const p = await saveFile({ title: as ? 'Save As' : 'Save the document', name: d.name, dir: d.path ? dirname(d.path) : join(sys.fs.home(), 'Documents') });
       if (!p) return false;
       d.path = p; d.name = basename(p); d.lang = langOf(d.name); d.readonly = false;
     }
@@ -173,17 +173,17 @@ class Editor {
   renderTabs() {
     this.tabsEl.hidden = this.docs.length < 2;
     if (!this.tabsEl.hidden) fill(this.tabsEl, ...this.docs.map((d) => h('div', { class: ['tab', d === this.doc && 'on'], role: 'tab', title: d.path || d.name, onclick: () => this.switchTo(d) },
-      h('span', { class: 'ellipsis' }, d.name), d.dirty ? h('span', { class: 'ed-dot', 'aria-label': 'не сохранён' }) : null,
-      h('span', { class: 'x', role: 'button', 'aria-label': 'Закрыть', html: svgSym('x', 'sm'), onclick: (e) => { e.stopPropagation(); this.closeDoc(d); } }))),
-      h('button', { class: 'tab-add', 'aria-label': 'Новый документ', html: svgSym('plus'), onclick: () => this.newDoc() }));
-    this.win.setTitle(this.doc ? this.doc.name + (this.doc.path ? ` — ${dirname(this.doc.path).replace(sys.fs.home(), '~')}` : '') : 'Текст');
+      h('span', { class: 'ellipsis' }, d.name), d.dirty ? h('span', { class: 'ed-dot', 'aria-label': 'not saved' }) : null,
+      h('span', { class: 'x', role: 'button', 'aria-label': 'Close', html: svgSym('x', 'sm'), onclick: (e) => { e.stopPropagation(); this.closeDoc(d); } }))),
+      h('button', { class: 'tab-add', 'aria-label': 'New Document', html: svgSym('plus'), onclick: () => this.newDoc() }));
+    this.win.setTitle(this.doc ? this.doc.name + (this.doc.path ? ` — ${dirname(this.doc.path).replace(sys.fs.home(), '~')}` : '') : 'Text');
   }
   renderDirty() { this.win.el.classList.toggle('dirty', this.docs.some((d) => d.dirty)); if (this.docs.length > 1) { const on = this.tabsEl.querySelector('.tab.on'); if (on && !!on.querySelector('.ed-dot') !== this.doc.dirty) this.renderTabs(); } }
   renderBanner() {
     const d = this.doc;
-    const msg = d.readonly ? ['lock', 'Файл только для чтения. Изменения можно сохранить как копию.', ['Сохранить копию…', () => this.save(d, true)]]
-      : d.deleted ? ['triangle-alert', 'Файл удалён или перемещён в Корзину. Сохраните документ, чтобы не потерять текст.', ['Сохранить как…', () => this.save(d, true)]]
-      : d.changedOnDisk ? ['refresh-cw', 'Файл изменён другой программой.', ['Загрузить с диска', () => this.revert(d)], ['Оставить мою версию', () => { d.changedOnDisk = false; this.renderBanner(); }]] : null;
+    const msg = d.readonly ? ['lock', 'The file is read-only. You can save your changes as a copy.', ['Save a Copy…', () => this.save(d, true)]]
+      : d.deleted ? ['triangle-alert', "The file was deleted or moved to the Trash. Save the document so you don't lose the text.", ['Save As…', () => this.save(d, true)]]
+      : d.changedOnDisk ? ['refresh-cw', 'The file was changed by another app.', ['Reload from Disk', () => this.revert(d)], ['Keep My Version', () => { d.changedOnDisk = false; this.renderBanner(); }]] : null;
     this.banner.hidden = !msg;
     if (msg) fill(this.banner, sym(msg[0], 'sm'), h('span', { class: 'grow' }, msg[1]), msg.slice(2).map(([l, fn]) => h('button', { class: 'btn sm', onclick: fn }, l)));
   }
@@ -203,14 +203,14 @@ class Editor {
     const d = this.doc, t = this.ta, v = t.value, s = t.selectionStart, e = t.selectionEnd;
     const before = v.slice(0, s), line = before.split('\n').length, col = s - before.lastIndexOf('\n');
     const words = (v.match(/[\p{L}\p{N}_'-]+/gu) || []).length;
-    const sel = e > s ? ` · выделено ${e - s}` : '';
+    const sel = e > s ? ` · ${e - s} selected` : '';
     fill(this.status,
-      h('span', { class: 'num' }, `Строка ${line}, столбец ${col}${sel}`),
+      h('span', { class: 'num' }, `Line ${line}, column ${col}${sel}`),
       h('span', { class: 'grow' }),
-      h('span', { class: 'num' }, `${words} сл. · ${v.length} симв.`),
-      h('button', { class: 'btn plain sm', 'data-tip': 'Конец строк', onclick: () => { d.eol = d.eol === 'LF' ? 'CRLF' : 'LF'; d.saved += ' '; this.renderDirty(); this.renderStatus(); } }, d.eol),
+      h('span', { class: 'num' }, `${words} words · ${v.length} chars`),
+      h('button', { class: 'btn plain sm', 'data-tip': 'Line endings', onclick: () => { d.eol = d.eol === 'LF' ? 'CRLF' : 'LF'; d.saved += ' '; this.renderDirty(); this.renderStatus(); } }, d.eol),
       h('span', {}, 'UTF-8'),
-      selectEl(LANGS, d.lang, (l) => { d.lang = l; this.renderHL(); this.previewBtn.hidden = l !== 'md' && l !== 'html'; }, { class: 'select sm', 'aria-label': 'Язык подсветки' }));
+      selectEl(LANGS, d.lang, (l) => { d.lang = l; this.renderHL(); this.previewBtn.hidden = l !== 'md' && l !== 'html'; }, { class: 'select sm', 'aria-label': 'Highlighting language' }));
   }
   togglePreview() {
     const d = this.doc;
@@ -224,7 +224,7 @@ class Editor {
     const d = this.doc;
     if (d.lang === 'html') {
       // HTML preview without scripts: a sandboxed frame with no permissions at all
-      fill(this.previewEl, h('iframe', { class: 'ed-frame', sandbox: '', srcdoc: d.text, title: 'Просмотр HTML' }));
+      fill(this.previewEl, h('iframe', { class: 'ed-frame', sandbox: '', srcdoc: d.text, title: 'HTML Preview' }));
     } else this.previewEl.innerHTML = markdown(d.text);
   }
   renderPreviewSoon = debounce(() => this.renderPreview(), 300);
@@ -263,7 +263,7 @@ class Editor {
   }
   duplicateLine() { const [a, b] = this.lineRange(); const block = this.ta.value.slice(a, b); this.insert('\n' + block, b, b); }
   async gotoLine() {
-    const n = Number(await prompt('Перейти к строке', { placeholder: `1–${this.ta.value.split('\n').length}`, type: 'number' }));
+    const n = Number(await prompt('Go to line', { placeholder: `1–${this.ta.value.split('\n').length}`, type: 'number' }));
     if (!n) return;
     const lines = this.ta.value.split('\n');
     const pos = lines.slice(0, Math.max(0, n - 1)).reduce((s, l) => s + l.length + 1, 0);
@@ -296,16 +296,16 @@ class Editor {
 
   // ---------------------------------------------------------------- find & replace
   buildFind() {
-    this.q = h('input', { class: 'field sm', placeholder: 'Найти', 'aria-label': 'Найти', spellcheck: 'false', autocapitalize: 'off' });
-    this.r = h('input', { class: 'field sm', placeholder: 'Заменить на', 'aria-label': 'Заменить на', spellcheck: 'false', autocapitalize: 'off' });
+    this.q = h('input', { class: 'field sm', placeholder: 'Find', 'aria-label': 'Find', spellcheck: 'false', autocapitalize: 'off' });
+    this.r = h('input', { class: 'field sm', placeholder: 'Replace with', 'aria-label': 'Replace with', spellcheck: 'false', autocapitalize: 'off' });
     this.fopts = { case: false, word: false, re: false };
     const opt = (k, label, txt) => h('button', { class: 'tb ed-opt', 'aria-pressed': 'false', 'data-tip': label, onclick: (e) => { this.fopts[k] = !this.fopts[k]; e.currentTarget.classList.toggle('on', this.fopts[k]); e.currentTarget.setAttribute('aria-pressed', String(this.fopts[k])); this.updateCount(); } }, txt);
     this.count = h('span', { class: 'small muted num ed-count' });
-    this.replRow = h('div', { class: 'ed-find-row' }, this.r, h('button', { class: 'btn sm', onclick: () => this.replaceOne() }, 'Заменить'), h('button', { class: 'btn sm', onclick: () => this.replaceAll() }, 'Заменить все'));
+    this.replRow = h('div', { class: 'ed-find-row' }, this.r, h('button', { class: 'btn sm', onclick: () => this.replaceOne() }, 'Replace'), h('button', { class: 'btn sm', onclick: () => this.replaceAll() }, 'Replace All'));
     const bar = h('div', { class: 'ed-find', hidden: true },
-      h('div', { class: 'ed-find-row' }, this.q, opt('case', 'Учитывать регистр', 'Aa'), opt('word', 'Слово целиком', 'ab'), opt('re', 'Регулярное выражение', '.*'), this.count,
-        h('button', { class: 'tb', 'aria-label': 'Предыдущее', html: svgSym('chevron-up'), onclick: () => this.find(-1) }), h('button', { class: 'tb', 'aria-label': 'Следующее', html: svgSym('chevron-down'), onclick: () => this.find(1) }),
-        h('button', { class: 'tb', 'aria-label': 'Закрыть поиск', html: svgSym('x'), onclick: () => this.showFind(false) })),
+      h('div', { class: 'ed-find-row' }, this.q, opt('case', 'Match case', 'Aa'), opt('word', 'Whole word', 'ab'), opt('re', 'Regular expression', '.*'), this.count,
+        h('button', { class: 'tb', 'aria-label': 'Previous', html: svgSym('chevron-up'), onclick: () => this.find(-1) }), h('button', { class: 'tb', 'aria-label': 'Next', html: svgSym('chevron-down'), onclick: () => this.find(1) }),
+        h('button', { class: 'tb', 'aria-label': 'Close search', html: svgSym('x'), onclick: () => this.showFind(false) })),
       this.replRow);
     this.q.addEventListener('input', () => { this.updateCount(); this.find(0); });
     this.q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this.find(e.shiftKey ? -1 : 1); } if (e.key === 'Escape') this.showFind(false); });
@@ -331,7 +331,7 @@ class Editor {
     } catch { this.q.classList.add('invalid'); return null; }
   }
   matches() { const re = this.regex(); if (!re) return []; const out = []; let m; while ((m = re.exec(this.ta.value)) && out.length < 20000) { out.push([m.index, m.index + m[0].length]); if (!m[0]) re.lastIndex++; } return out; }
-  updateCount() { const n = this.matches().length; this.count.textContent = this.q.value ? (n ? `${n} совп.` : 'нет совпадений') : ''; }
+  updateCount() { const n = this.matches().length; this.count.textContent = this.q.value ? (n ? `${n} matches` : 'no matches') : ''; }
   find(dir) {
     const ms = this.matches();
     if (!ms.length) return;
@@ -340,7 +340,7 @@ class Editor {
     if (k < 0) k = dir < 0 ? ms.length - 1 : 0;
     const [a, b] = ms[k];
     this.select(a, b);
-    this.count.textContent = `${k + 1} из ${ms.length}`;
+    this.count.textContent = `${k + 1} of ${ms.length}`;
   }
   select(a, b) {
     const t = this.ta;
@@ -369,62 +369,62 @@ class Editor {
     const next = this.ta.value.replace(re, this.fopts.re ? this.r.value : () => this.r.value);
     this.insert(next, 0, this.ta.value.length);
     this.updateCount();
-    sys.shell.toast(`Заменено: ${n}`);
+    sys.shell.toast(`Replaced: ${n}`);
   }
 
   // ---------------------------------------------------------------- menus
   contextItems() {
     const has = this.ta.selectionStart !== this.ta.selectionEnd;
     return [
-      { label: 'Вырезать', disabled: !has || this.doc.readonly, action: () => this.exec('cut') },
-      { label: 'Копировать', disabled: !has, action: () => { sys.clipboard.copyText(this.ta.value.slice(this.ta.selectionStart, this.ta.selectionEnd)); } },
-      { label: 'Вставить', disabled: this.doc.readonly, action: async () => this.insert(await sys.clipboard.readText()) },
-      { label: 'Выделить всё', action: () => { this.ta.focus(); this.ta.select(); } },
+      { label: 'Cut', disabled: !has || this.doc.readonly, action: () => this.exec('cut') },
+      { label: 'Copy', disabled: !has, action: () => { sys.clipboard.copyText(this.ta.value.slice(this.ta.selectionStart, this.ta.selectionEnd)); } },
+      { label: 'Paste', disabled: this.doc.readonly, action: async () => this.insert(await sys.clipboard.readText()) },
+      { label: 'Select All', action: () => { this.ta.focus(); this.ta.select(); } },
       { divider: true },
-      { label: 'Найти…', action: () => this.showFind(true, false) },
-      { label: 'Закомментировать', hidden: !COMMENT[this.doc.lang], action: () => this.toggleComment() },
+      { label: 'Find…', action: () => this.showFind(true, false) },
+      { label: 'Toggle Comment', hidden: !COMMENT[this.doc.lang], action: () => this.toggleComment() },
     ];
   }
   menus() {
     const d = this.doc, M = (k) => `Mod+${k}`, s = sys.settings;
     return [
-      { label: 'Файл', items: [
-        { label: 'Новый документ', shortcut: M('N'), action: () => this.newDoc() },
-        { label: 'Открыть…', shortcut: M('O'), action: () => this.openDialog() },
-        { label: 'Новое окно', action: () => sys.apps.launch('textedit') },
+      { label: 'File', items: [
+        { label: 'New Document', shortcut: M('N'), action: () => this.newDoc() },
+        { label: 'Open…', shortcut: M('O'), action: () => this.openDialog() },
+        { label: 'New Window', action: () => sys.apps.launch('textedit') },
         { divider: true },
-        { label: 'Сохранить', shortcut: M('S'), action: () => this.save() },
-        { label: 'Сохранить как…', shortcut: 'Mod+Shift+S', action: () => this.save(d, true) },
-        { label: 'Вернуть сохранённую версию', disabled: !d?.path || !d.dirty, action: () => this.revert() },
+        { label: 'Save', shortcut: M('S'), action: () => this.save() },
+        { label: 'Save As…', shortcut: 'Mod+Shift+S', action: () => this.save(d, true) },
+        { label: 'Revert to Saved', disabled: !d?.path || !d.dirty, action: () => this.revert() },
         { divider: true },
-        { label: 'Показать в Finder', disabled: !d?.path, action: () => sys.apps.launch('finder', { path: dirname(d.path), select: d.path }) },
-        { label: 'Открыть в Терминале', disabled: !d?.path, action: () => sys.apps.launch('terminal', { cwd: dirname(d.path) }) },
-        { label: 'Запустить', hidden: !d?.path || !/\.(js|py|html?|nsh|sh)$/i.test(d.path), action: async () => { if (d.dirty) await this.save(); if (/\.(nsh|sh)$/i.test(d.path)) sys.apps.launch('terminal', { cwd: dirname(d.path), run: `nsh '${d.path.replace(/'/g, "'\\''")}'` }); else sys.apps.launch('runner', { path: d.path }); } },
-        { label: 'Закрыть документ', action: () => this.closeDoc(d) },
+        { label: 'Show in Finder', disabled: !d?.path, action: () => sys.apps.launch('finder', { path: dirname(d.path), select: d.path }) },
+        { label: 'Open in Terminal', disabled: !d?.path, action: () => sys.apps.launch('terminal', { cwd: dirname(d.path) }) },
+        { label: 'Run', hidden: !d?.path || !/\.(js|py|html?|nsh|sh)$/i.test(d.path), action: async () => { if (d.dirty) await this.save(); if (/\.(nsh|sh)$/i.test(d.path)) sys.apps.launch('terminal', { cwd: dirname(d.path), run: `nsh '${d.path.replace(/'/g, "'\\''")}'` }); else sys.apps.launch('runner', { path: d.path }); } },
+        { label: 'Close Document', action: () => this.closeDoc(d) },
       ] },
-      { label: 'Правка', items: [
-        { label: 'Отменить', shortcut: M('Z'), action: () => this.exec('undo') },
-        { label: 'Повторить', shortcut: IS_MAC ? 'Mod+Shift+Z' : 'Ctrl+Y', action: () => this.exec('redo') },
+      { label: 'Edit', items: [
+        { label: 'Undo', shortcut: M('Z'), action: () => this.exec('undo') },
+        { label: 'Redo', shortcut: IS_MAC ? 'Mod+Shift+Z' : 'Ctrl+Y', action: () => this.exec('redo') },
         { divider: true },
-        { label: 'Найти…', shortcut: M('F'), action: () => this.showFind(true, false) },
-        { label: 'Найти и заменить…', shortcut: M('H'), action: () => this.showFind(true) },
-        { label: 'Найти далее', shortcut: M('G'), action: () => this.find(1) },
-        { label: 'Перейти к строке…', shortcut: M('L'), action: () => this.gotoLine() },
+        { label: 'Find…', shortcut: M('F'), action: () => this.showFind(true, false) },
+        { label: 'Find and Replace…', shortcut: M('H'), action: () => this.showFind(true) },
+        { label: 'Find Next', shortcut: M('G'), action: () => this.find(1) },
+        { label: 'Go to Line…', shortcut: M('L'), action: () => this.gotoLine() },
         { divider: true },
-        { label: 'Увеличить отступ', shortcut: M(']'), action: () => this.indent(false) },
-        { label: 'Уменьшить отступ', shortcut: M('['), action: () => this.indent(true) },
-        { label: 'Закомментировать', shortcut: M('/'), disabled: !COMMENT[d?.lang], action: () => this.toggleComment() },
-        { label: 'Дублировать строку', shortcut: M('D'), action: () => this.duplicateLine() },
+        { label: 'Indent', shortcut: M(']'), action: () => this.indent(false) },
+        { label: 'Outdent', shortcut: M('['), action: () => this.indent(true) },
+        { label: 'Toggle Comment', shortcut: M('/'), disabled: !COMMENT[d?.lang], action: () => this.toggleComment() },
+        { label: 'Duplicate Line', shortcut: M('D'), action: () => this.duplicateLine() },
       ] },
-      { label: 'Вид', items: [
-        { label: 'Переносить строки', checked: s.get('editor.wrap'), action: () => s.set('editor.wrap', !s.get('editor.wrap')) },
-        { label: 'Номера строк', checked: s.get('editor.lineNumbers'), action: () => s.set('editor.lineNumbers', !s.get('editor.lineNumbers')) },
-        { label: 'Просмотр Markdown / HTML', shortcut: 'Mod+Shift+P', disabled: d?.lang !== 'md' && d?.lang !== 'html', checked: d?.preview, action: () => this.togglePreview() },
+      { label: 'View', items: [
+        { label: 'Wrap Lines', checked: s.get('editor.wrap'), action: () => s.set('editor.wrap', !s.get('editor.wrap')) },
+        { label: 'Line Numbers', checked: s.get('editor.lineNumbers'), action: () => s.set('editor.lineNumbers', !s.get('editor.lineNumbers')) },
+        { label: 'Markdown / HTML Preview', shortcut: 'Mod+Shift+P', disabled: d?.lang !== 'md' && d?.lang !== 'html', checked: d?.preview, action: () => this.togglePreview() },
         { divider: true },
-        { label: 'Крупнее', shortcut: M('='), action: () => this.zoom(1) },
-        { label: 'Мельче', shortcut: M('-'), action: () => this.zoom(-1) },
-        { label: 'Ширина табуляции', items: [2, 4, 8].map((n) => ({ label: String(n), checked: s.get('editor.tabSize') === n, action: () => s.set('editor.tabSize', n) })) },
-        { label: 'Подсветка синтаксиса', items: LANGS.map(([v, l]) => ({ label: l, checked: d?.lang === v, action: () => { d.lang = v; this.renderHL(); this.renderStatus(); } })) },
+        { label: 'Bigger', shortcut: M('='), action: () => this.zoom(1) },
+        { label: 'Smaller', shortcut: M('-'), action: () => this.zoom(-1) },
+        { label: 'Tab Width', items: [2, 4, 8].map((n) => ({ label: String(n), checked: s.get('editor.tabSize') === n, action: () => s.set('editor.tabSize', n) })) },
+        { label: 'Syntax Highlighting', items: LANGS.map(([v, l]) => ({ label: l, checked: d?.lang === v, action: () => { d.lang = v; this.renderHL(); this.renderStatus(); } })) },
       ] },
     ];
   }

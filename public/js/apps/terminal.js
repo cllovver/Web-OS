@@ -7,8 +7,8 @@ import { IS_MAC } from '../core/shortcuts.js';
 import { basename, debounce, pad } from '../core/util.js';
 import { Shell, Input, COMMANDS, BUILTINS, docOf, quote } from '../core/sh/index.js';
 
-const THEMES = [['nimbus', 'Nimbus'], ['paper', 'Бумага'], ['ocean', 'Океан'], ['phosphor', 'Люминофор']];
-const CURSORS = [['block', 'Блок'], ['bar', 'Черта'], ['underline', 'Подчёркивание']];
+const THEMES = [['nimbus', 'Nimbus'], ['paper', 'Paper'], ['ocean', 'Ocean'], ['phosphor', 'Phosphor']];
+const CURSORS = [['block', 'Block'], ['bar', 'Bar'], ['underline', 'Underline']];
 const CMD_PREFIX = new Set(['sudo', 'time', 'watch', 'xargs', 'exec', 'env', 'nohup', 'timeout', 'repeat', 'command', 'builtin']);
 const CMD_ARGS = new Set(['man', 'help', 'which', 'type', 'tldr', 'whatis', 'info']);
 const ESCAPE_RE = /([\s'"\\$`!&;|()<>*?[\]#{}])/g;
@@ -32,9 +32,9 @@ function addHistory(cmd) {
 // !! !n !-n !prefix !$ and ^old^new, outside single quotes.
 export function expandHistory(cmd, hist) {
   const last = hist[hist.length - 1];
-  const need = (x, tok) => { if (x == null) throw new Error(`nsh: ${tok}: событие не найдено`); return x; };
+  const need = (x, tok) => { if (x == null) throw new Error(`nsh: ${tok}: event not found`); return x; };
   const qs = /^\^([^^]*)\^([^^]*)\^?$/.exec(cmd);
-  if (qs) { const l = need(last, '^'); if (!l.includes(qs[1])) throw new Error(`nsh: :s^${qs[1]}^${qs[2]}: замена не удалась`); return l.replace(qs[1], qs[2]); }
+  if (qs) { const l = need(last, '^'); if (!l.includes(qs[1])) throw new Error(`nsh: :s^${qs[1]}^${qs[2]}: substitution failed`); return l.replace(qs[1], qs[2]); }
   let out = '', sq = false, dq = false;
   for (let i = 0; i < cmd.length; i++) {
     const ch = cmd[i], nx = cmd[i + 1];
@@ -126,7 +126,7 @@ class Session {
     this.outEl = h('div', { class: 'term-out', role: 'log', 'aria-live': 'polite' });
     this.pEl = h('span', { class: 'term-prompt' });
     this.bEl = h('span'); this.cEl = h('span', { class: 'term-cur' }); this.aEl = h('span');
-    this.input = h('textarea', { class: 'term-input', rows: 1, autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'send', 'aria-label': 'Командная строка' });
+    this.input = h('textarea', { class: 'term-input', rows: 1, autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'send', 'aria-label': 'Command line' });
     this.line = h('div', { class: 'term-line' }, this.pEl, this.bEl, this.cEl, this.aEl, this.input);
     this.view = h('div', { class: 'term-view' }, this.outEl, this.line);
     this.bind();
@@ -149,7 +149,7 @@ class Session {
       history: () => H.list,
       clearHistory: async () => { H.list.length = 0; await sys.kv.set(histKey(), []); },
       clipboardRead: () => sys.clipboard.readText(),
-      clipboardWrite: (t) => sys.clipboard.copyText(t, 'Терминал'),
+      clipboardWrite: (t) => sys.clipboard.copyText(t, 'Terminal'),
       isApp: (name) => !!sys.apps.find(name),
       external: async (name, args) => {
         const app = sys.apps.find(name);
@@ -158,7 +158,7 @@ class Session {
         await sys.apps.launch(app.id, path ? { path } : {});
         return 0;
       },
-      jobDone: (job) => { this.write(`[${job.id}]+  ${job.state === 'killed' ? 'Прервано' : job.status ? `Выход ${job.status}` : 'Готово'}\t${job.cmd}\n`); this.term.renderTabs(); },
+      jobDone: (job) => { this.write(`[${job.id}]+  ${job.state === 'killed' ? 'Killed' : job.status ? `Exit ${job.status}` : 'Done'}\t${job.cmd}\n`); this.term.renderTabs(); },
       cwdChanged: () => { this.term.renderTabs(); this.term.updateTitle(); },
     };
   }
@@ -223,7 +223,7 @@ class Session {
     this.line.classList.toggle('busy', this.mode === 'busy');
     if (this.mode === 'search') {
       const sr = this.search;
-      this.pEl.textContent = `(поиск в истории)«${v}»${sr.match == null && v ? ' — не найдено' : ''}: `;
+      this.pEl.textContent = `(reverse-i-search)“${v}”${sr.match == null && v ? ' — not found' : ''}: `;
       const m = sr.match ?? '', at = Math.max(0, m.indexOf(v));
       this.bEl.textContent = m.slice(0, at); this.cEl.textContent = m[at] || ' '; this.aEl.textContent = m.slice(at + 1);
       return;
@@ -329,7 +329,7 @@ class Session {
       this.ctrl?.abort();
       // a command stuck on something that cannot be cancelled (a network request) is detached after a moment
       const gen = this.gen;
-      setTimeout(() => { if (this.mode === 'busy' && this.gen === gen) { this.write('\x1b[2m[команда не ответила на прерывание и отключена от терминала]\x1b[0m\n'); this.finishCommand(gen, 130); } }, 1500);
+      setTimeout(() => { if (this.mode === 'busy' && this.gen === gen) { this.write("\x1b[2m[the command didn't respond to the interrupt and was detached from the terminal]\x1b[0m\n"); this.finishCommand(gen, 130); } }, 1500);
       return;
     }
     this.queue.length = 0;
@@ -495,7 +495,7 @@ class Session {
     const w = Math.max(...shown.map((c) => c.label.length)) + 2, per = Math.max(1, Math.floor(cols / w)), rows = Math.ceil(shown.length / per);
     let out = '';
     for (let r = 0; r < rows; r++) { let l = ''; for (let k = 0; k < per; k++) { const c = shown[k * rows + r]; if (c) l += (c.dir ? `\x1b[1;34m${c.label}\x1b[0m` : c.label) + ' '.repeat(w - c.label.length); } out += l.trimEnd() + '\n'; }
-    if (cands.length > shown.length) out += `\x1b[2m… и ещё ${cands.length - shown.length}\x1b[0m\n`;
+    if (cands.length > shown.length) out += `\x1b[2m… and ${cands.length - shown.length} more\x1b[0m\n`;
     this.write(out);
     this.flush(); this.scrollEnd();
   }
@@ -514,7 +514,7 @@ class Session {
     if (motd) {
       const m = await sys.fs.readText('/etc/motd').catch(() => '');
       if (m) this.write(m.endsWith('\n') ? m : m + '\n');
-      this.write('\x1b[2mTab дополняет, ↑ — история, Ctrl+R — поиск. Все клавиши: man terminal\x1b[0m\n\n');
+      this.write('\x1b[2mTab completes, ↑ history, Ctrl+R search. All keys: man terminal\x1b[0m\n\n');
     }
     const rc = `${this.sh.home}/.nshrc`;
     if (await sys.fs.stat(rc).catch(() => null)) await this.sh.run(`source ${quote(rc)}`, { out: (s) => this.write(s), err: (s) => this.write(s, 'err'), stdin: new Input(''), tty: true });
@@ -532,13 +532,13 @@ class Terminal {
     this.sessions = [];
     this.active = null;
     this.ctrlLatch = false;
-    this.win = ctx.openWindow({ title: 'Терминал', width: 760, height: 480, minWidth: 360, minHeight: 220 });
+    this.win = ctx.openWindow({ title: 'Terminal', width: 760, height: 480, minWidth: 360, minHeight: 220 });
     this.win.menus = () => this.menus();
     this.win.sessionArgs = () => ({ cwd: this.active?.cwd });
     this.win.onBeforeClose = async () => {
       const busy = this.sessions.filter((s) => s.mode !== 'idle');
       if (!busy.length) return true;
-      return confirmBox('Закрыть окно Терминала?', `Запущенные команды будут остановлены: ${busy.map((s) => s.running || 'команда').join(', ')}.`, { ok: 'Закрыть', danger: true });
+      return confirmBox('Close the Terminal window?', `Running commands will be stopped: ${busy.map((s) => s.running || 'command').join(', ')}.`, { ok: 'Close', danger: true });
     };
     this.win.onClose.push(() => { for (const s of this.sessions) { s.ctrl?.abort(); s.proc?.exit(143); } });
     this.win.onFocus.push(() => setTimeout(() => this.active?.focus(), 0));
@@ -566,7 +566,7 @@ class Terminal {
     const send = (k, o = {}) => () => { const s = this.active; if (!s) return; s.focus(); s.key({ key: k, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, preventDefault() {}, ...o }); };
     const ins = (ch) => () => { const s = this.active; if (!s) return; s.focus(); s.insert(ch); };
     this.latchBtn = key('ctrl', () => this.setLatch(!this.ctrlLatch), 'mod');
-    const bar = h('div', { class: 'term-keys', hidden: !coarse, role: 'toolbar', 'aria-label': 'Дополнительные клавиши' },
+    const bar = h('div', { class: 'term-keys', hidden: !coarse, role: 'toolbar', 'aria-label': 'Extra keys' },
       key('esc', send('Escape')), key('tab', send('Tab')), this.latchBtn, key('^C', () => this.active?.interrupt(), 'mod'),
       key('↑', send('ArrowUp')), key('↓', send('ArrowDown')),
       key('←', () => { const s = this.active, i = s.input, p = Math.max(0, i.selectionStart - 1); i.setSelectionRange(p, p); s.renderLine(); }),
@@ -604,10 +604,10 @@ class Terminal {
     this.tabsEl.hidden = this.sessions.length < 2;
     if (this.tabsEl.hidden) return;
     this.tabsEl.replaceChildren(...this.sessions.map((s, k) => h('div', { class: ['tab', s === this.active && 'on'], role: 'tab', 'aria-selected': String(s === this.active), onclick: () => this.switchTo(s) },
-      s.mode === 'busy' ? h('span', { class: 'term-busy', 'aria-label': 'выполняется' }) : null,
+      s.mode === 'busy' ? h('span', { class: 'term-busy', 'aria-label': 'running' }) : null,
       h('span', { class: 'ellipsis' }, s.label()), k < 9 ? h('span', { class: 'term-tabn' }, (IS_MAC ? '⌘' : '') + (k + 1)) : null,
-      h('span', { class: 'x', role: 'button', 'aria-label': 'Закрыть вкладку', html: svgSym('x', 'sm'), onclick: (e) => { e.stopPropagation(); this.closeSession(s); } }))),
-      h('button', { class: 'tab-add', 'aria-label': 'Новая вкладка', 'data-tip': 'Новая вкладка', html: svgSym('plus'), onclick: () => this.newSession({ cwd: this.active?.cwd }) }));
+      h('span', { class: 'x', role: 'button', 'aria-label': 'Close Tab', html: svgSym('x', 'sm'), onclick: (e) => { e.stopPropagation(); this.closeSession(s); } }))),
+      h('button', { class: 'tab-add', 'aria-label': 'New Tab', 'data-tip': 'New Tab', html: svgSym('plus'), onclick: () => this.newSession({ cwd: this.active?.cwd }) }));
   }
   updateTitle() {
     const s = this.active;
@@ -616,66 +616,66 @@ class Terminal {
     this.win.setTitle?.(`${user} — ${s.mode === 'busy' && s.running ? s.running : s.tilde(s.cwd)} — ${s.cols()}×${Math.max(5, Math.floor(s.view.clientHeight / ((sys.settings.get('terminal.fontSize') || 13) * 1.4)))}`);
   }
   selectionText() { const sel = getSelection(); return sel.isCollapsed || !this.root.contains(sel.anchorNode) ? '' : sel.toString(); }
-  copy() { const t = this.selectionText(); if (t) sys.clipboard.copyText(t, 'Терминал'); }
+  copy() { const t = this.selectionText(); if (t) sys.clipboard.copyText(t, 'Terminal'); }
   async paste() { const s = this.active; if (!s) return; s.focus(); s.insert(await sys.clipboard.readText()); }
   selectAll() { const r = document.createRange(); r.selectNodeContents(this.active.outEl); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
   async exportText() {
     const s = this.active, d = new Date();
-    const path = await sys.fs.freeName(`${sys.fs.home()}/Documents`, `Терминал ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}.${pad(d.getMinutes())}.txt`);
+    const path = await sys.fs.freeName(`${sys.fs.home()}/Documents`, `Terminal ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}.${pad(d.getMinutes())}.txt`);
     await sys.fs.writeText(path, s.outEl.innerText);
-    sys.notify.post({ app: 'terminal', title: 'Текст терминала сохранён', body: path.replace(sys.fs.home(), '~'), action: { label: 'Показать', run: () => sys.apps.launch('finder', { path: `${sys.fs.home()}/Documents`, select: path }) } });
+    sys.notify.post({ app: 'terminal', title: 'Terminal text saved', body: path.replace(sys.fs.home(), '~'), action: { label: 'Show', run: () => sys.apps.launch('finder', { path: `${sys.fs.home()}/Documents`, select: path }) } });
   }
   run(cmd) { const s = this.active; if (!s || s.mode !== 'idle') return; s.setLine(''); s.submit(cmd); }
   contextItems() {
     const sel = this.selectionText();
     return [
-      { label: 'Копировать', icon: 'copy', shortcut: IS_MAC ? 'Mod+C' : 'Ctrl+Shift+C', disabled: !sel, action: () => this.copy() },
-      { label: 'Вставить', icon: 'clipboard-paste', shortcut: IS_MAC ? 'Mod+V' : 'Ctrl+Shift+V', action: () => this.paste() },
-      { label: 'Выделить всё', action: () => this.selectAll() },
-      sel ? { label: `Найти «${sel.slice(0, 24)}» в man`, hidden: !COMMANDS.has(sel.trim()) && !BUILTINS[sel.trim()], action: () => this.run(`man ${sel.trim()}`) } : null,
+      { label: 'Copy', icon: 'copy', shortcut: IS_MAC ? 'Mod+C' : 'Ctrl+Shift+C', disabled: !sel, action: () => this.copy() },
+      { label: 'Paste', icon: 'clipboard-paste', shortcut: IS_MAC ? 'Mod+V' : 'Ctrl+Shift+V', action: () => this.paste() },
+      { label: 'Select All', action: () => this.selectAll() },
+      sel ? { label: `Look up “${sel.slice(0, 24)}” in man`, hidden: !COMMANDS.has(sel.trim()) && !BUILTINS[sel.trim()], action: () => this.run(`man ${sel.trim()}`) } : null,
       { divider: true },
-      { label: 'Очистить экран', shortcut: 'Ctrl+L', action: () => this.active.clear() },
-      { label: 'Новая вкладка', shortcut: IS_MAC ? 'Mod+T' : 'Ctrl+Shift+T', action: () => this.newSession({ cwd: this.active?.cwd }) },
-      { label: 'Показать папку в Finder', icon: 'folder', action: () => sys.apps.launch('finder', { path: this.active.cwd }) },
+      { label: 'Clear Screen', shortcut: 'Ctrl+L', action: () => this.active.clear() },
+      { label: 'New Tab', shortcut: IS_MAC ? 'Mod+T' : 'Ctrl+Shift+T', action: () => this.newSession({ cwd: this.active?.cwd }) },
+      { label: 'Show Folder in Finder', icon: 'folder', action: () => sys.apps.launch('finder', { path: this.active.cwd }) },
     ].filter(Boolean);
   }
   menus() {
     const s = this.active, st = sys.settings, M = (k) => (IS_MAC ? `Mod+${k}` : `Ctrl+Shift+${k}`);
     return [
-      { label: 'Оболочка', items: [
-        { label: 'Новое окно', shortcut: M('N'), action: () => sys.apps.launch('terminal', { cwd: s?.cwd }) },
-        { label: 'Новая вкладка', shortcut: M('T'), action: () => this.newSession({ cwd: s?.cwd }) },
-        { label: 'Закрыть вкладку', disabled: this.sessions.length < 2, action: () => this.closeSession(s) },
+      { label: 'Shell', items: [
+        { label: 'New Window', shortcut: M('N'), action: () => sys.apps.launch('terminal', { cwd: s?.cwd }) },
+        { label: 'New Tab', shortcut: M('T'), action: () => this.newSession({ cwd: s?.cwd }) },
+        { label: 'Close Tab', disabled: this.sessions.length < 2, action: () => this.closeSession(s) },
         { divider: true },
-        { label: 'Прервать команду', shortcut: 'Ctrl+C', disabled: s?.mode === 'idle', action: () => s.interrupt() },
-        { label: 'Очистить экран', shortcut: 'Ctrl+L', action: () => s.clear() },
-        { label: 'Очистить прокрутку', shortcut: M('K'), action: () => s.clear() },
-        { label: 'Сохранить текст в Документы', action: () => this.exportText() },
+        { label: 'Interrupt Command', shortcut: 'Ctrl+C', disabled: s?.mode === 'idle', action: () => s.interrupt() },
+        { label: 'Clear Screen', shortcut: 'Ctrl+L', action: () => s.clear() },
+        { label: 'Clear Scrollback', shortcut: M('K'), action: () => s.clear() },
+        { label: 'Save Text to Documents', action: () => this.exportText() },
         { divider: true },
-        { label: 'Показать папку в Finder', action: () => sys.apps.launch('finder', { path: s.cwd }) },
+        { label: 'Show Folder in Finder', action: () => sys.apps.launch('finder', { path: s.cwd }) },
       ] },
-      { label: 'Правка', items: [
-        { label: 'Копировать', shortcut: M('C'), disabled: !this.selectionText(), action: () => this.copy() },
-        { label: 'Вставить', shortcut: M('V'), action: () => this.paste() },
-        { label: 'Выделить всё', action: () => this.selectAll() },
+      { label: 'Edit', items: [
+        { label: 'Copy', shortcut: M('C'), disabled: !this.selectionText(), action: () => this.copy() },
+        { label: 'Paste', shortcut: M('V'), action: () => this.paste() },
+        { label: 'Select All', action: () => this.selectAll() },
         { divider: true },
-        { label: 'Поиск в истории команд', shortcut: 'Ctrl+R', action: () => { s.focus(); s.startSearch(); } },
-        { label: 'Очистить историю команд', action: () => this.run('history -c') },
+        { label: 'Search Command History', shortcut: 'Ctrl+R', action: () => { s.focus(); s.startSearch(); } },
+        { label: 'Clear Command History', action: () => this.run('history -c') },
       ] },
-      { label: 'Вид', items: [
-        { label: 'Крупнее', shortcut: IS_MAC ? 'Mod+=' : 'Ctrl+Shift+=', action: () => this.zoom(1) },
-        { label: 'Мельче', shortcut: IS_MAC ? 'Mod+-' : 'Ctrl+Shift+-', action: () => this.zoom(-1) },
-        { label: 'Обычный размер', shortcut: IS_MAC ? 'Mod+0' : 'Ctrl+Shift+0', action: () => this.zoom(0) },
+      { label: 'View', items: [
+        { label: 'Bigger', shortcut: IS_MAC ? 'Mod+=' : 'Ctrl+Shift+=', action: () => this.zoom(1) },
+        { label: 'Smaller', shortcut: IS_MAC ? 'Mod+-' : 'Ctrl+Shift+-', action: () => this.zoom(-1) },
+        { label: 'Actual Size', shortcut: IS_MAC ? 'Mod+0' : 'Ctrl+Shift+0', action: () => this.zoom(0) },
         { divider: true },
-        { label: 'Тема', items: THEMES.map(([v, l]) => ({ label: l, checked: st.get('terminal.theme') === v, action: () => st.set('terminal.theme', v) })) },
-        { label: 'Курсор', items: CURSORS.map(([v, l]) => ({ label: l, checked: st.get('terminal.cursor') === v, action: () => st.set('terminal.cursor', v) })) },
-        { label: 'Панель дополнительных клавиш', checked: !this.keysEl.hidden, action: () => { this.keysEl.hidden = !this.keysEl.hidden; } },
-        { label: 'Звуковой сигнал', checked: st.get('terminal.bell'), action: () => st.set('terminal.bell', !st.get('terminal.bell')) },
+        { label: 'Theme', items: THEMES.map(([v, l]) => ({ label: l, checked: st.get('terminal.theme') === v, action: () => st.set('terminal.theme', v) })) },
+        { label: 'Cursor', items: CURSORS.map(([v, l]) => ({ label: l, checked: st.get('terminal.cursor') === v, action: () => st.set('terminal.cursor', v) })) },
+        { label: 'Extra Keys Bar', checked: !this.keysEl.hidden, action: () => { this.keysEl.hidden = !this.keysEl.hidden; } },
+        { label: 'Audible Bell', checked: st.get('terminal.bell'), action: () => st.set('terminal.bell', !st.get('terminal.bell')) },
       ] },
-      { label: 'Справка', items: [
-        { label: 'Все команды', action: () => this.run('commands') },
-        { label: 'Руководство по nsh', action: () => this.run('man nsh') },
-        { label: 'Сочетания клавиш терминала', action: () => this.run('man terminal') },
+      { label: 'Help', items: [
+        { label: 'All Commands', action: () => this.run('commands') },
+        { label: 'nsh Guide', action: () => this.run('man nsh') },
+        { label: 'Terminal Keyboard Shortcuts', action: () => this.run('man terminal') },
       ] },
     ];
   }

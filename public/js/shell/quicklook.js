@@ -12,29 +12,29 @@ export function quickLook(entries, index = 0, { onIndex } = {}) {
   let i = index, url = null;
   const body = h('div', { class: 'ql-body' });
   const title = h('div', { class: 'ql-title ellipsis' });
-  const el = h('div', { class: 'ql', role: 'dialog', 'aria-label': 'Быстрый просмотр' },
+  const el = h('div', { class: 'ql', role: 'dialog', 'aria-label': 'Quick Look' },
     h('div', { class: 'ql-bar drag-region' },
-      h('button', { class: 'tb', 'aria-label': 'Закрыть', html: svgSym('x'), onclick: () => close() }),
+      h('button', { class: 'tb', 'aria-label': 'Close', html: svgSym('x'), onclick: () => close() }),
       title,
       entries.length > 1 ? h('span', { class: 'xs muted num' }) : null,
-      h('button', { class: 'btn sm', onclick: () => { const e = entries[i]; close(); sys.apps.open(e.path).catch((x) => sys.shell.toastError(x)); } }, 'Открыть')),
+      h('button', { class: 'btn sm', onclick: () => { const e = entries[i]; close(); sys.apps.open(e.path).catch((x) => sys.shell.toastError(x)); } }, 'Open')),
     body);
   const counter = el.querySelector('.ql-bar .num');
   const show = async () => {
     const e = entries[i];
     if (url) { URL.revokeObjectURL(url); url = null; }
     title.textContent = e.name;
-    if (counter) counter.textContent = `${i + 1} из ${entries.length}`;
+    if (counter) counter.textContent = `${i + 1} of ${entries.length}`;
     onIndex?.(i);
     body.replaceChildren(h('div', { class: 'spinner' }));
     const k = e.type === 'dir' ? 'dir' : kindOf(e.name);
     try {
       if (k === 'dir') {
         const n = await sys.fs.list(e.path).then((l) => l.length).catch(() => null);
-        body.replaceChildren(h('div', { class: 'ql-file' }, h('div', { class: 'ql-icon', html: fileIcon(e) }), h('b', {}, e.name), h('span', { class: 'muted' }, n == null ? 'Папка' : 'Папка · ' + countWord(n, 'объект', 'объекта', 'объектов'))));
+        body.replaceChildren(h('div', { class: 'ql-file' }, h('div', { class: 'ql-icon', html: fileIcon(e) }), h('b', {}, e.name), h('span', { class: 'muted' }, n == null ? 'Folder' : 'Folder · ' + countWord(n, 'item', 'items', 'items'))));
         return;
       }
-      if (e.size > 60e6 && k !== 'video' && k !== 'audio') throw new Error('Файл слишком большой для быстрого просмотра');
+      if (e.size > 60e6 && k !== 'video' && k !== 'audio') throw new Error('The file is too large for Quick Look');
       const blob = await sys.fs.read(e.path);
       if (k === 'image') { url = URL.createObjectURL(blob.type ? blob : new Blob([blob], { type: e.mime })); body.replaceChildren(h('img', { src: url, alt: e.name })); }
       else if (k === 'video' || k === 'audio') {

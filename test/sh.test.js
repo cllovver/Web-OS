@@ -63,9 +63,9 @@ test('pipes, substitution, globs and redirections', async () => {
   r = await run('printf_missing 2>&1');
   assert.equal(r.st, 127);
   r = await run('nope_cmd');
-  assert.match(r.err, /команда не найдена: nope_cmd/);
+  assert.match(r.err, /command not found: nope_cmd/);
   r = await run('ech hi');
-  assert.match(r.err, /Возможно, вы имели в виду: echo/);
+  assert.match(r.err, /Did you mean: echo/);
   r = await run('cat <<EOF | while read l; do echo "[$l]"; done\nx\ny\nEOF');
   assert.equal(r.out, '[x]\n[y]\n');
 });
@@ -73,7 +73,7 @@ test('pipes, substitution, globs and redirections', async () => {
 test('syntax errors are reported, not thrown', async () => {
   const r = await run('if true; then echo');
   assert.equal(r.st, 2);
-  assert.match(r.err, /синтаксическая ошибка/);
+  assert.match(r.err, /syntax error/);
   assert.equal(Shell.incomplete('for x in a; do'), true);
   assert.equal(Shell.incomplete('echo ok'), false);
 });

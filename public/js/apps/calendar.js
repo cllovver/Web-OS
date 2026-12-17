@@ -16,16 +16,16 @@ const calKey = () => `calendar.cals.${user()}`;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const COLORS = ['#0a84ff', '#ff9f0a', '#30d158', '#ff375f', '#bf5af2', '#40c8e0', '#ffd60a', '#8e8e93'];
 const DEFAULT_CALS = [
-  { id: 'home', name: 'Личное', color: '#0a84ff', on: true },
-  { id: 'work', name: 'Работа', color: '#ff9f0a', on: true },
-  { id: 'holidays', name: 'Праздники', color: '#30d158', on: true, builtin: true },
+  { id: 'home', name: 'Personal', color: '#0a84ff', on: true },
+  { id: 'work', name: 'Work', color: '#ff9f0a', on: true },
+  { id: 'holidays', name: 'Holidays', color: '#30d158', on: true, builtin: true },
 ];
-const REPEAT = [['none', 'Не повторять'], ['daily', 'Каждый день'], ['weekdays', 'По будням'], ['weekly', 'Каждую неделю'], ['biweekly', 'Каждые 2 недели'], ['monthly', 'Каждый месяц'], ['yearly', 'Каждый год']];
-const ALERTS = [['', 'Нет'], ['0', 'В момент события'], ['5', 'За 5 минут'], ['15', 'За 15 минут'], ['30', 'За 30 минут'], ['60', 'За 1 час'], ['1440', 'За 1 день'], ['10080', 'За неделю']];
-const VIEWS = [['day', 'День'], ['week', 'Неделя'], ['month', 'Месяц'], ['year', 'Год']];
+const REPEAT = [['none', 'Never'], ['daily', 'Every day'], ['weekdays', 'Every weekday'], ['weekly', 'Every week'], ['biweekly', 'Every 2 weeks'], ['monthly', 'Every month'], ['yearly', 'Every year']];
+const ALERTS = [['', 'None'], ['0', 'At time of event'], ['5', '5 minutes before'], ['15', '15 minutes before'], ['30', '30 minutes before'], ['60', '1 hour before'], ['1440', '1 day before'], ['10080', '1 week before']];
+const VIEWS = [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']];
 // Public holidays of the Russian Federation with fixed dates (labour code, art. 112). Moved days off are not included.
-const HOLIDAYS = [[0, 1, 'Новый год'], [0, 2, 'Новогодние каникулы'], [0, 3, 'Новогодние каникулы'], [0, 4, 'Новогодние каникулы'], [0, 5, 'Новогодние каникулы'], [0, 6, 'Новогодние каникулы'], [0, 7, 'Рождество Христово'], [0, 8, 'Новогодние каникулы'],
-  [1, 23, 'День защитника Отечества'], [2, 8, 'Международный женский день'], [4, 1, 'Праздник Весны и Труда'], [4, 9, 'День Победы'], [5, 12, 'День России'], [10, 4, 'День народного единства']];
+const HOLIDAYS = [[0, 1, "New Year's Day"], [0, 2, 'New Year holidays'], [0, 3, 'New Year holidays'], [0, 4, 'New Year holidays'], [0, 5, 'New Year holidays'], [0, 6, 'New Year holidays'], [0, 7, 'Orthodox Christmas'], [0, 8, 'New Year holidays'],
+  [1, 23, 'Defender of the Fatherland Day'], [2, 8, "International Women's Day"], [4, 1, 'Spring and Labour Day'], [4, 9, 'Victory Day'], [5, 12, 'Russia Day'], [10, 4, 'Unity Day']];
 
 // ---------------------------------------------------------------- date helpers
 const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -38,8 +38,8 @@ const pad = (n) => String(n).padStart(2, '0');
 const fmtTime = (d) => d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', hour12: !sys.settings.get('time.hour24') });
 const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const isoLocal = (d) => `${isoDate(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-const weekdayNames = () => { const base = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб']; return [...base.slice(firstDay()), ...base.slice(0, firstDay())]; };
-const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+const weekdayNames = () => { const base = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; return [...base.slice(firstDay()), ...base.slice(0, firstDay())]; };
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 // Every occurrence of an event that overlaps [from, to).
 export function occurrences(ev, from, to) {
@@ -138,7 +138,7 @@ export function parseICS(text) {
     if (N === 'END' && val === 'VEVENT') {
       if (cur.start) {
         const end = cur.end || (cur.allDay ? addDays(cur.start, 1) : new Date(cur.start.getTime() + 3600e3));
-        out.push({ id: uid(), title: cur.title || 'Без названия', start: cur.start.toISOString(), end: end.toISOString(), allDay: !!cur.allDay, location: cur.location || '', notes: cur.notes || '', repeat: cur.repeat || 'none', until: cur.until, exdates: cur.exdates, alert: cur.alert ?? null, cal: 'home' });
+        out.push({ id: uid(), title: cur.title || 'Untitled', start: cur.start.toISOString(), end: end.toISOString(), allDay: !!cur.allDay, location: cur.location || '', notes: cur.notes || '', repeat: cur.repeat || 'none', until: cur.until, exdates: cur.exdates, alert: cur.alert ?? null, cal: 'home' });
       }
       cur = null; continue;
     }
@@ -182,7 +182,7 @@ export async function syncReminders() {
   list.sort((a, b) => a.at - b.at);
   for (const { ev, o, at } of list.slice(0, 60)) {
     await sys.notify.schedule({ id: `cal:${ev.id}:${o.start.getTime()}`, app: 'calendar', icon: 'calendar', at, title: ev.title,
-      body: (ev.allDay ? o.start.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + ', весь день' : `${sameDay(o.start, new Date(at)) ? 'Сегодня' : o.start.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}, ${fmtTime(o.start)}`) + (ev.location ? ` · ${ev.location}` : '') });
+      body: (ev.allDay ? o.start.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + ', all day' : `${sameDay(o.start, new Date(at)) ? 'Today' : o.start.toLocaleDateString('en-US', { day: 'numeric', month: 'long' })}, ${fmtTime(o.start)}`) + (ev.location ? ` · ${ev.location}` : '') });
   }
 }
 sys.bus?.on('scheduled-fired', (d) => { if (String(d.id).startsWith('cal:')) syncReminders(); });
@@ -194,7 +194,7 @@ class Calendar {
     this.view = 'month';
     this.date = startOfDay(new Date());
     this.events = []; this.cals = DEFAULT_CALS; this.query = '';
-    this.win = ctx.openWindow({ title: 'Календарь', width: 1000, height: 680, minWidth: 360, minHeight: 380, chrome: 'unified' });
+    this.win = ctx.openWindow({ title: 'Calendar', width: 1000, height: 680, minWidth: 360, minHeight: 380, chrome: 'unified' });
     this.win.menus = () => this.menus();
     this.build();
     this.load().then(() => { if (ctx.args?.path) this.importFile(ctx.args.path); if (ctx.args?.date) this.go(new Date(ctx.args.date), 'day'); });
@@ -221,22 +221,22 @@ class Calendar {
   build() {
     this.titleEl = h('div', { class: 'cal-title' });
     this.viewSeg = h('div', { class: 'seg sm' }, VIEWS.map(([v, l]) => h('button', { dataset: { v }, onclick: () => this.setView(v) }, l)));
-    this.search = searchField('Поиск', (q) => { this.query = q.trim().toLowerCase(); this.render(); });
+    this.search = searchField('Search', (q) => { this.query = q.trim().toLowerCase(); this.render(); });
     this.search.classList.add('cal-search');
     const tb = (icon, label, fn) => h('button', { class: 'tb', 'aria-label': label, 'data-tip': label, html: svgSym(icon), onclick: fn });
     this.win.toolbar.append(
-      tb('panel-left', 'Боковая панель', () => this.root.classList.toggle('noside')),
-      tb('plus', 'Новое событие', () => this.newEvent()),
+      tb('panel-left', 'Sidebar', () => this.root.classList.toggle('noside')),
+      tb('plus', 'New Event', () => this.newEvent()),
       h('span', { class: 'grow' }), this.viewSeg, h('span', { class: 'grow' }),
       this.search);
     this.mini = h('div', { class: 'cal-mini' });
     this.calList = h('div', { class: 'cal-cals' });
-    this.side = h('nav', { class: 'sidebar cal-side', 'aria-label': 'Календари' }, this.mini, h('div', { class: 'side-sec row-flex' }, h('span', { class: 'grow' }, 'Календари'),
-      h('button', { class: 'tb', 'aria-label': 'Новый календарь', 'data-tip': 'Новый календарь', html: svgSym('plus'), onclick: () => this.addCal() })), this.calList,
+    this.side = h('nav', { class: 'sidebar cal-side', 'aria-label': 'Calendars' }, this.mini, h('div', { class: 'side-sec row-flex' }, h('span', { class: 'grow' }, 'Calendars'),
+      h('button', { class: 'tb', 'aria-label': 'New Calendar', 'data-tip': 'New Calendar', html: svgSym('plus'), onclick: () => this.addCal() })), this.calList,
       h('span', { class: 'grow' }),
-      h('button', { class: 'btn sm', onclick: () => this.importDialog() }, 'Импорт .ics…'));
+      h('button', { class: 'btn sm', onclick: () => this.importDialog() }, 'Import .ics…'));
     this.head = h('div', { class: 'cal-head' }, this.titleEl, h('span', { class: 'grow' }),
-      h('div', { class: 'tb-group' }, tb('chevron-left', 'Назад', () => this.step(-1)), h('button', { class: 'tb cal-today', onclick: () => this.go(new Date()) }, 'Сегодня'), tb('chevron-right', 'Вперёд', () => this.step(1))));
+      h('div', { class: 'tb-group' }, tb('chevron-left', 'Back', () => this.step(-1)), h('button', { class: 'tb cal-today', onclick: () => this.go(new Date()) }, 'Today'), tb('chevron-right', 'Forward', () => this.step(1))));
     this.main = h('div', { class: 'cal-main' });
     this.root = h('div', { class: 'cal', tabindex: -1 }, this.side, h('div', { class: 'cal-body' }, this.head, this.main));
     this.win.body.append(this.root);
@@ -300,13 +300,13 @@ class Calendar {
     const d = this.date, m0 = new Date(d.getFullYear(), d.getMonth(), 1);
     const busy = new Set(this.range(startOfWeek(m0), addDays(startOfWeek(m0), 42)).map((o) => isoDate(o.start)));
     fill(this.mini, h('div', { class: 'row-flex cal-mini-head' }, h('b', { class: 'grow' }, `${MONTHS[d.getMonth()]} ${d.getFullYear()}`),
-      h('button', { class: 'tb', 'aria-label': 'Предыдущий месяц', html: svgSym('chevron-left'), onclick: () => { this.date = addMonths(d, -1); this.render(); } }),
-      h('button', { class: 'tb', 'aria-label': 'Следующий месяц', html: svgSym('chevron-right'), onclick: () => { this.date = addMonths(d, 1); this.render(); } })),
+      h('button', { class: 'tb', 'aria-label': 'Previous month', html: svgSym('chevron-left'), onclick: () => { this.date = addMonths(d, -1); this.render(); } }),
+      h('button', { class: 'tb', 'aria-label': 'Next month', html: svgSym('chevron-right'), onclick: () => { this.date = addMonths(d, 1); this.render(); } })),
     this.monthGrid(m0, (day) => h('button', { class: ['cal-mini-day', day.getMonth() !== m0.getMonth() && 'out', sameDay(day, new Date()) && 'today', sameDay(day, this.date) && 'sel', busy.has(isoDate(day)) && 'busy'], onclick: () => this.go(day, this.view === 'year' || this.view === 'month' ? 'day' : this.view) }, day.getDate())));
     fill(this.calList, this.cals.map((c) => h('label', { class: 'side-item cal-calitem', oncontextmenu: (e) => this.calMenu(e, c) },
       h('input', { type: 'checkbox', checked: c.on !== false, style: { accentColor: c.color }, onchange: (e) => { c.on = e.target.checked; this.save(); } }),
       h('span', { class: 'grow ellipsis' }, c.name),
-      h('button', { class: 'tb cal-calmore', 'aria-label': 'Параметры календаря', html: svgSym('ellipsis'), onclick: (e) => { e.preventDefault(); this.calMenu(e, c); } }))));
+      h('button', { class: 'tb cal-calmore', 'aria-label': 'Calendar options', html: svgSym('ellipsis'), onclick: (e) => { e.preventDefault(); this.calMenu(e, c); } }))));
   }
   monthGrid(m0, cell) {
     const s = startOfWeek(m0);
@@ -322,10 +322,10 @@ class Calendar {
         const items = occ.filter((o) => o.start < next && o.end > day && !(o.end.getTime() === day.getTime() && o.end > o.start));
         const cellEl = h('div', { class: ['cal-cell', day.getMonth() !== m0.getMonth() && 'out', sameDay(day, new Date()) && 'today', (day.getDay() === 0 || day.getDay() === 6) && 'wkend'],
           ondblclick: (e) => { if (!e.target.closest('.cal-chip')) this.newEvent(new Date(day.getFullYear(), day.getMonth(), day.getDate(), 9)); },
-          oncontextmenu: (e) => contextMenu(e, [{ label: 'Новое событие', action: () => this.newEvent(new Date(day.getFullYear(), day.getMonth(), day.getDate(), 9)) }, { label: 'Открыть день', action: () => this.go(day, 'day') }]) },
+          oncontextmenu: (e) => contextMenu(e, [{ label: 'New Event', action: () => this.newEvent(new Date(day.getFullYear(), day.getMonth(), day.getDate(), 9)) }, { label: 'Open day', action: () => this.go(day, 'day') }]) },
         h('button', { class: 'cal-dnum', onclick: () => this.go(day, 'day') }, day.getDate() === 1 ? `${day.getDate()} ${MONTHS[day.getMonth()].slice(0, 3).toLowerCase()}` : day.getDate()),
         items.slice(0, items.length > max ? max - 1 : max).map((o) => this.chip(o)),
-        items.length > max ? h('button', { class: 'cal-more small', onclick: () => this.go(day, 'day') }, `ещё ${items.length - max + 1}`) : null);
+        items.length > max ? h('button', { class: 'cal-more small', onclick: () => this.go(day, 'day') }, `${items.length - max + 1} more`) : null);
         this.dropTarget(cellEl, day, true);
         return cellEl;
       })));
@@ -336,7 +336,7 @@ class Calendar {
     const el = h('button', { class: ['cal-chip', o.ev.allDay && 'allday', this.isSel(o) && 'sel'], style: { '--c': this.color(o) }, draggable: !o.ev.readOnly,
       onclick: (e) => { e.stopPropagation(); this.select(o, el); }, ondblclick: (e) => { e.stopPropagation(); this.edit(o); },
       oncontextmenu: (e) => { e.stopPropagation(); this.eventMenu(e, o); } },
-    o.ev.allDay ? null : h('span', { class: 'cal-chip-t' }, fmtTime(o.start)), h('span', { class: 'ellipsis' }, o.ev.title || 'Без названия'));
+    o.ev.allDay ? null : h('span', { class: 'cal-chip-t' }, fmtTime(o.start)), h('span', { class: 'ellipsis' }, o.ev.title || 'Untitled'));
     el.addEventListener('dragstart', (e) => { this.dragging = o; e.dataTransfer.setData('text/plain', o.ev.title); e.dataTransfer.effectAllowed = 'move'; });
     return el;
   }
@@ -360,21 +360,21 @@ class Calendar {
   }
   showInfo(o, anchor) {
     if (o.ev.readOnly) return;
-    // a compact card next to the event (the full editor opens on double-click or "Изменить")
+    // a compact card next to the event (the full editor opens on double-click or "Edit")
     this.info?.remove();
     const ev = o.ev;
     const when = ev.allDay ? o.start.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }) + (o.end - o.start > DAY ? ' – ' + addDays(o.end, -1).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : '')
       : `${o.start.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}, ${fmtTime(o.start)} – ${fmtTime(o.end)}`;
     const card = h('div', { class: 'cal-info', style: { '--c': this.color(o) } },
-      h('div', { class: 'row-flex' }, h('i', { class: 'cal-dot' }), h('b', { class: 'grow' }, ev.title || 'Без названия'), h('button', { class: 'tb', 'aria-label': 'Закрыть', html: svgSym('x'), onclick: () => card.remove() })),
+      h('div', { class: 'row-flex' }, h('i', { class: 'cal-dot' }), h('b', { class: 'grow' }, ev.title || 'Untitled'), h('button', { class: 'tb', 'aria-label': 'Close', html: svgSym('x'), onclick: () => card.remove() })),
       h('div', { class: 'small' }, when),
       ev.repeat && ev.repeat !== 'none' ? h('div', { class: 'small muted row-flex' }, sym('repeat'), REPEAT.find((r) => r[0] === ev.repeat)?.[1]) : null,
       ev.location ? h('div', { class: 'small row-flex' }, sym('map-pin'), ev.location) : null,
       ev.alert != null && ev.alert !== '' ? h('div', { class: 'small muted row-flex' }, sym('bell'), ALERTS.find((a) => a[0] === String(ev.alert))?.[1]) : null,
       ev.notes ? h('div', { class: 'small cal-notes' }, ev.notes) : null,
       h('div', { class: 'row-flex', style: { justifyContent: 'flex-end', gap: '6px', marginTop: '6px' } },
-        h('button', { class: 'btn sm', onclick: () => { card.remove(); this.remove(ev, o.start); } }, 'Удалить'),
-        h('button', { class: 'btn sm primary', onclick: () => { card.remove(); this.edit(o); } }, 'Изменить')));
+        h('button', { class: 'btn sm', onclick: () => { card.remove(); this.remove(ev, o.start); } }, 'Delete'),
+        h('button', { class: 'btn sm primary', onclick: () => { card.remove(); this.edit(o); } }, 'Edit')));
     this.win.body.append(card);
     const r = anchor.getBoundingClientRect(), b = this.win.body.getBoundingClientRect(), z = sys.theme?.zoom || 1;
     let x = (r.right - b.left) / z + 6, y = (r.top - b.top) / z;
@@ -394,7 +394,7 @@ class Calendar {
     const cols = Array.from({ length: days }, (_, i) => addDays(start, i));
     const head = h('div', { class: 'cal-tg-head', style: { '--n': days } }, h('span'), cols.map((d) => h('button', { class: ['cal-tg-day', sameDay(d, today) && 'today'], onclick: () => this.go(d, 'day') },
       h('span', { class: 'small muted' }, d.toLocaleDateString('ru-RU', { weekday: 'short' })), h('b', { class: 'cal-tg-num' }, d.getDate()))));
-    const adRow = h('div', { class: 'cal-tg-allday', style: { '--n': days } }, h('span', { class: 'xs muted cal-tg-adl' }, 'весь день'), cols.map((d) => {
+    const adRow = h('div', { class: 'cal-tg-allday', style: { '--n': days } }, h('span', { class: 'xs muted cal-tg-adl' }, 'all day'), cols.map((d) => {
       const cell = h('div', { class: 'cal-tg-adcell', ondblclick: () => this.newEvent(d, true) }, allDay.filter((o) => o.start < addDays(d, 1) && o.end > d).map((o) => this.chip(o)));
       this.dropTarget(cell, d, true);
       return cell;
@@ -433,7 +433,7 @@ class Calendar {
     const el = h('div', { class: ['cal-ev', this.isSel(o) && 'sel', it.e - it.s < 40 && 'short'], style: { '--c': this.color(o), top: (it.s / 60 * HOUR_PX) + 'px', height: Math.max(18, (it.e - it.s) / 60 * HOUR_PX - 2) + 'px', left: `calc(${it.col / it.cols * 100}% + 1px)`, width: `calc(${100 / it.cols}% - 3px)` },
       tabindex: 0, role: 'button', 'aria-label': `${o.ev.title}, ${fmtTime(o.start)}`,
       ondblclick: (e) => { e.stopPropagation(); this.edit(o); }, oncontextmenu: (e) => { e.stopPropagation(); this.eventMenu(e, o); } },
-    h('b', { class: 'ellipsis' }, o.ev.title || 'Без названия'), h('span', { class: 'cal-ev-t' }, `${fmtTime(o.start)}${it.e - it.s >= 40 ? ' – ' + fmtTime(o.end) : ''}`),
+    h('b', { class: 'ellipsis' }, o.ev.title || 'Untitled'), h('span', { class: 'cal-ev-t' }, `${fmtTime(o.start)}${it.e - it.s >= 40 ? ' – ' + fmtTime(o.end) : ''}`),
     o.ev.location && it.e - it.s >= 60 ? h('span', { class: 'cal-ev-t ellipsis' }, o.ev.location) : null,
     o.ev.readOnly ? null : h('div', { class: 'cal-ev-resize' }));
     el.addEventListener('pointerdown', (e) => this.eventPointer(e, el, o, day));
@@ -507,7 +507,7 @@ class Calendar {
     const ev = o.ev;
     if (ev.readOnly || (!ds && !de)) return this.render();
     if (ev.repeat && ev.repeat !== 'none') {
-      const which = await this.askSeries('Изменить повторяющееся событие?');
+      const which = await this.askSeries('Edit a repeating event?');
       if (!which) return this.render();
       if (which === 'one') {
         ev.exdates = [...(ev.exdates || []), isoDate(o.start)];
@@ -520,7 +520,7 @@ class Calendar {
     this.save();
   }
   askSeries(title) {
-    return dialog({ title, message: 'Это событие повторяется.', icon: 'repeat', buttons: [{ label: 'Отмена', value: null }, { label: 'Только это', value: 'one' }, { label: 'Все события', value: 'all', primary: true }] });
+    return dialog({ title, message: 'This event repeats.', icon: 'repeat', buttons: [{ label: 'Cancel', value: null }, { label: 'Only This Event', value: 'one' }, { label: 'All Events', value: 'all', primary: true }] });
   }
 
   renderYear() {
@@ -532,14 +532,14 @@ class Calendar {
       this.monthGrid(new Date(y, m, 1), (day) => day.getMonth() !== m ? h('span') : h('button', { class: ['cal-mini-day', sameDay(day, new Date()) && 'today', busy.has(isoDate(day)) && 'busy'], onclick: () => this.go(day, 'day') }, day.getDate()))))));
   }
   renderSearch() {
-    this.titleEl.innerHTML = '<b>Результаты поиска</b>';
+    this.titleEl.innerHTML = '<b>Search Results</b>';
     const q = this.query;
     const now = new Date();
     const hits = this.events.filter((e) => [e.title, e.location, e.notes].some((x) => String(x || '').toLowerCase().includes(q)))
       .map((e) => occurrences(e, now, new Date(now.getTime() + 366 * DAY))[0] || { ev: e, start: new Date(e.start), end: new Date(e.end) })
       .sort((a, b) => a.start - b.start);
     fill(this.main, hits.length ? h('div', { class: 'cal-results' }, hits.map((o) => h('button', { class: 'cal-result', style: { '--c': this.color(o) }, onclick: () => { this.search.querySelector('input').value = ''; this.query = ''; this.go(o.start, 'day'); }, ondblclick: () => this.edit(o) },
-      h('i', { class: 'cal-dot' }), h('div', { class: 'grow' }, h('b', {}, o.ev.title), h('div', { class: 'small muted' }, [o.start.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }), o.ev.allDay ? 'весь день' : fmtTime(o.start), o.ev.location].filter(Boolean).join(' · ')))))) : h('div', { class: 'empty' }, sym('search'), 'Ничего не найдено'));
+      h('i', { class: 'cal-dot' }), h('div', { class: 'grow' }, h('b', {}, o.ev.title), h('div', { class: 'small muted' }, [o.start.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }), o.ev.allDay ? 'all day' : fmtTime(o.start), o.ev.location].filter(Boolean).join(' · ')))))) : h('div', { class: 'empty' }, sym('search'), 'Nothing found'));
   }
 
   // ---------------------------------------------------------------- editing
@@ -557,7 +557,7 @@ class Calendar {
     const s = series ? new Date(ev.start) : o.start, e = series ? new Date(ev.end) : o.end;
     const F = {};
     const field = (label, el) => h('label', { class: 'cal-f' }, h('span', { class: 'small muted' }, label), el);
-    F.title = h('input', { class: 'field cal-f-title', placeholder: 'Новое событие', value: ev.title });
+    F.title = h('input', { class: 'field cal-f-title', placeholder: 'New Event', value: ev.title });
     F.allDay = h('input', { type: 'checkbox', class: 'switch', checked: !!ev.allDay });
     const mk = (d, allDay) => h('input', { class: 'field', type: allDay ? 'date' : 'datetime-local', value: allDay ? isoDate(d) : isoLocal(d) });
     const endShown = ev.allDay ? addDays(e, -1) : e;
@@ -572,10 +572,10 @@ class Calendar {
     F.repeat = h('select', { class: 'select' }, REPEAT.map(([v, l]) => h('option', { value: v, selected: v === (ev.repeat || 'none') }, l)));
     F.until = h('input', { class: 'field', type: 'date', value: ev.until || '' });
     F.alert = h('select', { class: 'select' }, ALERTS.map(([v, l]) => h('option', { value: v, selected: v === String(ev.alert ?? '') }, l)));
-    F.location = h('input', { class: 'field', placeholder: 'Место', value: ev.location || '' });
-    F.notes = h('textarea', { class: 'field', rows: 3, placeholder: 'Заметки' }, ev.notes || '');
+    F.location = h('input', { class: 'field', placeholder: 'Location', value: ev.location || '' });
+    F.notes = h('textarea', { class: 'field', rows: 3, placeholder: 'Notes' }, ev.notes || '');
     const err = h('div', { class: 'small', style: { color: 'var(--danger)' } });
-    const untilRow = field('Повторять до (необязательно)', F.until);
+    const untilRow = field('Repeat until (optional)', F.until);
     const syncUntil = () => { untilRow.hidden = F.repeat.value === 'none'; };
     F.repeat.onchange = syncUntil; syncUntil();
     const res = await sheet(this.win, (done) => {
@@ -583,25 +583,25 @@ class Calendar {
         x.preventDefault();
         const a = F.allDay.checked;
         let ns = a ? new Date(F.start.value + 'T00:00') : new Date(F.start.value), ne = a ? addDays(new Date(F.end.value + 'T00:00'), 1) : new Date(F.end.value);
-        if (isNaN(ns)) { err.textContent = 'Укажите начало'; return; }
+        if (isNaN(ns)) { err.textContent = 'Set the start'; return; }
         if (isNaN(ne)) ne = a ? addDays(ns, 1) : new Date(ns.getTime() + 3600e3);
-        if (ne <= ns) { err.textContent = 'Конец должен быть позже начала'; return; }
-        done({ title: F.title.value.trim() || 'Новое событие', allDay: a, start: ns.toISOString(), end: ne.toISOString(), cal: F.cal.value, repeat: F.repeat.value, until: F.repeat.value === 'none' ? undefined : F.until.value || undefined, alert: F.alert.value === '' ? null : F.alert.value, location: F.location.value.trim(), notes: F.notes.value });
+        if (ne <= ns) { err.textContent = 'The end must be after the start'; return; }
+        done({ title: F.title.value.trim() || 'New Event', allDay: a, start: ns.toISOString(), end: ne.toISOString(), cal: F.cal.value, repeat: F.repeat.value, until: F.repeat.value === 'none' ? undefined : F.until.value || undefined, alert: F.alert.value === '' ? null : F.alert.value, location: F.location.value.trim(), notes: F.notes.value });
       } },
-      h('h3', {}, isNew ? 'Новое событие' : 'Событие'),
+      h('h3', {}, isNew ? 'New Event' : 'Event'),
       F.title,
-      h('label', { class: 'row-flex cal-f-row' }, h('span', { class: 'grow' }, 'Весь день'), F.allDay),
-      h('div', { class: 'cal-f2' }, field('Начало', F.start), field('Конец', F.end)),
-      h('div', { class: 'cal-f2' }, field('Повтор', F.repeat), field('Напоминание', F.alert)),
+      h('label', { class: 'row-flex cal-f-row' }, h('span', { class: 'grow' }, 'All day'), F.allDay),
+      h('div', { class: 'cal-f2' }, field('Start', F.start), field('End', F.end)),
+      h('div', { class: 'cal-f2' }, field('Repeat', F.repeat), field('Alert', F.alert)),
       untilRow,
-      h('div', { class: 'cal-f2' }, field('Календарь', F.cal), field('Место', F.location)),
-      field('Заметки', F.notes),
+      h('div', { class: 'cal-f2' }, field('Calendar', F.cal), field('Location', F.location)),
+      field('Notes', F.notes),
       err,
       h('div', { class: 'row-flex cal-f-btns' },
-        isNew ? null : h('button', { type: 'button', class: 'btn danger', onclick: () => done('delete') }, 'Удалить'),
+        isNew ? null : h('button', { type: 'button', class: 'btn danger', onclick: () => done('delete') }, 'Delete'),
         h('span', { class: 'grow' }),
-        h('button', { type: 'button', class: 'btn', onclick: () => done(null) }, 'Отмена'),
-        h('button', { type: 'submit', class: 'btn primary' }, isNew ? 'Добавить' : 'Сохранить')));
+        h('button', { type: 'button', class: 'btn', onclick: () => done(null) }, 'Cancel'),
+        h('button', { type: 'submit', class: 'btn primary' }, isNew ? 'Add' : 'Save')));
       setTimeout(() => F.title.focus(), 60);
       return form;
     });
@@ -618,10 +618,10 @@ class Calendar {
     if (ev.readOnly) return;
     this.info?.remove();
     if (ev.repeat && ev.repeat !== 'none' && at) {
-      const which = await this.askSeries('Удалить повторяющееся событие?');
+      const which = await this.askSeries('Delete a repeating event?');
       if (!which) return;
       if (which === 'one') { ev.exdates = [...(ev.exdates || []), isoDate(at)]; this.selected = null; return this.save(); }
-    } else if (!(await confirmBox(`Удалить «${ev.title}»?`, 'Событие и его напоминания будут удалены.', { ok: 'Удалить', danger: true }))) return;
+    } else if (!(await confirmBox(`Delete “${ev.title}”?`, 'The event and its alerts will be deleted.', { ok: 'Delete', danger: true }))) return;
     this.events = this.events.filter((x) => x.id !== ev.id);
     this.selected = null;
     this.save();
@@ -629,69 +629,69 @@ class Calendar {
   eventMenu(e, o) {
     if (o.ev.readOnly) return contextMenu(e, [{ label: o.ev.title, disabled: true }]);
     contextMenu(e, [
-      { label: 'Изменить…', action: () => this.edit(o) },
-      { label: 'Дублировать', action: () => { this.events.push({ ...o.ev, id: uid(), exdates: [], repeat: 'none', start: new Date(o.start.getTime() + DAY).toISOString(), end: new Date(o.end.getTime() + DAY).toISOString() }); this.save(); } },
-      { label: 'Календарь', items: this.cals.filter((c) => !c.builtin).map((c) => ({ label: c.name, checked: c.id === o.ev.cal, action: () => { o.ev.cal = c.id; this.save(); } })) },
-      { label: 'Экспорт в .ics…', action: () => this.exportICS([o.ev], `${o.ev.title || 'Событие'}.ics`) },
+      { label: 'Edit…', action: () => this.edit(o) },
+      { label: 'Duplicate', action: () => { this.events.push({ ...o.ev, id: uid(), exdates: [], repeat: 'none', start: new Date(o.start.getTime() + DAY).toISOString(), end: new Date(o.end.getTime() + DAY).toISOString() }); this.save(); } },
+      { label: 'Calendar', items: this.cals.filter((c) => !c.builtin).map((c) => ({ label: c.name, checked: c.id === o.ev.cal, action: () => { o.ev.cal = c.id; this.save(); } })) },
+      { label: 'Export to .ics…', action: () => this.exportICS([o.ev], `${o.ev.title || 'Event'}.ics`) },
       { divider: true },
-      { label: 'Удалить', danger: true, action: () => this.remove(o.ev, o.start) },
+      { label: 'Delete', danger: true, action: () => this.remove(o.ev, o.start) },
     ]);
   }
   calMenu(e, c) {
     e.preventDefault?.();
     contextMenu(e, [
-      { label: 'Показывать только этот', action: () => { for (const x of this.cals) x.on = x === c; this.save(); } },
-      { label: 'Показать все', action: () => { for (const x of this.cals) x.on = true; this.save(); } },
+      { label: 'Show Only This', action: () => { for (const x of this.cals) x.on = x === c; this.save(); } },
+      { label: 'Show All', action: () => { for (const x of this.cals) x.on = true; this.save(); } },
       { divider: true },
-      { label: 'Переименовать…', disabled: c.builtin, action: async () => { const n = await prompt('Название календаря', { value: c.name }); if (n?.trim()) { c.name = n.trim(); this.save(); } } },
-      { label: 'Цвет', items: COLORS.map((col) => ({ label: h('span', { class: 'row-flex', style: { gap: '8px' } }, h('i', { class: 'cal-dot', style: { '--c': col } }), col), checked: c.color === col, action: () => { c.color = col; this.save(); } })) },
-      { label: 'Экспорт в .ics…', disabled: c.builtin, action: () => this.exportICS(this.events.filter((x) => x.cal === c.id), `${c.name}.ics`) },
+      { label: 'Rename…', disabled: c.builtin, action: async () => { const n = await prompt('Calendar name', { value: c.name }); if (n?.trim()) { c.name = n.trim(); this.save(); } } },
+      { label: 'Color', items: COLORS.map((col) => ({ label: h('span', { class: 'row-flex', style: { gap: '8px' } }, h('i', { class: 'cal-dot', style: { '--c': col } }), col), checked: c.color === col, action: () => { c.color = col; this.save(); } })) },
+      { label: 'Export to .ics…', disabled: c.builtin, action: () => this.exportICS(this.events.filter((x) => x.cal === c.id), `${c.name}.ics`) },
       { divider: true },
-      { label: 'Удалить календарь…', danger: true, disabled: c.builtin || this.cals.filter((x) => !x.builtin).length < 2, action: async () => {
+      { label: 'Delete Calendar…', danger: true, disabled: c.builtin || this.cals.filter((x) => !x.builtin).length < 2, action: async () => {
         const n = this.events.filter((x) => x.cal === c.id).length;
-        if (!(await confirmBox(`Удалить календарь «${c.name}»?`, n ? `Вместе с ним будут удалены события: ${n}.` : 'В нём нет событий.', { ok: 'Удалить', danger: true }))) return;
+        if (!(await confirmBox(`Delete the calendar “${c.name}”?`, n ? `Its events will be deleted too: ${n}.` : 'It has no events.', { ok: 'Delete', danger: true }))) return;
         this.cals = this.cals.filter((x) => x !== c); this.events = this.events.filter((x) => x.cal !== c.id); this.save();
       } },
     ]);
   }
   async addCal() {
-    const n = await prompt('Новый календарь', { placeholder: 'Например, Спорт' });
+    const n = await prompt('New Calendar', { placeholder: 'For example, Sports' });
     if (!n?.trim()) return;
     this.cals.splice(this.cals.findIndex((c) => c.builtin) >>> 0, 0, { id: uid(), name: n.trim(), color: COLORS[this.cals.length % COLORS.length], on: true });
     this.save();
   }
 
   // ---------------------------------------------------------------- .ics
-  async importDialog() { const [p] = (await openFile({ title: 'Импорт календаря', accept: ['ics'] })) || []; if (p) this.importFile(p); }
+  async importDialog() { const [p] = (await openFile({ title: 'Import a calendar', accept: ['ics'] })) || []; if (p) this.importFile(p); }
   async importFile(path) {
     try {
       const list = parseICS(await sys.fs.readText(path));
-      if (!list.length) return sys.shell?.toastError?.('В файле нет событий');
+      if (!list.length) return sys.shell?.toastError?.('The file has no events');
       const target = this.cals.filter((c) => !c.builtin);
-      const cal = target.length > 1 ? await dialog({ title: `Импортировать события: ${list.length}`, message: path.split('/').pop(), icon: 'calendar', buttons: [{ label: 'Отмена', value: null }, ...target.map((c, i) => ({ label: `В «${c.name}»`, value: c.id, primary: i === 0 }))] }) : target[0].id;
+      const cal = target.length > 1 ? await dialog({ title: `Import events: ${list.length}`, message: path.split('/').pop(), icon: 'calendar', buttons: [{ label: 'Cancel', value: null }, ...target.map((c, i) => ({ label: `Into “${c.name}”`, value: c.id, primary: i === 0 }))] }) : target[0].id;
       if (!cal) return;
       const known = new Set(this.events.map((e) => `${e.title}|${e.start}`));
       const fresh = list.filter((e) => !known.has(`${e.title}|${e.start}`)).map((e) => ({ ...e, cal }));
       this.events.push(...fresh);
       await this.save();
       if (fresh[0]) this.go(new Date(fresh[0].start), this.view);
-      sys.shell?.toast?.(`Добавлено: ${fresh.length}${list.length > fresh.length ? `, уже были: ${list.length - fresh.length}` : ''}`, { title: 'Импорт завершён', icon: 'calendar' });
+      sys.shell?.toast?.(`Added: ${fresh.length}${list.length > fresh.length ? `, already there: ${list.length - fresh.length}` : ''}`, { title: 'Import complete', icon: 'calendar' });
     } catch (e) { sys.shell?.toastError?.(e); }
   }
-  async exportICS(events = this.events, name = 'Календарь.ics') {
-    const path = await saveFile({ title: 'Экспорт календаря', name });
+  async exportICS(events = this.events, name = 'Calendar.ics') {
+    const path = await saveFile({ title: 'Export a calendar', name });
     if (!path) return;
-    try { await sys.fs.write(path, toICS(events, this.cals)); sys.shell?.toast?.(`${events.length} событий → ${path.split('/').pop()}`, { title: 'Экспорт завершён', icon: 'calendar' }); } catch (e) { sys.shell?.toastError?.(e); }
+    try { await sys.fs.write(path, toICS(events, this.cals)); sys.shell?.toast?.(`${events.length} events → ${path.split('/').pop()}`, { title: 'Export complete', icon: 'calendar' }); } catch (e) { sys.shell?.toastError?.(e); }
   }
 
   menus() {
     return [
-      { label: 'Файл', items: [{ label: 'Новое событие', shortcut: 'Mod+N', action: () => this.newEvent() }, { label: 'Новый календарь…', action: () => this.addCal() }, { divider: true },
-        { label: 'Импорт .ics…', action: () => this.importDialog() }, { label: 'Экспорт всех событий…', action: () => this.exportICS() }] },
-      { label: 'Вид', items: [...VIEWS.map(([v, l], i) => ({ label: l, shortcut: `Mod+${i + 1}`, checked: this.view === v, action: () => this.setView(v) })), { divider: true },
-        { label: 'Сегодня', shortcut: 'T', action: () => this.go(new Date()) }, { label: 'Назад', shortcut: '←', action: () => this.step(-1) }, { label: 'Вперёд', shortcut: '→', action: () => this.step(1) }, { divider: true },
-        { label: 'Боковая панель', checked: !this.root.classList.contains('noside'), action: () => this.root.classList.toggle('noside') },
-        { label: 'Неделя с понедельника', checked: firstDay() === 1, action: () => sys.settings.set('time.firstDay', firstDay() === 1 ? 0 : 1) }] },
+      { label: 'File', items: [{ label: 'New Event', shortcut: 'Mod+N', action: () => this.newEvent() }, { label: 'New Calendar…', action: () => this.addCal() }, { divider: true },
+        { label: 'Import .ics…', action: () => this.importDialog() }, { label: 'Export All Events…', action: () => this.exportICS() }] },
+      { label: 'View', items: [...VIEWS.map(([v, l], i) => ({ label: l, shortcut: `Mod+${i + 1}`, checked: this.view === v, action: () => this.setView(v) })), { divider: true },
+        { label: 'Today', shortcut: 'T', action: () => this.go(new Date()) }, { label: 'Back', shortcut: '←', action: () => this.step(-1) }, { label: 'Forward', shortcut: '→', action: () => this.step(1) }, { divider: true },
+        { label: 'Sidebar', checked: !this.root.classList.contains('noside'), action: () => this.root.classList.toggle('noside') },
+        { label: 'Week starts on Monday', checked: firstDay() === 1, action: () => sys.settings.set('time.firstDay', firstDay() === 1 ? 0 : 1) }] },
     ];
   }
 }

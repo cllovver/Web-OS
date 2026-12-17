@@ -22,7 +22,7 @@ export function grid(names, width, widthOf = (s) => [...s].length) {
   return out.join('\n') + '\n';
 }
 
-def('ls', { group: G, summary: 'Список файлов в папке', usage: 'ls [-laAhRtSrd1F] [папка или файл…]', opts: [['-l', 'подробно: права, владелец, размер, дата'], ['-a / -A', 'показать скрытые (с точкой); -A без . и ..'], ['-h', 'размеры в КБ/МБ'], ['-t / -S', 'по дате / по размеру'], ['-r', 'в обратном порядке'], ['-R', 'рекурсивно'], ['-d', 'саму папку, а не содержимое'], ['-1', 'по одному в строке'], ['-F', 'добавить / к папкам']], examples: [['ls -lah ~/Downloads', ''], ['ls -t | head -5', 'пять последних изменённых']] }, async (c) => {
+def('ls', { group: G, summary: 'List files in a folder', usage: 'ls [-laAhRtSrd1F] [folder or file…]', opts: [['-l', 'long format: permissions, owner, size, date'], ['-a / -A', 'show hidden (dot) files; -A without . and ..'], ['-h', 'sizes in KB/MB'], ['-t / -S', 'by date / by size'], ['-r', 'in reverse order'], ['-R', 'recursively'], ['-d', 'the folder itself, not its contents'], ['-1', 'one per line'], ['-F', 'append / to folders']], examples: [['ls -lah ~/Downloads', ''], ['ls -t | head -5', 'the five most recently changed']] }, async (c) => {
   const { flags, rest } = c.opts('laAhRtSrd1FGX', { longs: { all: 'a', human: 'h', color: 'G' } });
   const targets = rest.length ? rest : ['.'];
   let st = 0, first = true;
@@ -34,9 +34,9 @@ def('ls', { group: G, summary: 'Список файлов в папке', usage:
     first = false;
     const name = (e) => c.color(colorOf(e), e.name) + (flags.F && e.type === 'dir' ? '/' : '');
     if (flags.l) {
-      if (isDir) c.out(`итого ${humanSize(items.reduce((s, e) => s + (e.size || 0), 0))}\n`);
+      if (isDir) c.out(`total ${humanSize(items.reduce((s, e) => s + (e.size || 0), 0))}\n`);
       const ow = Math.max(4, ...items.map((e) => e.owner.length)), sw = Math.max(1, ...items.map((e) => (flags.h ? humanSize(e.size ?? 0) : String(e.size ?? 0)).length));
-      for (const e of items) c.out(`${modeStr(e)}${e.tags?.length ? '@' : ' '} ${e.owner.padEnd(ow)}  ${(e.type === 'dir' ? '-' : flags.h ? humanSize(e.size) : String(e.size ?? 0)).padStart(sw)}  ${fmtTime(e.mtime)}  ${name(e)}${e.readonly ? c.color('2', ' (только чтение)') : ''}\n`);
+      for (const e of items) c.out(`${modeStr(e)}${e.tags?.length ? '@' : ' '} ${e.owner.padEnd(ow)}  ${(e.type === 'dir' ? '-' : flags.h ? humanSize(e.size) : String(e.size ?? 0)).padStart(sw)}  ${fmtTime(e.mtime)}  ${name(e)}${e.readonly ? c.color('2', ' (read-only)') : ''}\n`);
     } else if (flags[1] || !c.tty) c.out(items.map((e) => name(e) + '\n').join(''));
     else c.out(grid(items.map((e) => ({ text: name(e), plain: e.name + (flags.F && e.type === 'dir' ? '/' : '') })), cols(c)));
     if (flags.R) for (const e of items) if (e.type === 'dir') { c.check(); await show(join(label, e.name), await sys.fs.list(e.path, { hidden: true }).catch(() => []), true); }
@@ -57,9 +57,9 @@ def('ls', { group: G, summary: 'Список файлов в папке', usage:
   }
   return st;
 });
-def('dir', { group: G, summary: 'То же, что ls -l (для привыкших к Windows)', usage: 'dir [папка]' }, (c) => c.sh.call(['ls', '-lh', ...c.args], c));
-def('ll', { group: G, summary: 'То же, что ls -lah', usage: 'll [папка]' }, (c) => c.sh.call(['ls', '-lah', ...c.args], c));
-def('tree', { group: G, summary: 'Дерево папок', usage: 'tree [-a] [-d] [-L уровни] [папка]', opts: [['-a', 'показать скрытые'], ['-d', 'только папки'], ['-L N', 'глубина'], ['-s', 'показать размеры']] }, async (c) => {
+def('dir', { group: G, summary: 'Same as ls -l (for Windows habits)', usage: 'dir [folder]' }, (c) => c.sh.call(['ls', '-lh', ...c.args], c));
+def('ll', { group: G, summary: 'Same as ls -lah', usage: 'll [folder]' }, (c) => c.sh.call(['ls', '-lah', ...c.args], c));
+def('tree', { group: G, summary: 'Folder tree', usage: 'tree [-a] [-d] [-L levels] [folder]', opts: [['-a', 'show hidden'], ['-d', 'folders only'], ['-L N', 'depth'], ['-s', 'show sizes']] }, async (c) => {
   const { flags, rest } = c.opts('adL:sh');
   const root = c.resolve(rest[0] || '.');
   let dirs = 0, files = 0;
@@ -76,99 +76,99 @@ def('tree', { group: G, summary: 'Дерево папок', usage: 'tree [-a] [-
     }
   };
   await walk(root, '', 1);
-  c.out(`\n${dirs} папок${flags.d ? '' : `, ${files} файлов`}\n`);
+  c.out(`\n${dirs} folders${flags.d ? '' : `, ${files} files`}\n`);
 });
-def('mkdir', { group: G, summary: 'Создать папку', usage: 'mkdir [-p] [-v] папка…', opts: [['-p', 'создать и все недостающие родительские папки'], ['-v', 'сообщать о каждой созданной']], examples: [['mkdir -p Проекты/2027/Январь', '']] }, async (c) => {
+def('mkdir', { group: G, summary: 'Create a folder', usage: 'mkdir [-p] [-v] folder…', opts: [['-p', 'also create any missing parent folders'], ['-v', 'report each folder created']], examples: [['mkdir -p Projects/2027/January', '']] }, async (c) => {
   const { flags, rest } = c.opts('pvm:');
-  if (!rest.length) throw new UsageError('нужно имя папки');
+  if (!rest.length) throw new UsageError('folder name required');
   let st = 0;
   for (const d of rest) {
-    try { if (flags.p) await sys.fs.mkdirp(c.resolve(d)); else await sys.fs.mkdir(c.resolve(d)); if (flags.v) c.out(`создана папка «${d}»\n`); }
-    catch (e) { c.err(`mkdir: ${d}: ${e.message.replace(/:.*$/, '')}${e.code === 'ENOENT' ? ' (используйте -p, чтобы создать родительские папки)' : ''}\n`); st = 1; }
+    try { if (flags.p) await sys.fs.mkdirp(c.resolve(d)); else await sys.fs.mkdir(c.resolve(d)); if (flags.v) c.out(`created folder “${d}”\n`); }
+    catch (e) { c.err(`mkdir: ${d}: ${e.message.replace(/:.*$/, '')}${e.code === 'ENOENT' ? ' (use -p to create the parent folders)' : ''}\n`); st = 1; }
   }
   return st;
 });
-def('rmdir', { group: G, summary: 'Удалить пустую папку', usage: 'rmdir папка…' }, async (c) => {
+def('rmdir', { group: G, summary: 'Remove an empty folder', usage: 'rmdir folder…' }, async (c) => {
   let st = 0;
-  for (const d of c.args) { const p = c.resolve(d); try { if ((await sys.fs.list(p, { hidden: true })).length) throw Object.assign(new Error('папка не пуста'), { code: 'ENOTEMPTY' }); await sys.fs.remove(p); } catch (e) { c.err(`rmdir: ${d}: ${e.message}\n`); st = 1; } }
+  for (const d of c.args) { const p = c.resolve(d); try { if ((await sys.fs.list(p, { hidden: true })).length) throw Object.assign(new Error('the folder is not empty'), { code: 'ENOTEMPTY' }); await sys.fs.remove(p); } catch (e) { c.err(`rmdir: ${d}: ${e.message}\n`); st = 1; } }
   return st;
 });
-def('touch', { group: G, summary: 'Создать пустой файл или обновить дату изменения', usage: 'touch файл…' }, async (c) => {
-  if (!c.args.length) throw new UsageError('нужно имя файла');
+def('touch', { group: G, summary: 'Create an empty file or update its modification date', usage: 'touch file…' }, async (c) => {
+  if (!c.args.length) throw new UsageError('file name required');
   for (const f of c.args) await sys.fs.touch(c.resolve(f));
 });
-def('rm', { group: G, summary: 'Удалить файлы навсегда (минуя Корзину)', usage: 'rm [-rfiv] файл…', desc: 'Удаляет без возможности восстановления. Чтобы переместить в Корзину, используйте trash.', opts: [['-r', 'удалять папки с содержимым'], ['-f', 'не спрашивать и не сообщать об отсутствующих файлах'], ['-i', 'спрашивать перед каждым удалением'], ['-v', 'сообщать об удалённом']], examples: [['rm old.txt', ''], ['rm -r Черновики', ''], ['trash old.txt', 'безопасная альтернатива']] }, async (c) => {
+def('rm', { group: G, summary: 'Delete files permanently (bypassing the Trash)', usage: 'rm [-rfiv] file…', desc: 'Deletes permanently. To move items to the Trash, use trash.', opts: [['-r', 'delete folders with their contents'], ['-f', "don't ask and don't report missing files"], ['-i', 'ask before each deletion'], ['-v', 'report what was deleted']], examples: [['rm old.txt', ''], ['rm -r Drafts', ''], ['trash old.txt', 'a safe alternative']] }, async (c) => {
   const { flags, rest } = c.opts('rRfiv', { longs: { recursive: 'r', force: 'f' } });
-  if (!rest.length && !flags.f) throw new UsageError('нужно имя файла');
+  if (!rest.length && !flags.f) throw new UsageError('file name required');
   let st = 0;
   for (const f of rest) {
     c.check();
     const p = c.resolve(f);
     const e = await sys.fs.stat(p).catch(() => null);
-    if (!e) { if (!flags.f) { c.err(`rm: ${f}: Нет такого файла или папки\n`); st = 1; } continue; }
-    if (e.type === 'dir' && !(flags.r || flags.R)) { c.err(`rm: ${f}: это папка (используйте rm -r или rmdir)\n`); st = 1; continue; }
-    if (p === '/' || p === c.home) { c.err(`rm: ${f}: отказано — это ${p === '/' ? 'корень диска' : 'домашняя папка'}\n`); st = 1; continue; }
-    if (flags.i && !(await confirm(c, `rm: удалить ${e.type === 'dir' ? 'папку' : 'файл'} «${f}»?`))) continue;
-    try { await sys.fs.remove(p); if (flags.v) c.out(`удалено: ${f}\n`); } catch (x) { c.err(`rm: ${f}: ${x.message}\n`); st = 1; }
+    if (!e) { if (!flags.f) { c.err(`rm: ${f}: No such file or folder\n`); st = 1; } continue; }
+    if (e.type === 'dir' && !(flags.r || flags.R)) { c.err(`rm: ${f}: is a folder (use rm -r or rmdir)\n`); st = 1; continue; }
+    if (p === '/' || p === c.home) { c.err(`rm: ${f}: refused, this is ${p === '/' ? 'the disk root' : 'a home folder'}\n`); st = 1; continue; }
+    if (flags.i && !(await confirm(c, `rm: delete the ${e.type === 'dir' ? 'folder' : 'file'} “${f}”?`))) continue;
+    try { await sys.fs.remove(p); if (flags.v) c.out(`deleted: ${f}\n`); } catch (x) { c.err(`rm: ${f}: ${x.message}\n`); st = 1; }
   }
   return st;
 });
 async function copyOrMove(c, move) {
   const name = move ? 'mv' : 'cp';
   const { flags, rest } = c.opts(move ? 'finvb' : 'rRfinvp', { longs: { recursive: 'r', force: 'f' } });
-  if (rest.length < 2) throw new UsageError('нужны источник и назначение');
+  if (rest.length < 2) throw new UsageError('source and destination required');
   const dest = c.resolve(rest.pop());
   const dstat = await sys.fs.stat(dest).catch(() => null);
-  if (rest.length > 1 && dstat?.type !== 'dir') throw new Error(`${dest}: назначение должно быть папкой, если источников несколько`);
+  if (rest.length > 1 && dstat?.type !== 'dir') throw new Error(`${dest}: with several sources, the destination must be a folder`);
   let st = 0;
   for (const s of rest) {
     c.check();
     const from = c.resolve(s);
     const fe = await sys.fs.stat(from).catch(() => null);
-    if (!fe) { c.err(`${name}: ${s}: Нет такого файла или папки\n`); st = 1; continue; }
-    if (!move && fe.type === 'dir' && !(flags.r || flags.R)) { c.err(`${name}: ${s}: это папка (используйте cp -r)\n`); st = 1; continue; }
+    if (!fe) { c.err(`${name}: ${s}: No such file or folder\n`); st = 1; continue; }
+    if (!move && fe.type === 'dir' && !(flags.r || flags.R)) { c.err(`${name}: ${s}: is a folder (use cp -r)\n`); st = 1; continue; }
     const to = dstat?.type === 'dir' ? join(dest, basename(from)) : dest;
     const exists = await sys.fs.exists(to);
     if (exists && flags.n) continue;
-    if (exists && flags.i && !(await confirm(c, `${name}: заменить «${to}»?`))) continue;
+    if (exists && flags.i && !(await confirm(c, `${name}: replace “${to}”?`))) continue;
     if (exists && flags.b) await sys.fs.move(to, to + '~', { overwrite: true });
     try { await (move ? sys.fs.move(from, to, { overwrite: true }) : sys.fs.copy(from, to, { overwrite: true })); if (flags.v) c.out(`«${s}» -> «${to}»\n`); }
     catch (x) { c.err(`${name}: ${s}: ${x.message}\n`); st = 1; }
   }
   return st;
 }
-def('cp', { group: G, summary: 'Копировать файлы и папки', usage: 'cp [-rinv] источник… назначение', opts: [['-r', 'копировать папки'], ['-i', 'спрашивать перед заменой'], ['-n', 'не заменять существующие'], ['-v', 'сообщать о каждом файле']], examples: [['cp отчёт.txt отчёт-копия.txt', ''], ['cp -r Проект ~/Desktop/', '']] }, (c) => copyOrMove(c, false));
-def('mv', { group: G, summary: 'Переместить или переименовать', usage: 'mv [-inv] источник… назначение', opts: [['-i', 'спрашивать перед заменой'], ['-n', 'не заменять существующие'], ['-v', 'сообщать'], ['-b', 'сохранить заменяемый файл как имя~']], examples: [['mv черновик.txt финал.txt', 'переименовать'], ['mv *.jpg ~/Pictures/', '']] }, (c) => copyOrMove(c, true));
-def('rename', { group: G, summary: 'Массовое переименование по выражению sed', usage: "rename 's/шаблон/замена/' файл…", examples: [["rename 's/IMG_/Фото-/' *.jpg", '']] }, async (c) => {
+def('cp', { group: G, summary: 'Copy files and folders', usage: 'cp [-rinv] source… destination', opts: [['-r', 'copy folders'], ['-i', 'ask before replacing'], ['-n', "don't replace existing files"], ['-v', 'report each file']], examples: [['cp report.txt report-copy.txt', ''], ['cp -r Project ~/Desktop/', '']] }, (c) => copyOrMove(c, false));
+def('mv', { group: G, summary: 'Move or rename', usage: 'mv [-inv] source… destination', opts: [['-i', 'ask before replacing'], ['-n', "don't replace existing files"], ['-v', 'report'], ['-b', 'keep the replaced file as name~']], examples: [['mv draft.txt final.txt', 'rename'], ['mv *.jpg ~/Pictures/', '']] }, (c) => copyOrMove(c, true));
+def('rename', { group: G, summary: 'Rename many files with a sed expression', usage: "rename 's/pattern/replacement/' file…", examples: [["rename 's/IMG_/Photo-/' *.jpg", '']] }, async (c) => {
   const [expr, ...files] = c.args;
   const m = /^s(.)(.*?)\1(.*?)\1([gi]*)$/.exec(expr || '');
-  if (!m) throw new UsageError("нужно выражение вида 's/что/на что/'");
+  if (!m) throw new UsageError("an expression like 's/what/with/' is required");
   const re = new RegExp(m[2], m[4]);
   for (const f of files) { const n = basename(f).replace(re, m[3]); if (n !== basename(f)) { await sys.fs.rename(c.resolve(f), n); c.out(`${f} -> ${n}\n`); } }
 });
-def('ln', { group: G, summary: 'Ссылки не поддерживаются', usage: 'ln [-s] цель имя', limit: 'Файловая система Nimbus хранится в IndexedDB браузера и не поддерживает жёсткие и символические ссылки. Замены: добавьте папку в боковую панель Finder (Избранное) или создайте псевдоним команды через alias.' }, (c) => { c.err('ln: ссылки не поддерживаются файловой системой Nimbus.\n  Замена: перетащите папку в «Избранное» Finder или используйте alias для команд.\n'); return 1; });
-def('stat', { group: G, summary: 'Подробные сведения о файле', usage: 'stat [-c ФОРМАТ] файл…', opts: [['-c ФОРМАТ', '%n имя, %s размер, %F тип, %U владелец, %a права (восьмерично), %A права (rwx), %Y дата (секунды)']] }, async (c) => {
+def('ln', { group: G, summary: 'Links are not supported', usage: 'ln [-s] target name', limit: "The Nimbus file system lives in the browser's IndexedDB and doesn't support hard or symbolic links. Instead: add the folder to the Finder sidebar (Favorites) or create a command alias with alias." }, (c) => { c.err('ln: links are not supported by the Nimbus file system.\n  Instead: drag the folder to Favorites in Finder, or use alias for commands.\n'); return 1; });
+def('stat', { group: G, summary: 'Detailed information about a file', usage: 'stat [-c FORMAT] file…', opts: [['-c FORMAT', '%n name, %s size, %F type, %U owner, %a permissions (octal), %A permissions (rwx), %Y date (seconds)']] }, async (c) => {
   const { flags, rest } = c.opts('c:');
   for (const f of rest) {
     const e = await sys.fs.stat(c.resolve(f));
-    if (flags.c) { c.out(flags.c.replace(/%([nsFUaAYyw])/g, (_, k) => ({ n: f, s: e.size ?? 0, F: e.type === 'dir' ? 'папка' : 'файл', U: e.owner, a: e.mode.toString(8), A: modeStr(e), Y: Math.floor(e.mtime / 1000), y: new Date(e.mtime).toISOString(), w: new Date(e.ctime).toISOString() }[k])) + '\n'); continue; }
-    c.out(`  Файл: ${e.path}\n  Тип: ${e.kindName}${e.mime ? ` (${e.mime})` : ''}\nРазмер: ${e.size ?? 0} байт (${humanSize(e.size ?? 0)})\n Права: ${e.mode.toString(8).padStart(4, '0')} ${modeStr(e)}  Владелец: ${e.owner}\n  Том: ${e.mount}${e.readonly ? ' (только чтение)' : ''}\nИзменён: ${new Date(e.mtime).toLocaleString('ru')}\n Создан: ${new Date(e.ctime).toLocaleString('ru')}\n${e.tags.length ? ` Теги: ${e.tags.join(', ')}\n` : ''}`);
+    if (flags.c) { c.out(flags.c.replace(/%([nsFUaAYyw])/g, (_, k) => ({ n: f, s: e.size ?? 0, F: e.type === 'dir' ? 'folder' : 'file', U: e.owner, a: e.mode.toString(8), A: modeStr(e), Y: Math.floor(e.mtime / 1000), y: new Date(e.mtime).toISOString(), w: new Date(e.ctime).toISOString() }[k])) + '\n'); continue; }
+    c.out(`  File: ${e.path}\n  Type: ${e.kindName}${e.mime ? ` (${e.mime})` : ''}\n  Size: ${e.size ?? 0} bytes (${humanSize(e.size ?? 0)})\n Perms: ${e.mode.toString(8).padStart(4, '0')} ${modeStr(e)}  Owner: ${e.owner}\nVolume: ${e.mount}${e.readonly ? ' (read-only)' : ''}\nModify: ${new Date(e.mtime).toLocaleString('en-US')}\nCreate: ${new Date(e.ctime).toLocaleString('en-US')}\n${e.tags.length ? `  Tags: ${e.tags.join(', ')}\n` : ''}`);
   }
 });
-def('file', { group: G, summary: 'Определить тип файла по содержимому', usage: 'file файл…' }, async (c) => {
+def('file', { group: G, summary: 'Determine the file type from its contents', usage: 'file file…' }, async (c) => {
   const { sniff } = await import('../../scanner.js');
-  const DESC = { pe: 'исполняемый файл Windows (PE)', elf: 'исполняемый файл Linux (ELF)', macho: 'исполняемый файл macOS (Mach-O)', zip: 'ZIP-архив (или документ Office/ePub)', pdf: 'документ PDF', png: 'изображение PNG', jpg: 'изображение JPEG', gif: 'изображение GIF', ole: 'документ Office старого формата (OLE)', shebang: 'сценарий с #!' };
+  const DESC = { pe: 'Windows executable (PE)', elf: 'Linux executable (ELF)', macho: 'macOS executable (Mach-O)', zip: 'ZIP archive (or an Office/ePub document)', pdf: 'PDF document', png: 'PNG image', jpg: 'JPEG image', gif: 'GIF image', ole: 'old-format Office document (OLE)', shebang: 'script with #!' };
   for (const f of c.args) {
     const p = c.resolve(f); const e = await sys.fs.stat(p);
-    if (e.type === 'dir') { c.out(`${f}: папка\n`); continue; }
+    if (e.type === 'dir') { c.out(`${f}: folder\n`); continue; }
     const b = new Uint8Array(await (await sys.fs.read(p)).slice(0, 4096).arrayBuffer());
     const t = sniff(b);
     let d = DESC[t];
-    if (!d) { const txt = !b.includes(0); d = !b.length ? 'пустой файл' : txt ? `текст ${/[\u0400-\u04ff]/.test(new TextDecoder().decode(b)) ? 'UTF-8 (кириллица)' : 'UTF-8'}${new TextDecoder().decode(b).includes('\r\n') ? ', переводы строк CRLF' : ''}` : `двоичные данные (${e.kindName})`; }
+    if (!d) { const txt = !b.includes(0); d = !b.length ? 'empty file' : txt ? `text ${/[\u0400-\u04ff]/.test(new TextDecoder().decode(b)) ? 'UTF-8 (Cyrillic)' : 'UTF-8'}${new TextDecoder().decode(b).includes('\r\n') ? ', CRLF line endings' : ''}` : `binary data (${e.kindName})`; }
     c.out(`${f}: ${d}\n`);
   }
 });
-def('du', { group: G, summary: 'Сколько места занимают папки', usage: 'du [-sh] [-a] [-d N] [-c] [папка…]', opts: [['-s', 'только итог для каждого аргумента'], ['-h', 'в КБ/МБ/ГБ'], ['-a', 'показать и файлы'], ['-d N', 'глубина'], ['-c', 'общий итог']], examples: [['du -sh ~/*', 'размер каждой папки в домашней']] }, async (c) => {
+def('du', { group: G, summary: 'How much space folders take', usage: 'du [-sh] [-a] [-d N] [-c] [folder…]', opts: [['-s', 'only a total for each argument'], ['-h', 'in KB/MB/GB'], ['-a', 'show files too'], ['-d N', 'depth'], ['-c', 'grand total']], examples: [['du -sh ~/*', 'size of each folder in your home']] }, async (c) => {
   const { flags, rest } = c.opts('shad:ck');
   const fmt = (n) => (flags.h ? humanSize(n) : String(Math.ceil(n / 1024)));
   let total = 0;
@@ -185,13 +185,13 @@ def('du', { group: G, summary: 'Сколько места занимают па�
     for (const [x, n] of rows) c.out(`${fmt(n).padEnd(8)}${rel(x)}\n`);
     total += sizes.get(p) || 0;
   }
-  if (flags.c) c.out(`${fmt(total).padEnd(8)}итого\n`);
+  if (flags.c) c.out(`${fmt(total).padEnd(8)}total\n`);
 });
-def('df', { group: G, summary: 'Свободное место на томах', usage: 'df [-h]', desc: 'Показывает тома Nimbus и квоту хранилища, которую браузер выделил сайту.' }, async (c) => {
+def('df', { group: G, summary: 'Free space on volumes', usage: 'df [-h]', desc: 'Shows Nimbus volumes and the storage quota the browser gave the site.' }, async (c) => {
   const { flags } = c.opts('hHT');
   const fmt = (n) => (n == null ? '—' : flags.h || flags.H ? humanSize(n) : String(Math.round(n / 1024)));
   const est = await navigator.storage?.estimate?.().catch(() => null);
-  c.out(`${'Том'.padEnd(14)}${(flags.h ? 'Размер' : '1К-блоков').padStart(10)}${'Занято'.padStart(10)}${'Свободно'.padStart(10)}${'%'.padStart(5)}  Точка\n`);
+  c.out(`${'Volume'.padEnd(14)}${(flags.h ? 'Size' : '1K-blocks').padStart(10)}${'Used'.padStart(10)}${'Avail'.padStart(10)}${'%'.padStart(5)}  Mounted on\n`);
   for (const m of sys.fs.mounts) {
     if (m.virtual) continue;
     const u = await m.backend.usage?.().catch(() => null) || {};
@@ -199,11 +199,11 @@ def('df', { group: G, summary: 'Свободное место на томах', 
     c.out(`${(m.name || m.point).padEnd(14)}${fmt(size).padStart(10)}${fmt(used).padStart(10)}${fmt(size != null ? size - (est?.usage ?? used) : null).padStart(10)}${(size ? Math.round(used / size * 100) + '%' : '—').padStart(5)}  ${m.point}\n`);
   }
 });
-def('mount', { group: G, aliases: ['lsblk'], summary: 'Подключённые тома', usage: 'mount' }, (c) => {
-  for (const m of sys.fs.mounts) c.out(`${(m.name || m.point).padEnd(16)} на ${m.point.padEnd(16)} (${m.backend.constructor.name.replace('Backend', '').toLowerCase()}${m.readonly ? ', только чтение' : ''}${m.virtual ? ', виртуальный' : ''})\n`);
+def('mount', { group: G, aliases: ['lsblk'], summary: 'Mounted volumes', usage: 'mount' }, (c) => {
+  for (const m of sys.fs.mounts) c.out(`${(m.name || m.point).padEnd(16)} on ${m.point.padEnd(16)} (${m.backend.constructor.name.replace('Backend', '').toLowerCase()}${m.readonly ? ', read-only' : ''}${m.virtual ? ', virtual' : ''})\n`);
 });
 // ---- find
-def('find', { group: G, summary: 'Найти файлы по имени, типу, размеру, дате', usage: 'find [папка…] [условия] [действие]', desc: 'Условия: -name ШАБЛОН, -iname, -path, -type f|d, -size [+-]N[kMG], -mtime [+-]дней, -mmin [+-]минут, -newer файл, -empty, -maxdepth N, -mindepth N, -tag ЦВЕТ. Логика: ! или -not, -o, -a (по умолчанию). Действия: -print (по умолчанию), -ls, -delete, -exec команда {} \\;', examples: [['find ~ -name "*.pdf" -size +1M', 'PDF больше мегабайта'], ['find . -type f -mtime -1', 'изменённые за сутки'], ["find /tmp -name '*.log' -delete", ''], ['find . -name "*.txt" -exec wc -l {} \\;', '']] }, async (c) => {
+def('find', { group: G, summary: 'Find files by name, type, size, date', usage: 'find [folder…] [conditions] [action]', desc: 'Conditions: -name PATTERN, -iname, -path, -type f|d, -size [+-]N[kMG], -mtime [+-]days, -mmin [+-]minutes, -newer file, -empty, -maxdepth N, -mindepth N, -tag COLOR. Logic: ! or -not, -o, -a (default). Actions: -print (default), -ls, -delete, -exec command {} \\;', examples: [['find ~ -name "*.pdf" -size +1M', 'PDFs larger than a megabyte'], ['find . -type f -mtime -1', 'changed in the last day'], ["find /tmp -name '*.log' -delete", ''], ['find . -name "*.txt" -exec wc -l {} \\;', '']] }, async (c) => {
   const a = c.args; const roots = [];
   let k = 0;
   while (k < a.length && !a[k].startsWith('-') && a[k] !== '!' && a[k] !== '(') roots.push(a[k++]);
@@ -224,7 +224,7 @@ def('find', { group: G, summary: 'Найти файлы по имени, тип�
       case '-path': case '-wholename': { const re = patRe(v); add((e) => re.test(e.rel)); i++; break; }
       case '-regex': { const re = new RegExp(v); add((e) => re.test(e.rel)); i++; break; }
       case '-type': add((e) => (v === 'd' ? e.type === 'dir' : v === 'f' ? e.type === 'file' : false)); i++; break;
-      case '-size': { const m = /^([+-]?)(\d+(?:\.\d+)?)([ckMG]?)$/.exec(v); if (!m) throw new UsageError(`-size: неверное значение ${v}`); const n = Number(m[2]) * { '': 512, c: 1, k: 1024, M: 1048576, G: 1073741824 }[m[3]]; add((e) => e.type === 'file' && (m[1] === '+' ? e.size > n : m[1] === '-' ? e.size < n : Math.ceil(e.size / ({ '': 512, c: 1, k: 1024, M: 1048576, G: 1073741824 }[m[3]])) === Number(m[2]))); i++; break; }
+      case '-size': { const m = /^([+-]?)(\d+(?:\.\d+)?)([ckMG]?)$/.exec(v); if (!m) throw new UsageError(`-size: invalid value ${v}`); const n = Number(m[2]) * { '': 512, c: 1, k: 1024, M: 1048576, G: 1073741824 }[m[3]]; add((e) => e.type === 'file' && (m[1] === '+' ? e.size > n : m[1] === '-' ? e.size < n : Math.ceil(e.size / ({ '': 512, c: 1, k: 1024, M: 1048576, G: 1073741824 }[m[3]])) === Number(m[2]))); i++; break; }
       case '-mtime': case '-mmin': { const unit = t === '-mtime' ? 864e5 : 6e4; const m = /^([+-]?)(\d+)$/.exec(v); const n = Number(m[2]); add((e) => { const age = (Date.now() - e.mtime) / unit; return m[1] === '+' ? age > n : m[1] === '-' ? age < n : Math.floor(age) === n; }); i++; break; }
       case '-newer': { const ref = await sys.fs.stat(c.resolve(v)); add((e) => e.mtime > ref.mtime); i++; break; }
       case '-empty': add((e) => (e.type === 'file' ? !e.size : e.empty)); break;
@@ -234,8 +234,8 @@ def('find', { group: G, summary: 'Найти файлы по имени, тип�
       case '-print': actions.push({ k: 'print' }); break;
       case '-ls': actions.push({ k: 'ls' }); break;
       case '-delete': actions.push({ k: 'delete' }); break;
-      case '-exec': case '-ok': { const j = terms.indexOf(';', i); const j2 = terms.indexOf('+', i); const end = j >= 0 ? j : j2; if (end < 0) throw new UsageError('-exec должен заканчиваться на \\; или +'); actions.push({ k: 'exec', cmd: terms.slice(i + 1, end), batch: terms[end] === '+', ask: t === '-ok' }); i = end; break; }
-      default: throw new UsageError(`неизвестное условие ${t}`);
+      case '-exec': case '-ok': { const j = terms.indexOf(';', i); const j2 = terms.indexOf('+', i); const end = j >= 0 ? j : j2; if (end < 0) throw new UsageError('-exec must end with \\; or +'); actions.push({ k: 'exec', cmd: terms.slice(i + 1, end), batch: terms[end] === '+', ask: t === '-ok' }); i = end; break; }
+      default: throw new UsageError(`unknown condition ${t}`);
     }
   }
   const match = (e) => groups.some((g) => g.every((f) => f(e)));
@@ -272,27 +272,27 @@ def('find', { group: G, summary: 'Найти файлы по имени, тип�
   if (batch.length) { const act = batch[0].act; const i = act.cmd.indexOf('{}'); await c.sh.call([...act.cmd.slice(0, i), ...batch.map((b) => b.rel), ...act.cmd.slice(i + 1)], { out: c.out, err: c.err, tty: c.tty, signal: c.signal }); }
   return st;
 });
-def('mdfind', { group: G, aliases: ['locate', 'search'], summary: 'Быстрый поиск файлов по имени и содержимому (как Spotlight)', usage: 'mdfind [-onlyin папка] [-name] [-kind ТИП] запрос', opts: [['-onlyin папка', 'искать только в этой папке'], ['-name', 'только по имени, без содержимого'], ['-kind ТИП', 'image, video, audio, text, code, document, archive, dir']], examples: [['mdfind отпуск', ''], ['mdfind -kind image -onlyin ~/Pictures море', '']] }, async (c) => {
+def('mdfind', { group: G, aliases: ['locate', 'search'], summary: 'Quick search for files by name and content (like Spotlight)', usage: 'mdfind [-onlyin folder] [-name] [-kind TYPE] query', opts: [['-onlyin folder', 'search only in this folder'], ['-name', 'by name only, not content'], ['-kind TYPE', 'image, video, audio, text, code, document, archive, dir']], examples: [['mdfind vacation', ''], ['mdfind -kind image -onlyin ~/Pictures sea', '']] }, async (c) => {
   let root = c.home, content = true, kind = null; const q = [];
   for (let k = 0; k < c.args.length; k++) { const a = c.args[k]; if (a === '-onlyin') root = c.resolve(c.args[++k]); else if (a === '-name') content = false; else if (a === '-kind') kind = c.args[++k]; else q.push(a); }
-  if (!q.length && !kind) throw new UsageError('нужен запрос');
+  if (!q.length && !kind) throw new UsageError('query required');
   const res = await sys.fs.search(q.join(' '), { root, content, kind, limit: 300 });
-  for (const e of res) c.out(e.path + (e.contentHit ? c.color('2', '  (в тексте)') : '') + '\n');
+  for (const e of res) c.out(e.path + (e.contentHit ? c.color('2', '  (in text)') : '') + '\n');
   return res.length ? 0 : 1;
 });
-def('basename', { group: G, summary: 'Имя файла без пути', usage: 'basename путь [суффикс]' }, (c) => { const [p, suf] = c.args; if (p == null) throw new UsageError('нужен путь'); let b = p === '/' ? '/' : p.replace(/\/+$/, '').split('/').pop(); if (suf && b.endsWith(suf) && b !== suf) b = b.slice(0, -suf.length); c.out(b + '\n'); });
-def('dirname', { group: G, summary: 'Путь к папке файла', usage: 'dirname путь' }, (c) => { const p = c.args[0]; if (p == null) throw new UsageError('нужен путь'); const d = p.replace(/\/+$/, '').replace(/\/[^/]*$/, ''); c.out((p.startsWith('/') ? d || '/' : d === p.replace(/\/+$/, '') ? '.' : d || '/') + '\n'); });
-def('realpath', { group: G, aliases: ['readlink'], summary: 'Полный путь', usage: 'realpath путь…' }, (c) => { for (const p of c.args.filter((x) => !x.startsWith('-'))) c.out(c.resolve(p) + '\n'); });
-def('chmod', { group: G, summary: 'Изменить права доступа', usage: 'chmod [-R] РЕЖИМ файл…', desc: 'РЕЖИМ — восьмеричный (644, 755) или символьный: [ugoa][+-=][rwx], через запятую. Права проверяются при каждом чтении и записи в Nimbus.', examples: [['chmod 600 secret.txt', 'только владелец'], ['chmod +x script.nsh', ''], ['chmod -R go-w Проект', '']] }, async (c) => {
+def('basename', { group: G, summary: 'File name without the path', usage: 'basename path [suffix]' }, (c) => { const [p, suf] = c.args; if (p == null) throw new UsageError('path required'); let b = p === '/' ? '/' : p.replace(/\/+$/, '').split('/').pop(); if (suf && b.endsWith(suf) && b !== suf) b = b.slice(0, -suf.length); c.out(b + '\n'); });
+def('dirname', { group: G, summary: "Path to the file's folder", usage: 'dirname path' }, (c) => { const p = c.args[0]; if (p == null) throw new UsageError('path required'); const d = p.replace(/\/+$/, '').replace(/\/[^/]*$/, ''); c.out((p.startsWith('/') ? d || '/' : d === p.replace(/\/+$/, '') ? '.' : d || '/') + '\n'); });
+def('realpath', { group: G, aliases: ['readlink'], summary: 'Full path', usage: 'realpath path…' }, (c) => { for (const p of c.args.filter((x) => !x.startsWith('-'))) c.out(c.resolve(p) + '\n'); });
+def('chmod', { group: G, summary: 'Change access permissions', usage: 'chmod [-R] MODE file…', desc: 'MODE is octal (644, 755) or symbolic: [ugoa][+-=][rwx], comma-separated. Permissions are checked on every read and write in Nimbus.', examples: [['chmod 600 secret.txt', 'owner only'], ['chmod +x script.nsh', ''], ['chmod -R go-w Project', '']] }, async (c) => {
   const { flags, rest } = c.opts('Rv');
   const [mode, ...files] = rest;
-  if (!mode || !files.length) throw new UsageError('нужны режим и файл');
+  if (!mode || !files.length) throw new UsageError('mode and file required');
   const apply = (cur) => {
     if (/^[0-7]{3,4}$/.test(mode)) return parseInt(mode, 8);
     let m = cur;
     for (const part of mode.split(',')) {
       const x = /^([ugoa]*)([-+=])([rwx]*)$/.exec(part);
-      if (!x) throw new UsageError(`неверный режим «${part}»`);
+      if (!x) throw new UsageError(`invalid mode “${part}”`);
       const who = x[1] || 'a', bits = (x[3].includes('r') ? 4 : 0) | (x[3].includes('w') ? 2 : 0) | (x[3].includes('x') ? 1 : 0);
       let mask = 0; for (const w of who === 'a' ? 'ugo' : who) mask |= bits << { u: 6, g: 3, o: 0 }[w];
       let clear = 0; for (const w of who === 'a' ? 'ugo' : who) clear |= 7 << { u: 6, g: 3, o: 0 }[w];
@@ -306,53 +306,53 @@ def('chmod', { group: G, summary: 'Изменить права доступа', 
     for (const e of targets) { const nm = apply(e.mode); await sys.fs.chmod(e.path, nm); if (flags.v) c.out(`${e.path}: ${e.mode.toString(8)} -> ${nm.toString(8)}\n`); }
   }
 });
-def('chown', { group: G, summary: 'Сменить владельца (нужен sudo)', usage: 'chown [-R] пользователь файл…' }, async (c) => {
+def('chown', { group: G, summary: 'Change the owner (needs sudo)', usage: 'chown [-R] user file…' }, async (c) => {
   const { flags, rest } = c.opts('R');
   const [owner, ...files] = rest;
-  if (!owner || !files.length) throw new UsageError('нужны пользователь и файл');
+  if (!owner || !files.length) throw new UsageError('user and file required');
   for (const f of files) { const p = c.resolve(f); await sys.fs.chown(p, owner.split(':')[0]); if (flags.R) for (const e of await sys.fs.walk(p, { hidden: true })) await sys.fs.chown(e.path, owner.split(':')[0]); }
 });
 const TAGS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'gray'];
-def('tag', { group: G, summary: 'Цветные теги файлов (как в Finder)', usage: 'tag ls файл…\ntag add ЦВЕТ файл…\ntag rm ЦВЕТ файл…\ntag find ЦВЕТ', desc: `Цвета: ${TAGS.join(', ')}. Теги видны в Finder и в поиске.`, examples: [['tag add red отчёт.pdf', ''], ['tag find red', '']] }, async (c) => {
+def('tag', { group: G, summary: 'Color tags on files (as in Finder)', usage: 'tag ls file…\ntag add COLOR file…\ntag rm COLOR file…\ntag find COLOR', desc: `Colors: ${TAGS.join(', ')}. Tags show up in Finder and in search.`, examples: [['tag add red report.pdf', ''], ['tag find red', '']] }, async (c) => {
   const [sub, ...a] = c.args;
   if (sub === 'ls' || !sub) { for (const f of a.length ? a : ['.']) { const e = await sys.fs.stat(c.resolve(f)); c.out(`${f}: ${e.tags.join(', ') || '—'}\n`); } return; }
   if (sub === 'find') { const res = await sys.fs.search('', { root: c.home, tag: a[0] }); for (const e of res) c.out(e.path + '\n'); return res.length ? 0 : 1; }
   const [color, ...files] = a;
-  if (!TAGS.includes(color)) throw new UsageError(`неизвестный цвет «${color}». Доступны: ${TAGS.join(', ')}`);
+  if (!TAGS.includes(color)) throw new UsageError(`unknown color “${color}”. Available: ${TAGS.join(', ')}`);
   for (const f of files) { const p = c.resolve(f); const e = await sys.fs.stat(p); await sys.fs.setTags(p, sub === 'add' ? [...e.tags, color] : e.tags.filter((t) => t !== color)); }
 });
-def('trash', { group: G, summary: 'Переместить в Корзину / работа с Корзиной', usage: 'trash файл…\ntrash -l\ntrash -e\ntrash -r имя', opts: [['-l', 'показать содержимое Корзины'], ['-e', 'очистить Корзину'], ['-r имя', 'вернуть объект на прежнее место']], examples: [['trash old-*.txt', ''], ['trash -l', ''], ['trash -r "Черновик.txt"', 'вернуть']] }, async (c) => {
+def('trash', { group: G, summary: 'Move to the Trash / work with the Trash', usage: 'trash file…\ntrash -l\ntrash -e\ntrash -r name', opts: [['-l', "list what's in the Trash"], ['-e', 'empty the Trash'], ['-r name', 'put an item back where it was']], examples: [['trash old-*.txt', ''], ['trash -l', ''], ['trash -r "Draft.txt"', 'put back']] }, async (c) => {
   const { flags, rest } = c.opts('ler:');
-  if (flags.l) { const items = await sys.fs.trashList(); if (!items.length) c.out('Корзина пуста\n'); for (const i of items) c.out(`${fmtTime(i.deleted)}  ${humanSize(i.size || 0).padStart(8)}  ${i.name}${i.from ? c.color('2', '  ← ' + i.from) : ''}\n`); return; }
-  if (flags.e) { const items = await sys.fs.trashList(); if (!items.length) { c.out('Корзина уже пуста\n'); return; } if (c.tty && !(await confirm(c, `Удалить навсегда ${items.length} объектов из Корзины?`))) return 1; const n = await sys.fs.emptyTrash(); c.out(`Удалено навсегда: ${n}\n`); return; }
-  if (flags.r) { const to = await sys.fs.putBack(flags.r); c.out(`Возвращено: ${to}\n`); return; }
-  if (!rest.length) throw new UsageError('нужно имя файла');
+  if (flags.l) { const items = await sys.fs.trashList(); if (!items.length) c.out('The Trash is empty\n'); for (const i of items) c.out(`${fmtTime(i.deleted)}  ${humanSize(i.size || 0).padStart(8)}  ${i.name}${i.from ? c.color('2', '  ← ' + i.from) : ''}\n`); return; }
+  if (flags.e) { const items = await sys.fs.trashList(); if (!items.length) { c.out('The Trash is already empty\n'); return; } if (c.tty && !(await confirm(c, `Permanently delete ${items.length} items from the Trash?`))) return 1; const n = await sys.fs.emptyTrash(); c.out(`Deleted permanently: ${n}\n`); return; }
+  if (flags.r) { const to = await sys.fs.putBack(flags.r); c.out(`Put back: ${to}\n`); return; }
+  if (!rest.length) throw new UsageError('file name required');
   let st = 0;
   for (const f of rest) { try { await sys.fs.trash(c.resolve(f)); } catch (e) { c.err(`trash: ${f}: ${e.message}\n`); st = 1; } }
   return st;
 });
-def('untrash', { group: G, aliases: ['putback'], summary: 'Вернуть объект из Корзины', usage: 'untrash имя…' }, async (c) => { for (const n of c.args) c.out(`Возвращено: ${await sys.fs.putBack(n)}\n`); });
-def('undo', { group: G, summary: 'Отменить последнюю файловую операцию (как ⌘Z в Finder)', usage: 'undo' }, async (c) => {
+def('untrash', { group: G, aliases: ['putback'], summary: 'Put an item back from the Trash', usage: 'untrash name…' }, async (c) => { for (const n of c.args) c.out(`Put back: ${await sys.fs.putBack(n)}\n`); });
+def('undo', { group: G, summary: 'Undo the last file operation (like ⌘Z in Finder)', usage: 'undo' }, async (c) => {
   const h = await sys.fs.undo();
-  if (!h) { c.err('undo: нечего отменять\n'); return 1; }
-  c.out(`Отменено: ${{ move: 'перемещение', rename: 'переименование', copy: 'копирование', trash: 'удаление в Корзину', mkdir: 'создание папки', create: 'создание файла' }[h.op]} ${h.from || h.path || ''}${h.to ? ' → ' + h.to : ''}\n`);
+  if (!h) { c.err('undo: nothing to undo\n'); return 1; }
+  c.out(`Undone: ${{ move: 'move', rename: 'rename', copy: 'copy', trash: 'move to Trash', mkdir: 'new folder', create: 'new file' }[h.op]} ${h.from || h.path || ''}${h.to ? ' → ' + h.to : ''}\n`);
 });
-def('fshistory', { group: G, summary: 'История файловых операций', usage: 'fshistory [n]' }, (c) => {
+def('fshistory', { group: G, summary: 'History of file operations', usage: 'fshistory [n]' }, (c) => {
   const n = Number(c.args[0] || 20);
-  for (const h of sys.fs.history.slice(-n)) c.out(`${new Date(h.t).toLocaleTimeString('ru')}  ${h.op.padEnd(7)} ${h.from || h.path || ''}${h.to ? ' → ' + h.to : ''}${h.undone ? c.color('2', ' (отменено)') : ''}\n`);
+  for (const h of sys.fs.history.slice(-n)) c.out(`${new Date(h.t).toLocaleTimeString('en-US')}  ${h.op.padEnd(7)} ${h.from || h.path || ''}${h.to ? ' → ' + h.to : ''}${h.undone ? c.color('2', ' (undone)') : ''}\n`);
 });
-def('recent', { group: G, summary: 'Недавние файлы', usage: 'recent' }, async (c) => { for (const p of await sys.fs.recent()) c.out(p + '\n'); });
-def('mktemp', { group: G, summary: 'Создать временный файл или папку в /tmp', usage: 'mktemp [-d]' }, async (c) => {
+def('recent', { group: G, summary: 'Recent files', usage: 'recent' }, async (c) => { for (const p of await sys.fs.recent()) c.out(p + '\n'); });
+def('mktemp', { group: G, summary: 'Create a temporary file or folder in /tmp', usage: 'mktemp [-d]' }, async (c) => {
   const p = `/tmp/tmp.${Math.random().toString(36).slice(2, 10)}`;
   if (c.args.includes('-d')) await sys.fs.mkdir(p); else await sys.fs.writeText(p, '');
   c.out(p + '\n');
 });
-def('truncate', { group: G, summary: 'Изменить размер файла', usage: 'truncate -s РАЗМЕР файл…' }, async (c) => {
+def('truncate', { group: G, summary: 'Change the size of a file', usage: 'truncate -s SIZE file…' }, async (c) => {
   const { flags, rest } = c.opts('s:');
-  if (flags.s == null) throw new UsageError('нужен -s РАЗМЕР');
+  if (flags.s == null) throw new UsageError('-s SIZE required');
   for (const f of rest) { const p = c.resolve(f); const b = await sys.fs.read(p).catch(() => new Blob([])); const n = Number(flags.s); await sys.fs.write(p, n <= b.size ? b.slice(0, n) : new Blob([b, new Uint8Array(n - b.size)])); }
 });
-def('split', { group: G, summary: 'Разрезать файл на части', usage: 'split [-l строк | -b байт] файл [префикс]' }, async (c) => {
+def('split', { group: G, summary: 'Split a file into parts', usage: 'split [-l lines | -b bytes] file [prefix]' }, async (c) => {
   const { flags, rest } = c.opts('l:b:');
   const [f, prefix = 'x'] = rest;
   const p = c.resolve(f);
@@ -360,14 +360,14 @@ def('split', { group: G, summary: 'Разрезать файл на части',
   if (flags.b) { const blob = await sys.fs.read(p); const n = Number(flags.b); for (let k = 0; k < blob.size; k += n) parts.push(blob.slice(k, k + n)); }
   else { const lines = splitLines(await sys.fs.readText(p)); const n = Number(flags.l || 1000); for (let k = 0; k < lines.length; k += n) parts.push(new Blob([lines.slice(k, k + n).join('\n') + '\n'])); }
   for (let k = 0; k < parts.length; k++) await sys.fs.write(c.resolve(prefix + String.fromCharCode(97 + Math.floor(k / 26)) + String.fromCharCode(97 + (k % 26))), parts[k]);
-  c.err(`split: ${parts.length} частей\n`);
+  c.err(`split: ${parts.length} parts\n`);
 });
-def('write', { group: G, summary: 'Записать текст в файл', usage: 'write файл текст…', examples: [['write заметка.txt Купить хлеб', '']] }, async (c) => { const [f, ...t] = c.args; if (!f) throw new UsageError('нужно имя файла'); await sys.fs.writeText(c.resolve(f), (t.length ? t.join(' ') + '\n' : c.stdin)); });
-def('open', { group: 'apps', summary: 'Открыть файл, папку, приложение или адрес', usage: 'open [-a приложение] [-R] файл | папка | URL', opts: [['-a ПРИЛОЖЕНИЕ', 'открыть указанным приложением (или просто запустить его)'], ['-R', 'показать файл в Finder'], ['-e', 'открыть в TextEdit']], examples: [['open .', 'текущая папка в Finder'], ['open фото.jpg', ''], ['open -a calculator', ''], ['open https://example.com', 'в Браузере']] }, async (c) => {
+def('write', { group: G, summary: 'Write text to a file', usage: 'write file text…', examples: [['write note.txt Buy bread', '']] }, async (c) => { const [f, ...t] = c.args; if (!f) throw new UsageError('file name required'); await sys.fs.writeText(c.resolve(f), (t.length ? t.join(' ') + '\n' : c.stdin)); });
+def('open', { group: 'apps', summary: 'Open a file, folder, app or URL', usage: 'open [-a app] [-R] file | folder | URL', opts: [['-a APP', 'open with the given app (or just launch it)'], ['-R', 'show the file in Finder'], ['-e', 'open in TextEdit']], examples: [['open .', 'the current folder in Finder'], ['open photo.jpg', ''], ['open -a calculator', ''], ['open https://example.com', 'in Browser']] }, async (c) => {
   const { flags, rest } = c.opts('a:Re');
   const app = flags.e ? 'textedit' : flags.a ? findApp(flags.a) : null;
-  if (flags.a && !app) throw new Error(`приложение «${flags.a}» не найдено. Список: apps`);
-  if (!rest.length) { if (app) { await sys.apps.launch(app); return; } throw new UsageError('что открыть?'); }
+  if (flags.a && !app) throw new Error(`app “${flags.a}” not found. List: apps`);
+  if (!rest.length) { if (app) { await sys.apps.launch(app); return; } throw new UsageError('what should I open?'); }
   for (const t of rest) {
     if (/^[a-z][\w+.-]*:\/\//i.test(t) || (/^[\w-]+\.[a-z]{2,}(\/|$)/i.test(t) && !(await sys.fs.exists(c.resolve(t))))) { await sys.apps.launch(app || 'browser', { url: t }); continue; }
     const p = c.resolve(t);
@@ -382,34 +382,34 @@ export function findApp(q) {
   const all = sys.apps.all();
   return (all.find((a) => a.id === q) || all.find((a) => a.name.toLowerCase() === q) || all.find((a) => a.name.toLowerCase().startsWith(q)))?.id || null;
 }
-def('edit', { group: 'apps', aliases: ['nano', 'vi', 'vim', 'code', 'notepad'], summary: 'Открыть файл в TextEdit', usage: 'edit файл', desc: 'Создаёт файл, если его нет, и открывает в TextEdit.', limit: 'Полноэкранные консольные редакторы (nano, vim) в Nimbus не встроены: вместо них открывается TextEdit — с подсветкой синтаксиса, поиском и заменой.' }, async (c) => {
-  if (c.name !== 'edit' && c.name !== 'code' && c.name !== 'notepad') c.err(`${c.name}: консольный редактор недоступен — открываю в TextEdit\n`);
-  for (const f of c.args.length ? c.args : ['Без названия.txt']) { const p = c.resolve(f); if (!(await sys.fs.exists(p))) await sys.fs.writeText(p, ''); await sys.apps.open(p, { with: 'textedit' }); }
+def('edit', { group: 'apps', aliases: ['nano', 'vi', 'vim', 'code', 'notepad'], summary: 'Open a file in TextEdit', usage: 'edit file', desc: "Creates the file if it doesn't exist and opens it in TextEdit.", limit: 'Full-screen console editors (nano, vim) are not built into Nimbus: TextEdit opens instead, with syntax highlighting, find and replace.' }, async (c) => {
+  if (c.name !== 'edit' && c.name !== 'code' && c.name !== 'notepad') c.err(`${c.name}: no console editor, opening in TextEdit\n`);
+  for (const f of c.args.length ? c.args : ['Untitled.txt']) { const p = c.resolve(f); if (!(await sys.fs.exists(p))) await sys.fs.writeText(p, ''); await sys.apps.open(p, { with: 'textedit' }); }
 });
-def('ql', { group: 'apps', aliases: ['qlmanage', 'preview'], summary: 'Быстрый просмотр файла (Quick Look)', usage: 'ql файл…' }, async (c) => {
+def('ql', { group: 'apps', aliases: ['qlmanage', 'preview'], summary: 'Quick Look at a file', usage: 'ql file…' }, async (c) => {
   const entries = []; for (const f of c.args) entries.push(await sys.fs.stat(c.resolve(f)));
-  if (!entries.length) throw new UsageError('нужен файл');
+  if (!entries.length) throw new UsageError('file required');
   const { quickLook } = await import('../../shell/quicklook.js');
   quickLook(entries, 0);
 });
-def('reveal', { group: 'apps', summary: 'Показать в Finder', usage: 'reveal [файл]' }, (c) => c.sh.call(['open', '-R', c.args[0] || '.'], c));
+def('reveal', { group: 'apps', summary: 'Show in Finder', usage: 'reveal [file]' }, (c) => c.sh.call(['open', '-R', c.args[0] || '.'], c));
 // ---- transfer to/from the real device
-def('download', { group: G, summary: 'Сохранить файл из Nimbus на устройство', usage: 'download файл…', desc: 'Папки упаковываются в ZIP. На iPad файл попадёт в «Файлы → Загрузки».' }, async (c) => {
+def('download', { group: G, summary: 'Save a file from Nimbus to the device', usage: 'download file…', desc: 'Folders are packed into a ZIP. On iPad the file goes to Files → Downloads.' }, async (c) => {
   const { zipCreate } = await import('../archive.js');
   for (const f of c.args) {
     const p = c.resolve(f); const e = await sys.fs.stat(p);
     let blob = e.type === 'dir' ? null : await sys.fs.read(p);
     if (e.type === 'dir') { const files = []; for (const x of await sys.fs.walk(p, { hidden: true })) files.push({ name: x.path.slice(p.length + 1), dir: x.type === 'dir', data: x.type === 'dir' ? null : await sys.fs.read(x.path), mtime: x.mtime }); blob = await zipCreate(files); }
     const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = e.type === 'dir' ? e.name + '.zip' : e.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
-    c.out(`Скачивание: ${a.download} (${humanSize(blob.size)})\n`);
+    c.out(`Downloading: ${a.download} (${humanSize(blob.size)})\n`);
   }
 });
-def('upload', { group: G, summary: 'Загрузить файлы с устройства в текущую папку', usage: 'upload [папка]', limit: 'Браузер открывает окно выбора файлов только в ответ на действие пользователя. Если окно не появилось, используйте кнопку «Загрузить» в Finder.' }, async (c) => {
+def('upload', { group: G, summary: 'Upload files from the device to the current folder', usage: 'upload [folder]', limit: "The browser opens the file picker only in response to a user action. If it didn't appear, use the Upload button in Finder." }, async (c) => {
   const dir = c.resolve(c.args[0] || '.');
   const input = document.createElement('input'); input.type = 'file'; input.multiple = true;
   const files = await new Promise((res) => { input.onchange = () => res([...input.files]); input.oncancel = () => res([]); c.signal?.addEventListener('abort', () => res([])); input.click(); });
-  if (!files.length) { c.err('upload: файлы не выбраны\n'); return 1; }
-  for (const f of files) { const to = await sys.fs.freeName(dir, f.name); await sys.fs.write(to, f); c.out(`загружен ${basename(to)} (${humanSize(f.size)})\n`); }
+  if (!files.length) { c.err('upload: no files chosen\n'); return 1; }
+  for (const f of files) { const to = await sys.fs.freeName(dir, f.name); await sys.fs.write(to, f); c.out(`uploaded ${basename(to)} (${humanSize(f.size)})\n`); }
 });
 // ---- archives
 async function collect(c, paths) {
@@ -429,7 +429,7 @@ async function extractTo(c, arc, dir, { list, verbose, only } = {}) {
     if (only?.length && !only.some((o) => e.name === o || e.name.startsWith(o.replace(/\/?$/, '/')))) continue;
     if (list) { c.out(`${String(e.size ?? 0).padStart(10)}  ${new Date(e.mtime || Date.now()).toLocaleDateString('ru')}  ${e.name}\n`); continue; }
     const name = e.name.replace(/^\/+/, '');
-    if (name.split('/').includes('..')) { c.err(`пропущен опасный путь: ${e.name}\n`); continue; }
+    if (name.split('/').includes('..')) { c.err(`skipped a dangerous path: ${e.name}\n`); continue; }
     const to = join(dir, name);
     if (e.dir) { await sys.fs.mkdirp(to); continue; }
     await sys.fs.mkdirp(dirname(to));
@@ -438,32 +438,32 @@ async function extractTo(c, arc, dir, { list, verbose, only } = {}) {
   }
   return n;
 }
-def('zip', { group: 'archive', summary: 'Упаковать файлы и папки в ZIP', usage: 'zip [-r] [-0] архив.zip файл…', opts: [['-r', 'включать папки (в Nimbus всегда включены)'], ['-0', 'без сжатия']], examples: [['zip -r проект.zip Проект', '']] }, async (c) => {
+def('zip', { group: 'archive', summary: 'Pack files and folders into a ZIP', usage: 'zip [-r] [-0] archive.zip file…', opts: [['-r', 'include folders (always on in Nimbus)'], ['-0', 'no compression']], examples: [['zip -r project.zip Project', '']] }, async (c) => {
   const { flags, rest } = c.opts('r0qv9');
   const [out, ...src] = rest;
-  if (!out || !src.length) throw new UsageError('нужны имя архива и файлы');
+  if (!out || !src.length) throw new UsageError('archive name and files required');
   const { zipCreate } = await import('../archive.js');
   const files = await collect(c, src);
   const blob = await zipCreate(files, { level: flags[0] ? 'store' : 'deflate' });
   await sys.fs.write(c.resolve(out.endsWith('.zip') ? out : out + '.zip'), blob);
-  c.out(`Упаковано: ${files.filter((f) => !f.dir).length} файлов → ${out} (${humanSize(blob.size)})\n`);
+  c.out(`Packed: ${files.filter((f) => !f.dir).length} files → ${out} (${humanSize(blob.size)})\n`);
 });
-def('unzip', { group: 'archive', summary: 'Распаковать ZIP', usage: 'unzip [-l] [-d папка] архив.zip [файлы…]', opts: [['-l', 'только показать содержимое'], ['-d папка', 'куда распаковать']] }, async (c) => {
+def('unzip', { group: 'archive', summary: 'Extract a ZIP', usage: 'unzip [-l] [-d folder] archive.zip [files…]', opts: [['-l', 'only list the contents'], ['-d folder', 'where to extract']] }, async (c) => {
   const { flags, rest } = c.opts('ld:oqv');
   const [f, ...only] = rest;
-  if (!f) throw new UsageError('нужен архив');
+  if (!f) throw new UsageError('archive required');
   const { openArchive } = await import('../archive.js');
   const arc = await openArchive(f, await sys.fs.read(c.resolve(f)));
   const dir = flags.d ? c.resolve(flags.d) : c.cwd;
   if (!flags.l) await sys.fs.mkdirp(dir);
   const n = await extractTo(c, arc, dir, { list: flags.l, verbose: !flags.q, only });
-  if (!flags.l) c.out(`Распаковано файлов: ${n}\n`);
+  if (!flags.l) c.out(`Files extracted: ${n}\n`);
 });
-def('tar', { group: 'archive', summary: 'Архивы TAR и TAR.GZ', usage: 'tar -c[z]f архив.tar[.gz] файл…\ntar -x[z]f архив [-C папка]\ntar -tf архив', opts: [['-c', 'создать'], ['-x', 'распаковать'], ['-t', 'показать содержимое'], ['-z', 'сжатие gzip'], ['-f файл', 'имя архива'], ['-C папка', 'куда распаковать'], ['-v', 'подробно']], examples: [['tar -czf backup.tar.gz Documents', ''], ['tar -xzf backup.tar.gz -C /tmp', '']] }, async (c) => {
+def('tar', { group: 'archive', summary: 'TAR and TAR.GZ archives', usage: 'tar -c[z]f archive.tar[.gz] file…\ntar -x[z]f archive [-C folder]\ntar -tf archive', opts: [['-c', 'create'], ['-x', 'extract'], ['-t', 'list the contents'], ['-z', 'gzip compression'], ['-f file', 'archive name'], ['-C folder', 'where to extract'], ['-v', 'verbose']], examples: [['tar -czf backup.tar.gz Documents', ''], ['tar -xzf backup.tar.gz -C /tmp', '']] }, async (c) => {
   const args = [...c.args]; if (args[0] && /^[cxtzvf]+$/.test(args[0])) args[0] = '-' + args[0];
   const { flags, rest } = (await import('./registry.js')).getopts(args, 'cxtzvf:C:j');
   const A = await import('../archive.js');
-  if (!flags.f) throw new UsageError('нужен -f архив');
+  if (!flags.f) throw new UsageError('-f archive required');
   if (flags.c) {
     const files = await collect(c, rest);
     let blob = await A.tarCreate(files);
@@ -475,17 +475,17 @@ def('tar', { group: 'archive', summary: 'Архивы TAR и TAR.GZ', usage: 'ta
   const arc = await A.openArchive(flags.f, await sys.fs.read(c.resolve(flags.f)));
   if (flags.t) { for (const e of arc.entries) c.out((flags.v ? `${String(e.size).padStart(10)}  ` : '') + e.name + '\n'); return; }
   if (flags.x) { const dir = c.resolve(flags.C || '.'); await sys.fs.mkdirp(dir); await extractTo(c, arc, dir, { verbose: flags.v, only: rest }); return; }
-  throw new UsageError('укажите -c, -x или -t');
+  throw new UsageError('give -c, -x or -t');
 });
-def('gzip', { group: 'archive', summary: 'Сжать файл в .gz', usage: 'gzip [-k] файл…', opts: [['-k', 'сохранить исходный файл']] }, async (c) => {
+def('gzip', { group: 'archive', summary: 'Compress a file to .gz', usage: 'gzip [-k] file…', opts: [['-k', 'keep the original file']] }, async (c) => {
   const { flags, rest } = c.opts('kdcv');
   const A = await import('../archive.js');
   for (const f of rest) {
     const p = c.resolve(f); const u8 = new Uint8Array(await (await sys.fs.read(p)).arrayBuffer());
     if (flags.d) { await sys.fs.write(p.replace(/\.gz$/, ''), new Blob([await A.gunzip(u8)])); if (!flags.k) await sys.fs.remove(p); continue; }
     const z = await A.gzip(u8); await sys.fs.write(p + '.gz', new Blob([z])); if (!flags.k) await sys.fs.remove(p);
-    if (c.tty || flags.v) c.err(z.length >= u8.length ? `${f}: файл слишком мал, сжатие не уменьшило размер\n` : `${f}: сжато на ${Math.round((1 - z.length / u8.length) * 100)}%\n`);
+    if (c.tty || flags.v) c.err(z.length >= u8.length ? `${f}: the file is too small, compression didn't make it smaller\n` : `${f}: compressed by ${Math.round((1 - z.length / u8.length) * 100)}%\n`);
   }
 });
-def('gunzip', { group: 'archive', summary: 'Распаковать .gz', usage: 'gunzip [-k] файл.gz…' }, (c) => c.sh.call(['gzip', '-d', ...c.args], c));
-def('zcat', { group: 'archive', summary: 'Показать содержимое .gz без распаковки', usage: 'zcat файл.gz' }, async (c) => { const A = await import('../archive.js'); for (const f of c.args) c.out(new TextDecoder().decode(await A.gunzip(new Uint8Array(await (await sys.fs.read(c.resolve(f))).arrayBuffer())))); });
+def('gunzip', { group: 'archive', summary: 'Extract a .gz', usage: 'gunzip [-k] file.gz…' }, (c) => c.sh.call(['gzip', '-d', ...c.args], c));
+def('zcat', { group: 'archive', summary: 'Show the contents of a .gz without extracting it', usage: 'zcat file.gz' }, async (c) => { const A = await import('../archive.js'); for (const f of c.args) c.out(new TextDecoder().decode(await A.gunzip(new Uint8Array(await (await sys.fs.read(c.resolve(f))).arrayBuffer())))); });

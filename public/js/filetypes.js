@@ -23,8 +23,8 @@ const MIME = {
   ttf: 'font/ttf', otf: 'font/otf', woff: 'font/woff', woff2: 'font/woff2',
 };
 const KIND_NAMES = {
-  image: 'Изображение', video: 'Видео', audio: 'Аудио', pdf: 'Документ PDF', code: 'Исходный код', text: 'Текстовый документ',
-  web: 'Веб-страница', dos: 'Программа DOS', archive: 'Архив', font: 'Шрифт', app: 'Приложение', other: 'Документ', dir: 'Папка',
+  image: 'Image', video: 'Movies', audio: 'Audio', pdf: 'PDF document', code: 'Source code', text: 'Text document',
+  web: 'Web page', dos: 'DOS program', archive: 'Archive', font: 'Font', app: 'App', other: 'Document', dir: 'Folder',
 };
 
 export const ext = (name) => {
@@ -37,14 +37,14 @@ export function kindOf(name) {
   return 'other';
 }
 export const isTextual = (name) => ['text', 'code', 'web'].includes(kindOf(name)) || ['svg'].includes(ext(name));
-export const kindName = (entry) => entry.type === 'dir' ? KIND_NAMES.dir : (ext(entry.name) && kindOf(entry.name) === 'other' ? `Документ ${ext(entry.name).toUpperCase()}` : KIND_NAMES[kindOf(entry.name)]);
+export const kindName = (entry) => entry.type === 'dir' ? KIND_NAMES.dir : (ext(entry.name) && kindOf(entry.name) === 'other' ? `${ext(entry.name).toUpperCase()} document` : KIND_NAMES[kindOf(entry.name)]);
 export const mimeOf = (name) => MIME[ext(name)] || (['text', 'code'].includes(kindOf(name)) ? 'text/plain' : 'application/octet-stream');
 export const isRunnable = (name) => ['html', 'htm', 'js', 'py', 'exe', 'com', 'jsdos'].includes(ext(name));
 export const KIND_LIST = Object.keys(KINDS);
 
 export function humanSize(n) {
   if (n == null) return '—';
-  const u = ['Б', 'КБ', 'МБ', 'ГБ', 'ТБ'];
+  const u = ['B', 'KB', 'MB', 'GB', 'TB'];
   let i = 0;
   while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
   return (i ? n.toFixed(n < 10 ? 1 : 0) : n) + ' ' + u[i];

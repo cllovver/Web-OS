@@ -15,13 +15,13 @@ function skipBalanced(s, i, open, close) {
   for (; i < s.length; i++) {
     const c = s[i];
     if (c === '\\') { i++; continue; }
-    if (c === "'" && open === '(') { const j = s.indexOf("'", i + 1); if (j < 0) throw new ShSyntaxError('незакрытая кавычка \'', true); i = j; continue; }
+    if (c === "'" && open === '(') { const j = s.indexOf("'", i + 1); if (j < 0) throw new ShSyntaxError("unclosed quote '", true); i = j; continue; }
     if (c === '"') { i = skipDq(s, i + 1); continue; }
     if (c === '`') { i = skipBq(s, i + 1); continue; }
     if (c === open) depth++;
     else if (c === close && --depth === 0) return i + 1;
   }
-  throw new ShSyntaxError(`незакрытая скобка ${open}`, true);
+  throw new ShSyntaxError(`unclosed bracket ${open}`, true);
 }
 // Returns index of the closing " (s[i] is the first char inside the quotes).
 function skipDq(s, i) {
@@ -33,11 +33,11 @@ function skipDq(s, i) {
     if (c === '$' && s[i + 1] === '{') { i = skipBalanced(s, i + 1, '{', '}') - 1; continue; }
     if (c === '`') { i = skipBq(s, i + 1); continue; }
   }
-  throw new ShSyntaxError('незакрытая кавычка "', true);
+  throw new ShSyntaxError('unclosed quote "', true);
 }
 function skipBq(s, i) {
   for (; i < s.length; i++) { if (s[i] === '\\') { i++; continue; } if (s[i] === '`') return i; }
-  throw new ShSyntaxError('незакрытая обратная кавычка `', true);
+  throw new ShSyntaxError('unclosed backquote `', true);
 }
 
 export function tokenize(src) {
@@ -56,7 +56,7 @@ export function tokenize(src) {
       for (const hd of heredocs.splice(0)) {
         const lines = [];
         for (;;) {
-          if (i >= src.length) throw new ShSyntaxError(`here-документ не закрыт строкой «${hd.delim}»`, true);
+          if (i >= src.length) throw new ShSyntaxError(`here-document not terminated by the line “${hd.delim}”`, true);
           let j = src.indexOf('\n', i); if (j < 0) j = src.length;
           let l = src.slice(i, j); i = j + 1; line++;
           if (hd.strip) l = l.replace(/^\t+/, '');
@@ -82,7 +82,7 @@ export function tokenize(src) {
       if (op === '<<' || op === '<<-') {
         while (src[i] === ' ' || src[i] === '\t') i++;
         const w = readWord();
-        if (!w) throw new ShSyntaxError('после << нужен ограничитель');
+        if (!w) throw new ShSyntaxError('<< needs a delimiter');
         const quoted = /['"\\]/.test(w);
         const delim = w.replace(/['"\\]/g, '');
         const t = { t: 'heredoc', delim, quoted, body: null };
@@ -95,7 +95,7 @@ export function tokenize(src) {
     if (w === '[[') inTest = true; else if (w === ']]') inTest = false;
     push({ t: 'word', v: w });
   }
-  if (heredocs.length) throw new ShSyntaxError(`here-документ не закрыт строкой «${heredocs[0].delim}»`, true);
+  if (heredocs.length) throw new ShSyntaxError(`here-document not terminated by the line “${heredocs[0].delim}”`, true);
   push({ t: 'eof' });
   return toks;
 
@@ -105,7 +105,7 @@ export function tokenize(src) {
       const c = src[i];
       if (META.has(c) && !(inTest && '()<>'.includes(c))) break;
       if (c === '\\') { i += 2; continue; }
-      if (c === "'") { const j = src.indexOf("'", i + 1); if (j < 0) throw new ShSyntaxError("незакрытая кавычка '", true); i = j + 1; continue; }
+      if (c === "'") { const j = src.indexOf("'", i + 1); if (j < 0) throw new ShSyntaxError("unclosed quote '", true); i = j + 1; continue; }
       if (c === '"') { i = skipDq(src, i + 1) + 1; continue; }
       if (c === '`') { i = skipBq(src, i + 1) + 1; continue; }
       if (c === '$' && src[i + 1] === '(') { i = skipBalanced(src, i + 1, '(', ')'); continue; }
@@ -124,8 +124,8 @@ export function parse(src) {
   const next = () => toks[p++];
   const isWord = (v) => peek().t === 'word' && peek().v === v;
   const skipNl = () => { while (peek().t === 'nl') p++; };
-  const fail = (msg) => { const t = peek(); throw new ShSyntaxError(t.t === 'eof' ? `неожиданный конец ввода: ${msg}` : `строка ${t.line}: ${msg} (рядом с «${t.v ?? 'перевод строки'}»)`, t.t === 'eof'); };
-  const expectWord = (v) => { skipNl(); if (!isWord(v)) fail(`ожидалось «${v}»`); p++; };
+  const fail = (msg) => { const t = peek(); throw new ShSyntaxError(t.t === 'eof' ? `unexpected end of input: ${msg}` : `line ${t.line}: ${msg} (near “${t.v ?? 'newline'}”)`, t.t === 'eof'); };
+  const expectWord = (v) => { skipNl(); if (!isWord(v)) fail(`expected “${v}”`); p++; };
 
   // list until one of the stop words (in command position) or a closing token
   function list(stops = []) {
@@ -140,7 +140,7 @@ export function parse(src) {
       let async = false;
       const s = peek();
       if (s.t === 'op' && (s.v === ';' || s.v === '&')) { async = s.v === '&'; p++; }
-      else if (s.t !== 'nl' && s.t !== 'eof' && !(s.t === 'op' && (s.v === ')' || s.v === ';;')) && !(s.t === 'word' && stops.includes(s.v))) fail('неожиданный элемент');
+      else if (s.t !== 'nl' && s.t !== 'eof' && !(s.t === 'op' && (s.v === ')' || s.v === ';;')) && !(s.t === 'word' && stops.includes(s.v))) fail('unexpected token');
       items.push({ node, async });
     }
     return { type: 'list', items };
@@ -166,13 +166,13 @@ export function parse(src) {
   function redir() {
     const o = next();
     if (o.v === '<<' || o.v === '<<-') { const hd = next(); return { fd: o.fd ?? 0, op: '<<', heredoc: hd }; }
-    if (peek().t !== 'word') fail(`после ${o.v} нужно имя файла`);
+    if (peek().t !== 'word') fail(`${o.v} needs a file name`);
     return { fd: o.fd ?? (o.v[0] === '<' ? 0 : 1), op: o.v, target: next().v };
   }
   function command() {
     const t = peek();
-    if (t.t === 'op' && t.v === '(') { p++; const body = list(); if (!(peek().t === 'op' && peek().v === ')')) fail('ожидалась «)»'); p++; return redirs({ type: 'subshell', body }); }
-    if (t.t !== 'word') fail('ожидалась команда');
+    if (t.t === 'op' && t.v === '(') { p++; const body = list(); if (!(peek().t === 'op' && peek().v === ')')) fail('expected “)”'); p++; return redirs({ type: 'subshell', body }); }
+    if (t.t !== 'word') fail('expected a command');
     switch (t.v) {
       case '{': { p++; const body = list(['}']); expectWord('}'); return redirs({ type: 'group', body }); }
       case 'if': {
@@ -193,9 +193,9 @@ export function parse(src) {
       }
       case 'for': {
         p++;
-        if (peek().t !== 'word') fail('ожидалось имя переменной');
+        if (peek().t !== 'word') fail('expected a variable name');
         const v = next().v;
-        if (!/^[A-Za-z_]\w*$/.test(v)) fail(`«${v}» — недопустимое имя переменной`);
+        if (!/^[A-Za-z_]\w*$/.test(v)) fail(`“${v}” is not a valid variable name`);
         let items = null;
         skipNl();
         if (isWord('in')) { p++; items = []; while (peek().t === 'word') items.push(next().v); }
@@ -204,7 +204,7 @@ export function parse(src) {
         return redirs({ type: 'for', var: v, items, body });
       }
       case 'case': {
-        p++; if (peek().t !== 'word') fail('ожидалось слово после case');
+        p++; if (peek().t !== 'word') fail('expected a word after case');
         const word = next().v; expectWord('in');
         const arms = [];
         for (;;) {
@@ -212,25 +212,25 @@ export function parse(src) {
           if (isWord('esac')) { p++; break; }
           if (peek().t === 'op' && peek().v === '(') p++;
           const pats = [];
-          for (;;) { if (peek().t !== 'word') fail('ожидался шаблон'); pats.push(next().v); if (peek().t === 'op' && peek().v === '|') { p++; continue; } break; }
-          if (!(peek().t === 'op' && peek().v === ')')) fail('ожидалась «)» после шаблона');
+          for (;;) { if (peek().t !== 'word') fail('expected a pattern'); pats.push(next().v); if (peek().t === 'op' && peek().v === '|') { p++; continue; } break; }
+          if (!(peek().t === 'op' && peek().v === ')')) fail('expected “)” after the pattern');
           p++;
           const body = list(['esac']);
           arms.push({ pats, body });
           if (peek().t === 'op' && peek().v === ';;') { p++; continue; }
           skipNl(); if (isWord('esac')) { p++; break; }
-          fail('ожидалось «;;» или «esac»');
+          fail('expected “;;” or “esac”');
         }
         return redirs({ type: 'case', word, arms });
       }
       case 'function': {
-        p++; if (peek().t !== 'word') fail('ожидалось имя функции');
+        p++; if (peek().t !== 'word') fail('expected a function name');
         const name = next().v;
-        if (peek().t === 'op' && peek().v === '(') { p++; if (!(peek().t === 'op' && peek().v === ')')) fail('ожидалась «)»'); p++; }
+        if (peek().t === 'op' && peek().v === '(') { p++; if (!(peek().t === 'op' && peek().v === ')')) fail('expected “)”'); p++; }
         skipNl(); return { type: 'func', name, body: command() };
       }
       case 'then': case 'elif': case 'else': case 'fi': case 'do': case 'done': case 'esac': case '}': case 'in':
-        fail(`неожиданное «${t.v}»`);
+        fail(`unexpected “${t.v}”`);
     }
     // name() { … }
     if (/^[A-Za-z_][\w.-]*$/.test(t.v) && toks[p + 1]?.t === 'op' && toks[p + 1].v === '(' && toks[p + 2]?.t === 'op' && toks[p + 2].v === ')') {
@@ -247,12 +247,12 @@ export function parse(src) {
       if (x.t === 'op' && ['>', '>>', '<', '<<', '<<-', '<<<', '>&', '<&', '&>', '&>>', '>|'].includes(x.v)) { node.redirs.push(redir()); continue; }
       break;
     }
-    if (!node.words.length && !node.assigns.length && !node.redirs.length) fail('ожидалась команда');
+    if (!node.words.length && !node.assigns.length && !node.redirs.length) fail('expected a command');
     return node;
   }
 
   const ast = list();
-  if (peek().t !== 'eof') fail('лишний элемент');
+  if (peek().t !== 'eof') fail('extra token');
   return ast;
 }
 

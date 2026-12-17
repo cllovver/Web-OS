@@ -2,29 +2,29 @@
 import { sys } from './sys.js';
 
 export const ACCENTS = {
-  nimbus: ['#6366f1', 'Nimbus'], blue: ['#0a84ff', 'Синий'], purple: ['#a855f7', 'Фиолетовый'], pink: ['#ec4899', 'Розовый'],
-  red: ['#ef4444', 'Красный'], orange: ['#f97316', 'Оранжевый'], yellow: ['#eab308', 'Жёлтый'], green: ['#22c55e', 'Зелёный'],
-  teal: ['#14b8a6', 'Бирюзовый'], graphite: ['#8e8e93', 'Графит'],
+  nimbus: ['#6366f1', 'Nimbus'], blue: ['#0a84ff', 'Blue'], purple: ['#a855f7', 'Purple'], pink: ['#ec4899', 'Pink'],
+  red: ['#ef4444', 'Red'], orange: ['#f97316', 'Orange'], yellow: ['#eab308', 'Yellow'], green: ['#22c55e', 'Green'],
+  teal: ['#14b8a6', 'Teal'], graphite: ['#8e8e93', 'Graphite'],
 };
 const W = (name, light, dark = light, thumb) => ({ name, light, dark, thumb });
 export const WALLPAPERS = {
-  aurora: W('Сияние', 'radial-gradient(120% 90% at 15% 10%, #5eead4 0%, transparent 45%), radial-gradient(90% 80% at 85% 20%, #a78bfa 0%, transparent 50%), radial-gradient(120% 120% at 50% 110%, #1e3a8a 0%, transparent 60%), linear-gradient(160deg, #0f766e, #312e81 55%, #0b1026)',
+  aurora: W('Aurora', 'radial-gradient(120% 90% at 15% 10%, #5eead4 0%, transparent 45%), radial-gradient(90% 80% at 85% 20%, #a78bfa 0%, transparent 50%), radial-gradient(120% 120% at 50% 110%, #1e3a8a 0%, transparent 60%), linear-gradient(160deg, #0f766e, #312e81 55%, #0b1026)',
     'radial-gradient(120% 90% at 15% 10%, #115e59 0%, transparent 45%), radial-gradient(90% 80% at 85% 20%, #5b21b6 0%, transparent 50%), radial-gradient(120% 120% at 50% 110%, #172554 0%, transparent 60%), linear-gradient(160deg, #042f2e, #1e1b4b 55%, #030712)'),
-  dusk: W('Сумерки', 'radial-gradient(100% 80% at 80% 100%, #fb923c 0%, transparent 55%), radial-gradient(90% 70% at 10% 90%, #f472b6 0%, transparent 55%), linear-gradient(180deg, #312e81 0%, #7c3aed 45%, #f0abfc 100%)',
+  dusk: W('Twilight', 'radial-gradient(100% 80% at 80% 100%, #fb923c 0%, transparent 55%), radial-gradient(90% 70% at 10% 90%, #f472b6 0%, transparent 55%), linear-gradient(180deg, #312e81 0%, #7c3aed 45%, #f0abfc 100%)',
     'radial-gradient(100% 80% at 80% 100%, #c2410c 0%, transparent 55%), radial-gradient(90% 70% at 10% 90%, #9d174d 0%, transparent 55%), linear-gradient(180deg, #0f0a2e 0%, #3b0764 50%, #701a75 100%)'),
-  ocean: W('Океан', 'radial-gradient(110% 80% at 0% 0%, #67e8f9 0%, transparent 50%), radial-gradient(90% 90% at 100% 100%, #1d4ed8 0%, transparent 55%), linear-gradient(135deg, #22d3ee, #2563eb 60%, #1e3a8a)',
+  ocean: W('Ocean', 'radial-gradient(110% 80% at 0% 0%, #67e8f9 0%, transparent 50%), radial-gradient(90% 90% at 100% 100%, #1d4ed8 0%, transparent 55%), linear-gradient(135deg, #22d3ee, #2563eb 60%, #1e3a8a)',
     'radial-gradient(110% 80% at 0% 0%, #155e75 0%, transparent 50%), radial-gradient(90% 90% at 100% 100%, #1e3a8a 0%, transparent 55%), linear-gradient(135deg, #083344, #0c1a4b 60%, #020617)'),
-  dune: W('Дюны', 'radial-gradient(140% 70% at 30% 110%, #b45309 0%, transparent 55%), radial-gradient(120% 60% at 90% 80%, #f59e0b 0%, transparent 60%), linear-gradient(180deg, #fde68a 0%, #fdba74 55%, #ea580c 100%)',
+  dune: W('Dunes', 'radial-gradient(140% 70% at 30% 110%, #b45309 0%, transparent 55%), radial-gradient(120% 60% at 90% 80%, #f59e0b 0%, transparent 60%), linear-gradient(180deg, #fde68a 0%, #fdba74 55%, #ea580c 100%)',
     'radial-gradient(140% 70% at 30% 110%, #451a03 0%, transparent 55%), radial-gradient(120% 60% at 90% 80%, #92400e 0%, transparent 60%), linear-gradient(180deg, #1c1917 0%, #44260b 55%, #7c2d12 100%)'),
-  nebula: W('Туманность', 'radial-gradient(60% 50% at 70% 30%, #f0abfc 0%, transparent 60%), radial-gradient(70% 60% at 25% 70%, #60a5fa 0%, transparent 60%), linear-gradient(135deg, #1e1b4b, #4c1d95 50%, #0f172a)',
+  nebula: W('Nebula', 'radial-gradient(60% 50% at 70% 30%, #f0abfc 0%, transparent 60%), radial-gradient(70% 60% at 25% 70%, #60a5fa 0%, transparent 60%), linear-gradient(135deg, #1e1b4b, #4c1d95 50%, #0f172a)',
     'radial-gradient(60% 50% at 70% 30%, #a21caf 0%, transparent 60%), radial-gradient(70% 60% at 25% 70%, #1d4ed8 0%, transparent 60%), linear-gradient(135deg, #020617, #2e1065 50%, #020617)'),
-  meadow: W('Луг', 'radial-gradient(120% 80% at 10% 0%, #bef264 0%, transparent 50%), radial-gradient(100% 90% at 100% 100%, #059669 0%, transparent 60%), linear-gradient(160deg, #a3e635, #10b981 55%, #065f46)',
+  meadow: W('Meadow', 'radial-gradient(120% 80% at 10% 0%, #bef264 0%, transparent 50%), radial-gradient(100% 90% at 100% 100%, #059669 0%, transparent 60%), linear-gradient(160deg, #a3e635, #10b981 55%, #065f46)',
     'radial-gradient(120% 80% at 10% 0%, #365314 0%, transparent 50%), radial-gradient(100% 90% at 100% 100%, #064e3b 0%, transparent 60%), linear-gradient(160deg, #1a2e05, #022c22 55%, #011410)'),
-  pearl: W('Жемчуг', 'radial-gradient(80% 70% at 20% 20%, #fbcfe8 0%, transparent 60%), radial-gradient(80% 70% at 80% 30%, #bfdbfe 0%, transparent 60%), radial-gradient(90% 80% at 50% 100%, #ddd6fe 0%, transparent 60%), #f8fafc',
+  pearl: W('Pearl', 'radial-gradient(80% 70% at 20% 20%, #fbcfe8 0%, transparent 60%), radial-gradient(80% 70% at 80% 30%, #bfdbfe 0%, transparent 60%), radial-gradient(90% 80% at 50% 100%, #ddd6fe 0%, transparent 60%), #f8fafc',
     'radial-gradient(80% 70% at 20% 20%, #4a1d3a 0%, transparent 60%), radial-gradient(80% 70% at 80% 30%, #1e3a5f 0%, transparent 60%), radial-gradient(90% 80% at 50% 100%, #2e1f5e 0%, transparent 60%), #0b0d14'),
-  graphite: W('Графит', 'radial-gradient(100% 80% at 50% 0%, #e5e7eb 0%, transparent 60%), linear-gradient(180deg, #d1d5db, #6b7280)',
+  graphite: W('Graphite', 'radial-gradient(100% 80% at 50% 0%, #e5e7eb 0%, transparent 60%), linear-gradient(180deg, #d1d5db, #6b7280)',
     'radial-gradient(100% 80% at 50% 0%, #3f3f46 0%, transparent 60%), linear-gradient(180deg, #27272a, #09090b)'),
-  dynamic: W('Динамические (по времени суток)', null, null),
+  dynamic: W('Dynamic (by time of day)', null, null),
 };
 const DYN = {
   dawn: 'radial-gradient(120% 80% at 80% 100%, #fda4af 0%, transparent 55%), linear-gradient(180deg, #1e3a8a 0%, #a78bfa 55%, #fecaca 100%)',
