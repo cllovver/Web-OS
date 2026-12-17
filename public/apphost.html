@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Hosts one installed third-party app. Always loaded in <iframe sandbox="allow-scripts ..."> without
+     allow-same-origin, so the app gets an opaque origin and reaches Nimbus only through the SDK. -->
+<meta http-equiv="Content-Security-Policy" content="default-src * data: blob: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'">
+<title>Nimbus App</title>
+<style>html, body { margin: 0; height: 100%; background: transparent; font: 13px -apple-system, system-ui, sans-serif; color: #888; }</style>
+</head>
+<body>
+<script src="js/apphost.js"></script>
+</body>
+</html>

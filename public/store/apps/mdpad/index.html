@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Markdown</title>
+<style>
+body { height: 100vh; display: flex; flex-direction: column; }
+.bar { display: flex; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line); align-items: center; flex-wrap: wrap; }
+.bar .name { flex: 1; color: var(--fg2); font-size: 13px; min-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panes { flex: 1; display: flex; min-height: 0; }
+textarea { flex: 1; resize: none; border: 0; border-radius: 0; background: none; padding: 16px; font: 14px/1.6 ui-monospace, Menlo, monospace; outline: none; }
+#view { flex: 1; overflow: auto; padding: 16px 22px; border-left: 1px solid var(--line); line-height: 1.6; -webkit-user-select: text; user-select: text; }
+#view h1, #view h2, #view h3 { line-height: 1.25; margin: .9em 0 .4em; } #view > :first-child { margin-top: 0; }
+#view code { font-family: ui-monospace, Menlo, monospace; background: var(--fill); padding: 1px 5px; border-radius: 4px; }
+#view pre { background: var(--fill); padding: 10px 12px; border-radius: 8px; overflow: auto; } #view pre code { background: none; padding: 0; }
+#view blockquote { margin: 0; padding-left: 12px; border-left: 3px solid var(--line); color: var(--fg2); }
+#view table { border-collapse: collapse; } #view td, #view th { border: 1px solid var(--line); padding: 4px 8px; }
+body.edit #view, body.view textarea { display: none; } body.view #view { border-left: 0; }
+.seg button.on { background: var(--accent); color: #fff; }
+</style></head>
+<body>
+<div class="bar">
+  <button id="open">Открыть…</button><button id="save" class="primary">Сохранить</button><button id="saveAs">Сохранить как…</button>
+  <span class="name" id="name">Без имени.md</span>
+  <span class="seg"><button data-v="edit">Текст</button><button data-v="split" class="on">Оба</button><button data-v="view">Просмотр</button></span>
+</div>
+<div class="panes"><textarea id="src" spellcheck="false" aria-label="Текст"></textarea><div id="view"></div></div>
+<script>
+const $ = (s) => document.querySelector(s);
+let path = null, dirty = false;
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function inline(s) {
+  const codes = [];
+  s = esc(s).replace(/`([^`]+)`/g, (m, c) => '\u0000' + (codes.push(c) - 1) + '\u0000');
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/~~([^~]+)~~/g, '<del>$1</del>')
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" data-ext>$1</a>');
+  return s.replace(/\u0000(\d+)\u0000/g, (m, k) => '<code>' + codes[k] + '</code>');
+}
+function md(src) {
+  const out = [], L = src.replace(/\r/g, '').split('\n');
+  for (let i = 0; i < L.length; i++) {
+    let l = L[i];
+    if (/^```/.test(l)) { const b = []; while (++i < L.length && !/^```/.test(L[i])) b.push(L[i]); out.push('<pre><code>' + esc(b.join('\n')) + '</code></pre>'); continue; }
+    let m;
+    if ((m = l.match(/^(#{1,6})\s+(.*)/))) { out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); continue; }
+    if (/^(---|\*\*\*)\s*$/.test(l)) { out.push('<hr>'); continue; }
+    if (/^>\s?/.test(l)) { const b = []; while (i < L.length && /^>\s?/.test(L[i])) b.push(L[i++].replace(/^>\s?/, '')); i--; out.push('<blockquote>' + md(b.join('\n')) + '</blockquote>'); continue; }
+    if (/^\s*([-*+]|\d+\.)\s+/.test(l)) {
+      const ol = /^\s*\d+\./.test(l), b = [];
+      while (i < L.length && /^\s*([-*+]|\d+\.)\s+/.test(L[i])) b.push(L[i++].replace(/^\s*([-*+]|\d+\.)\s+/, '')); i--;
+      out.push((ol ? '<ol>' : '<ul>') + b.map((x) => '<li>' + inline(x.replace(/^\[( |x)\]\s*/i, (m, c) => (c === ' ' ? '☐ ' : '☑ '))) + '</li>').join('') + (ol ? '</ol>' : '</ul>')); continue;
+    }
+    if (/^\|.*\|\s*$/.test(l) && /^\|?[\s:-]+\|/.test(L[i + 1] || '')) {
+      const row = (r, t) => '<tr>' + r.replace(/^\||\|\s*$/g, '').split('|').map((c) => `<${t}>${inline(c.trim())}</${t}>`).join('') + '</tr>';
+      let h = '<table>' + row(l, 'th'); i += 2; while (i < L.length && /^\|/.test(L[i])) h += row(L[i++], 'td'); i--; out.push(h + '</table>'); continue;
+    }
+    if (!l.trim()) continue;
+    const p = [l]; while (i + 1 < L.length && L[i + 1].trim() && !/^(#|```|>|\s*([-*+]|\d+\.)\s|\|)/.test(L[i + 1])) p.push(L[++i]);
+    out.push('<p>' + inline(p.join('\n')).replace(/\n/g, '<br>') + '</p>');
+  }
+  return out.join('\n');
+}
+const render = () => { $('#view').innerHTML = md($('#src').value); };
+const setName = () => { $('#name').textContent = (path ? path.split('/').pop() : 'Без имени.md') + (dirty ? ' — изменён' : ''); nimbus.window.setTitle((path ? path.split('/').pop() : 'Markdown') + (dirty ? ' •' : '')); };
+function load(text, p) { $('#src').value = text; path = p; dirty = false; render(); setName(); }
+$('#src').addEventListener('input', () => { dirty = true; render(); setName(); nimbus.storage.set('draft', $('#src').value); });
+$('#view').addEventListener('click', (e) => { const a = e.target.closest('a[data-ext]'); if (a) { e.preventDefault(); nimbus.openUrl(a.href); } });
+$('#open').onclick = async () => { const [f] = await nimbus.files.open({ accept: ['md', 'markdown', 'txt'] }); if (f) load(await f.data.text(), f.path); };
+async function saveAs() { const p = await nimbus.files.save(path ? path.split('/').pop() : 'Без имени.md', $('#src').value); if (p) { path = p; dirty = false; setName(); } }
+$('#saveAs').onclick = saveAs;
+$('#save').onclick = async () => {
+  if (!path) return saveAs();
+  try { await nimbus.files.write(path, $('#src').value); dirty = false; setName(); nimbus.toast('Сохранено'); }
+  catch (e) { if (e.code === 'EPERM') return saveAs(); nimbus.toast(e.message); }
+};
+document.querySelectorAll('.seg button').forEach((b) => (b.onclick = () => { document.body.className = b.dataset.v === 'split' ? '' : b.dataset.v; document.querySelectorAll('.seg button').forEach((x) => x.classList.toggle('on', x === b)); }));
+addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); $('#save').click(); } if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); $('#open').click(); } });
+nimbus.onOpen(async (f) => load(await f.data.text(), f.path));
+nimbus.storage.get('draft', '# Привет!\n\nЭто **Markdown**-редактор. Слева текст, справа результат.\n\n- списки\n- `код`\n- [ссылки](https://example.org)\n\n| A | B |\n|---|---|\n| 1 | 2 |\n').then((t) => { if (!path) { $('#src').value = t; render(); setName(); } });
+</script>
+</body></html>

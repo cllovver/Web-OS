@@ -98,7 +98,7 @@ export async function boot(onStep = () => {}) {
   P.define('notifyd', { desc: 'Доставка запланированных уведомлений, будильников и напоминаний', critical: true, start: (p) => p.setInterval(() => sys.users.current && sys.notify.tick(), 5000) });
   P.define('powerd', { desc: 'Простой, отключение дисплея и автоблокировка', critical: true, start: (p) => p.setInterval(() => sys.power.tick(), 5000) });
   P.define('shieldd', { desc: 'Защита Shield в реальном времени: проверка каждого сохраняемого файла', start: () => {} });
-  P.define('updated', { desc: 'Проверка обновлений системы и приложений', start: (p) => { const run = () => sys.update.due() && sys.update.check().catch((e) => log.warn('update', e.message)); p.setTimeout(run, 8000); p.setInterval(run, 10 * 60e3); } });
+  P.define('updated', { desc: 'Проверка обновлений системы и приложений', start: (p) => { const run = () => { if (sys.update.due()) { sys.update.check().catch((e) => log.warn('update', e.message)); sys.apps.autoUpdate().catch(() => {}); } }; p.setTimeout(run, 8000); p.setInterval(run, 10 * 60e3); } });
   P.define('trashd', { desc: 'Автоматическая очистка старых объектов в Корзине', start: (p) => { const run = async () => { const d = sys.users.current && sys.settings.get('finder.trashDays'); if (d) { const n = await sys.fs.emptyTrash(d * 86400e3).catch(() => 0); if (n) log.info('trash', `Удалено из Корзины: ${n}`); } }; p.setTimeout(run, 20000); p.setInterval(run, 3600e3); } });
   P.define('sessiond', { desc: 'Сохранение открытых окон для восстановления сеанса', start: (p) => p.setInterval(() => sys.shell?.saveSession?.(), 20000) });
   for (const name of ['notifyd', 'powerd', 'shieldd', 'updated', 'trashd', 'sessiond']) await P.start(name).catch(() => {});

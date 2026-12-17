@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Холст</title>
+<style>
+body { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+.bar { display: flex; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line); align-items: center; flex-wrap: wrap; }
+.sw { width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid transparent; }
+.sw.on { border-color: var(--fg); }
+.tool.on { background: var(--accent); color: #fff; }
+.sep { width: 1px; height: 22px; background: var(--line); }
+input[type=range] { width: 90px; } input[type=color] { width: 32px; height: 30px; padding: 0; border: 0; background: none; }
+.wrap { flex: 1; min-height: 0; display: grid; place-items: center; background: var(--fill); overflow: auto; }
+canvas { background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.2); touch-action: none; max-width: 100%; max-height: 100%; }
+</style></head>
+<body>
+<div class="bar">
+  <button class="tool on" data-t="pen">Кисть</button><button class="tool" data-t="line">Линия</button><button class="tool" data-t="rect">Рамка</button><button class="tool" data-t="fill">Заливка</button><button class="tool" data-t="eraser">Ластик</button>
+  <span class="sep"></span><span id="sws"></span><input type="color" id="pick" value="#1d1d1f" aria-label="Свой цвет">
+  <input type="range" id="size" min="1" max="60" value="6" aria-label="Толщина">
+  <span class="sep"></span><button id="undo">Отменить</button><button id="clear">Очистить</button>
+  <span class="sep"></span><button id="open">Открыть…</button><button id="save" class="primary">Сохранить PNG</button>
+</div>
+<div class="wrap"><canvas id="c" width="1200" height="800"></canvas></div>
+<script src="paint.js"></script>
+</body></html>

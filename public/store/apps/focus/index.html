@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Фокус</title>
+<style>
+body { height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; -webkit-user-select: none; user-select: none; }
+.modes { display: flex; gap: 6px; }
+.modes button.on { background: var(--accent); color: #fff; }
+.ring { position: relative; width: min(60vw, 60vh, 260px); aspect-ratio: 1; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 8; }
+.ring .bg { stroke: var(--fill); } .ring .fg { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .5s linear; }
+.time { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(32px, 11vmin, 56px); font-weight: 300; font-variant-numeric: tabular-nums; }
+.ctl { display: flex; gap: 8px; }
+.ctl button { min-width: 110px; min-height: 40px; }
+.stats { color: var(--fg2); font-size: 13px; text-align: center; }
+label { color: var(--fg2); font-size: 13px; display: flex; gap: 8px; align-items: center; }
+input[type=number] { width: 64px; }
+</style></head>
+<body>
+<div class="modes"><button data-m="work" class="on">Работа</button><button data-m="short">Перерыв</button><button data-m="long">Длинный перерыв</button></div>
+<div class="ring"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" cx="50" cy="50" r="44" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg><div class="time">25:00</div></div>
+<div class="ctl"><button class="primary" id="go">Старт</button><button id="reset">Сброс</button></div>
+<label>Работа, мин <input type="number" id="len" min="1" max="120" value="25"></label>
+<div class="stats" id="stats"></div>
+<script>
+const LEN = { work: 25, short: 5, long: 15 };
+let mode = 'work', left = 25 * 60, total = left, timer = null, endAt = 0, stats = { day: '', done: 0, minutes: 0 };
+const $ = (s) => document.querySelector(s);
+const fmt = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+function draw() {
+  $('.time').textContent = fmt(left);
+  $('.fg').style.strokeDashoffset = String(276.5 * (1 - left / total));
+  $('#go').textContent = timer ? 'Пауза' : left < total ? 'Продолжить' : 'Старт';
+  nimbus.window.setTitle(timer ? fmt(left) + ' — Фокус' : 'Фокус');
+  $('#stats').textContent = 'Сегодня: ' + stats.done + ' сесс. · ' + stats.minutes + ' мин фокуса';
+}
+function setMode(m) { mode = m; stop(); total = left = LEN[m] * 60; document.querySelectorAll('.modes button').forEach((b) => b.classList.toggle('on', b.dataset.m === m)); draw(); }
+function stop() { clearInterval(timer); timer = null; }
+function tick() {
+  left = Math.max(0, Math.round((endAt - Date.now()) / 1000));
+  if (left === 0) {
+    stop();
+    if (mode === 'work') { stats.done++; stats.minutes += LEN.work; nimbus.storage.set('stats', stats); }
+    nimbus.notify(mode === 'work' ? 'Время отдохнуть' : 'Пора за работу', mode === 'work' ? 'Сессия фокуса закончена.' : 'Перерыв закончился.').catch(() => nimbus.toast('Время вышло'));
+    setMode(mode === 'work' ? (stats.done % 4 === 0 ? 'long' : 'short') : 'work');
+    return;
+  }
+  draw();
+}
+$('#go').onclick = () => { if (timer) { stop(); draw(); return; } endAt = Date.now() + left * 1000; timer = setInterval(tick, 250); draw(); };
+$('#reset').onclick = () => setMode(mode);
+document.querySelectorAll('.modes button').forEach((b) => (b.onclick = () => setMode(b.dataset.m)));
+$('#len').onchange = (e) => { LEN.work = Math.max(1, Math.min(120, +e.target.value || 25)); nimbus.storage.set('len', LEN.work); if (mode === 'work') setMode('work'); };
+addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); $('#go').click(); } });
+(async () => {
+  const today = new Date().toDateString();
+  const s = await nimbus.storage.get('stats', null);
+  stats = s && s.day === today ? s : { day: today, done: 0, minutes: 0 };
+  LEN.work = await nimbus.storage.get('len', 25); $('#len').value = LEN.work;
+  setMode('work');
+})();
+</script>
+</body></html>

@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Дела</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<aside><h3>Списки</h3><nav id="lists"></nav><button id="addList">+ Новый список</button></aside>
+<main>
+  <header><h1 id="title"></h1><span id="count"></span></header>
+  <form id="add"><input id="text" placeholder="Новое дело" autocomplete="off" aria-label="Новое дело"><input id="due" type="date" aria-label="Срок"><button class="primary">Добавить</button></form>
+  <ul id="items"></ul>
+  <footer><label><input type="checkbox" id="showDone" checked> Показывать выполненные</label><button id="clear">Удалить выполненные</button></footer>
+</main>
+<script src="app.js"></script>
+</body></html>

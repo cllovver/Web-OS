@@ -125,7 +125,7 @@ export class AppManager {
   }
 
   // ---------- install / remove / update ----------
-  async install(entry, files, source = 'store') {
+  async install(entry, files, source = 'store', { auto = false } = {}) {
     if (!entry?.id || !/^[a-z0-9][a-z0-9.-]{1,60}$/.test(entry.id)) throw err('EINVAL', 'неверный идентификатор приложения');
     if (this.builtin.has(entry.id)) {
       await sys.users.withAdmin(() => sys.settings.set('apps.hidden', sys.settings.get('apps.hidden').filter((x) => x !== entry.id)), `Установка «${entry.name}»`);
@@ -134,7 +134,7 @@ export class AppManager {
     }
     if (source === 'local' && !sys.settings.get('apps.allowUnsigned')) throw err('EPERM', 'установка приложений не из App Store запрещена (Настройки → Конфиденциальность и безопасность)');
     const manifest = { name: entry.name, version: entry.version || '1.0.0', developer: entry.developer || 'неизвестный разработчик', desc: entry.desc || '', category: entry.category || 'utilities', permissions: entry.permissions || [], handles: entry.handles || [], entry: entry.entry || 'index.html', icon: entry.icon || null, window: entry.window || {}, singleInstance: !!entry.singleInstance };
-    await sys.users.withAdmin(async () => {
+    const run = async () => {
       await this.quit(entry.id);
       const dir = join(APPDIR, entry.id);
       await sys.fs.remove(dir, { sys: true }).catch(() => {});
@@ -147,7 +147,9 @@ export class AppManager {
       const was = this.installed[entry.id];
       this.installed[entry.id] = { manifest, installed: was?.installed || Date.now(), updated: Date.now(), source };
       await kv.setSynced('apps.installed', this.installed);
-    }, `Установка «${entry.name}»`);
+    };
+    // An automatic update of an app the administrator already installed needs no password (as on macOS).
+    if (auto && this.installed[entry.id]?.source === 'store') await run(); else await sys.users.withAdmin(run, `Установка «${entry.name}»`);
     sys.log?.notice('apps', `Установлено: ${entry.name} ${manifest.version}`);
     this.bus.emit('apps', { op: 'install', id: entry.id });
     return this.get(entry.id);
@@ -192,7 +194,7 @@ export class AppManager {
     const cat = await this.catalog();
     return cat.filter((c) => this.installed[c.id] && cmpVer(c.version, this.installed[c.id].manifest.version) > 0);
   }
-  async installFromStore(entry) {
+  async installFromStore(entry, opts) {
     if (this.builtin.has(entry.id)) return this.install(entry, {});
     const files = {};
     for (const f of entry.files || ['index.html']) {
@@ -200,7 +202,15 @@ export class AppManager {
       if (!r.ok) throw err('ENETDOWN', `не удалось загрузить ${f}`);
       files[f] = await r.blob();
     }
-    return this.install(entry, files, 'store');
+    return this.install(entry, files, 'store', opts);
+  }
+  // Called by the updated service: quietly update store apps when Settings → Apps → auto-update is on.
+  async autoUpdate() {
+    if (!sys.users.current || !sys.settings.get('apps.autoUpdate')) return [];
+    const done = [];
+    for (const e of await this.updatesAvailable()) { try { await this.installFromStore(e, { auto: true }); done.push(e.name); } catch (x) { sys.log?.warn('apps', `Обновление ${e.name}: ${x.message}`); } }
+    if (done.length) sys.notify?.post({ app: 'appstore', title: 'Приложения обновлены', body: done.join(', '), icon: 'download' });
+    return done;
   }
   async startupItems() {
     for (const id of sys.settings.get('apps.startup')) if (this.get(id)) this.launch(id, {}, { silent: true }).catch(() => {});

@@ -515,6 +515,66 @@ def('store', { group: 'apps', aliases: ['appstore', 'brew', 'apt', 'apt-get', 'n
   if (sub === 'info') { const e = cat.find((x) => x.id === a[0]); if (!e) return 1; c.out(JSON.stringify(e, null, 2) + '\n'); return; }
   throw new UsageError(`неизвестная подкоманда ${sub}`);
 });
+const TRANSLIT = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sch', ы: 'y', э: 'e', ю: 'yu', я: 'ya' };
+export const appSlug = (name) => [...name.toLowerCase()].map((ch) => TRANSLIT[ch] ?? ch).join('').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'app';
+const SDK_TEMPLATE = (name) => `<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>${name}</title>
+<style>
+  body { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+</style></head>
+<body>
+<h1>${name}</h1>
+<p>Это шаблон приложения Nimbus. Откройте index.html в редакторе и меняйте как хотите.</p>
+<div class="row">
+  <button class="primary" id="count">Нажато: 0</button>
+  <button id="note">Уведомление</button>
+  <button id="save">Сохранить файл…</button>
+</div>
+<script>
+  // nimbus.* — SDK системы. Справка: man sdk (в Терминале) или Справка → Для разработчиков.
+  let n = 0;
+  nimbus.storage.get('count', 0).then((v) => { n = v; show(); });
+  const show = () => { document.getElementById('count').textContent = 'Нажато: ' + n; };
+  document.getElementById('count').onclick = () => { n++; show(); nimbus.storage.set('count', n); };
+  document.getElementById('note').onclick = () => nimbus.notify('${name}', 'Привет из приложения!').catch((e) => nimbus.toast(e.message));
+  document.getElementById('save').onclick = () => nimbus.files.save('${name}.txt', 'Нажато раз: ' + n);
+  nimbus.onTheme((t) => console.log('Тема:', t.dark ? 'тёмная' : 'светлая'));
+</script>
+</body></html>
+`;
+def('sdk', { group: 'dev', summary: 'Создать и установить своё приложение Nimbus', usage: 'sdk new Название [папка]\nsdk install папка\nsdk docs', desc: `Приложение Nimbus — папка с manifest.json и index.html (плюс скрипты, стили, картинки; ссылки на них — относительные, например app.js). Приложение работает в изолированном фрейме без доступа к хранилищу Nimbus и к другим приложениям, а с системой говорит через объект nimbus (все методы возвращают Promise):
+• nimbus.storage.get(ключ, по_умолчанию) / set(ключ, значение) / remove(ключ) / keys() — данные приложения (до 5 МБ).
+• nimbus.files.open({accept, multiple}) и nimbus.files.save(имя, данные) — диалоги открытия и сохранения; files.read / readText / write / list(путь) — нужно разрешение «files».
+• nimbus.onOpen(f => …) — файл, открытый в приложении из Finder (если тип указан в handles).
+• nimbus.notify(заголовок, текст) — разрешение «notifications»; nimbus.toast(текст).
+• nimbus.clipboard.writeText(текст) / readText() — для чтения нужно разрешение «clipboard».
+• nimbus.window.setTitle(текст) / resize(ш, в) / close(); nimbus.openUrl(ссылка).
+• nimbus.theme {dark, accent}, nimbus.onTheme(f), nimbus.app, nimbus.user; CSS-переменные --accent, --bg, --fg, --fg2, --fill, --line.
+• nimbus.permissions.status(имя) / request(имя, причина).
+manifest.json: id (латиница, цифры, точка, дефис), name, version, developer, desc, category, permissions (network, files, notifications, camera, microphone, location, clipboard), handles (расширения файлов), entry (по умолчанию index.html), icon, window {width, height}. Без разрешения network приложению запрещены любые запросы в интернет.`, limit: 'Импорт ES-модулей между файлами приложения не поддерживается: используйте обычные скрипты (<script src="app.js">) или соберите код в один файл.', examples: [['sdk new Привет', 'создаст ~/Developer/Привет'], ['sdk install ~/Developer/Привет', 'установит его'], ['launch privet', 'запустит']] }, async (c) => {
+  const [sub, ...a] = c.args;
+  if (sub === 'docs') { await sys.apps.launch('help', { topic: 'cmd:sdk' }); return; }
+  if (sub === 'install') {
+    if (!a[0]) throw new UsageError('нужна папка приложения');
+    const app = await sys.apps.installFromFolder(c.resolve(a[0]));
+    c.out(`Установлено: ${app.name} (${app.id}). Запуск: launch ${app.id}\n`); return;
+  }
+  if (sub === 'new') {
+    const name = a[0]; if (!name) throw new UsageError('нужно название приложения');
+    const dir = a[1] ? c.resolve(a[1]) : `${sys.fs.home()}/Developer/${name}`;
+    if (await sys.fs.exists(dir)) throw new Error(`${dir} уже существует`);
+    await sys.fs.mkdirp(dir);
+    const id = appSlug(name);
+    await sys.fs.write(`${dir}/manifest.json`, JSON.stringify({ id, name, version: '1.0.0', developer: sys.users.current?.fullName || 'Я', desc: 'Моё приложение', category: 'utilities', permissions: ['notifications'], handles: [], entry: 'index.html', icon: 'icon.svg', window: { width: 520, height: 420 } }, null, 2) + '\n');
+    await sys.fs.write(`${dir}/index.html`, SDK_TEMPLATE(name));
+    await sys.fs.write(`${dir}/icon.svg`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="#6366f1"/><text x="32" y="43" font-size="30" font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle" fill="#fff">${name[0].toUpperCase().replace(/[<&]/g, '')}</text></svg>\n`);
+    c.out(`Создано ${dir}: manifest.json, index.html, icon.svg\nДальше: edit ${dir}/index.html, затем sdk install ${dir}\n`);
+    if (!sys.settings.get('apps.allowUnsigned')) c.out(c.color('33', 'Для установки сначала разрешите приложения не из App Store: sudo settings set apps.allowUnsigned true\n'));
+    return;
+  }
+  throw new UsageError(sub ? `неизвестная подкоманда ${sub}` : 'укажите подкоманду: new, install или docs');
+});
 def('softwareupdate', { group: 'system', aliases: ['update'], summary: 'Проверить и установить обновление Nimbus', usage: 'softwareupdate [-l] [-i]', opts: [['-l', 'проверить'], ['-i', 'установить']] }, async (c) => {
   const r = await sys.update.check({ quiet: true });
   const s = sys.update.status();
