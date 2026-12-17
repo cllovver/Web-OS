@@ -122,7 +122,7 @@ export const controlCenter = toggle('cc', () => {
         tog('bluetooth', 'Bluetooth', navigator.bluetooth ? 'Devices' : 'Unavailable', false, () => { closePanel(); sys.apps.launch('settings', { pane: 'bluetooth' }); }),
         tog('airplay', 'Sharing', 'Link to a file', false, () => { closePanel(); sys.apps.launch('finder'); })),
       h('div', { class: 'cc-tile' },
-        tog('moon', 'Do Not Disturb', dnd ? (sys.notify.focus?.until ? 'until ' + new Date(sys.notify.focus.until).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : 'On') : 'Off', dnd, (b) => {
+        tog('moon', 'Do Not Disturb', dnd ? (sys.notify.focus?.until ? 'until ' + new Date(sys.notify.focus.until).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : 'On') : 'Off', dnd, (b) => {
           if (dnd) { sys.notify.setFocus(null); return setSetting('notify.dnd', false); }
           menu([
             { label: 'For 1 hour', action: () => { sys.notify.setFocus(60); render(); } },
@@ -209,11 +209,11 @@ export const notificationCenter = toggle('nc', () => {
     const alarms = sys.notify.scheduled.filter((x) => x.alarm).sort((a, z) => a.at - z.at)[0];
     fill(widgets,
       h('div', { class: 'nc-w', style: { gridColumn: '1 / -1', cursor: 'pointer' }, onclick: () => { closePanel(); sys.apps.launch('calendar'); } }, h('span', { class: 'xs muted' }, 'TODAY'),
-        events.length ? events.slice(0, 3).map((e) => h('div', { class: 'row-flex', style: { gap: '6px', marginTop: '4px' } }, h('i', { style: { width: '3px', alignSelf: 'stretch', borderRadius: '2px', background: e.color || 'var(--accent)' } }), h('span', { class: 'grow ellipsis' }, e.title), h('span', { class: 'xs muted num' }, e.allDay ? 'all day' : new Date(e.start).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })))) : h('div', { class: 'small muted', style: { marginTop: '4px' } }, 'No events')),
-      ...clocks.map((tz) => h('div', { class: 'nc-w' }, h('span', { class: 'xs muted ellipsis', style: { display: 'block' } }, tz.split('/').pop().replace(/_/g, ' ')), h('b', { class: 'num' }, new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: tz })))),
+        events.length ? events.slice(0, 3).map((e) => h('div', { class: 'row-flex', style: { gap: '6px', marginTop: '4px' } }, h('i', { style: { width: '3px', alignSelf: 'stretch', borderRadius: '2px', background: e.color || 'var(--accent)' } }), h('span', { class: 'grow ellipsis' }, e.title), h('span', { class: 'xs muted num' }, e.allDay ? 'all day' : new Date(e.start).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })))) : h('div', { class: 'small muted', style: { marginTop: '4px' } }, 'No events')),
+      ...clocks.map((tz) => h('div', { class: 'nc-w' }, h('span', { class: 'xs muted ellipsis', style: { display: 'block' } }, tz.split('/').pop().replace(/_/g, ' ')), h('b', { class: 'num' }, new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZone: tz })))),
       usage?.quota ? h('div', { class: 'nc-w' }, h('span', { class: 'xs muted' }, 'Storage'), h('b', {}, humanSize(usage.quota - usage.used)), h('span', { class: 'xs muted' }, 'free')) : null,
       b ? h('div', { class: 'nc-w' }, h('span', { class: 'xs muted' }, 'Battery'), h('b', {}, Math.round(b.level * 100) + ' %'), h('span', { class: 'xs muted' }, b.charging ? 'charging' : 'on battery')) : null,
-      alarms ? h('div', { class: 'nc-w' }, h('span', { class: 'xs muted' }, 'Alarm'), h('b', { class: 'num' }, new Date(alarms.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })), h('span', { class: 'xs muted ellipsis' }, alarms.title)) : null);
+      alarms ? h('div', { class: 'nc-w' }, h('span', { class: 'xs muted' }, 'Alarm'), h('b', { class: 'num' }, new Date(alarms.at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })), h('span', { class: 'xs muted ellipsis' }, alarms.title)) : null);
   };
   const render = () => {
     const items = sys.notify.history;
@@ -229,7 +229,7 @@ export const notificationCenter = toggle('nc', () => {
       h('button', { class: ['tb', sys.notify.dndActive() && 'on'], 'data-tip': 'Do Not Disturb', html: svgSym('moon'), onclick: (e) => { const on = !sys.notify.dndActive(); if (!on) sys.notify.setFocus(null); setSetting('notify.dnd', on); e.currentTarget.classList.toggle('on', on); } }),
       h('button', { class: 'tb', 'data-tip': 'Notification Settings', html: svgSym('settings'), onclick: () => { closePanel(); sys.apps.launch('settings', { pane: 'notifications' }); } }),
       h('button', { class: 'btn sm', onclick: () => sys.notify.clear() }, 'Clear All')),
-    h('div', { class: 'nc-date' }, h('span', { class: 'muted' }, d.toLocaleDateString('ru-RU', { weekday: 'long' })), h('b', {}, d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }))),
+    h('div', { class: 'nc-date' }, h('span', { class: 'muted' }, d.toLocaleDateString('en-US', { weekday: 'long' })), h('b', {}, d.toLocaleDateString('en-US', { day: 'numeric', month: 'long' }))),
     widgets, list);
   render(); renderWidgets();
   const off = sys.bus.on('notify', () => render());
@@ -248,7 +248,7 @@ export const launchpad = toggle('launchpad', () => {
     const all = sys.apps.all();
     const present = new Set(all.map((a) => a.category || 'other'));
     cats.replaceChildren(...Object.entries(CATS).filter(([k]) => k === 'all' || present.has(k)).map(([k, v]) => h('button', { class: cat === k && 'on', onclick: () => { cat = k; render(); } }, v)));
-    const list = all.filter((a) => (cat === 'all' || (a.category || 'other') === cat) && (!q || a.name.toLowerCase().includes(q))).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+    const list = all.filter((a) => (cat === 'all' || (a.category || 'other') === cat) && (!q || a.name.toLowerCase().includes(q))).sort((a, b) => a.name.localeCompare(b.name, 'en-US'));
     grid.replaceChildren(...list.map((a) => {
       const b = h('button', { class: 'lp-app', dataset: { app: a.id }, onclick: () => { closePanel(); sys.apps.launch(a.id).catch((x) => sys.shell.toastError(x)); } }, h('div', { class: 'lp-ico', html: appIcon(a.icon) }), h('span', {}, a.name));
       b.addEventListener('contextmenu', (e) => {
@@ -318,7 +318,7 @@ export function initScreensaver() {
     if (!on || el) return;
     const time = h('div', { class: 'ss-time' }), date = h('div', { class: 'ss-date' });
     el = h('div', { id: 'screensaver', 'aria-hidden': 'true' }, h('div', { class: 'ss-drift' }, time, date));
-    const tick = () => { const d = new Date(); time.textContent = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); date.textContent = d.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }); };
+    const tick = () => { const d = new Date(); time.textContent = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }); date.textContent = d.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' }); };
     tick(); t = setInterval(tick, 5000);
     document.body.append(el);
     setTimeout(() => { el?.addEventListener('pointerdown', stop, { once: true }); }, 400);

@@ -35,7 +35,7 @@ const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() ==
 const firstDay = () => sys.settings.get('time.firstDay') ?? 1;
 const startOfWeek = (d) => { const s = startOfDay(d); return addDays(s, -((s.getDay() - firstDay() + 7) % 7)); };
 const pad = (n) => String(n).padStart(2, '0');
-const fmtTime = (d) => d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', hour12: !sys.settings.get('time.hour24') });
+const fmtTime = (d) => d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: !sys.settings.get('time.hour24') });
 const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const isoLocal = (d) => `${isoDate(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const weekdayNames = () => { const base = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; return [...base.slice(firstDay()), ...base.slice(0, firstDay())]; };
@@ -182,7 +182,7 @@ export async function syncReminders() {
   list.sort((a, b) => a.at - b.at);
   for (const { ev, o, at } of list.slice(0, 60)) {
     await sys.notify.schedule({ id: `cal:${ev.id}:${o.start.getTime()}`, app: 'calendar', icon: 'calendar', at, title: ev.title,
-      body: (ev.allDay ? o.start.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + ', all day' : `${sameDay(o.start, new Date(at)) ? 'Today' : o.start.toLocaleDateString('en-US', { day: 'numeric', month: 'long' })}, ${fmtTime(o.start)}`) + (ev.location ? ` · ${ev.location}` : '') });
+      body: (ev.allDay ? o.start.toLocaleDateString('en-US', { day: 'numeric', month: 'long' }) + ', all day' : `${sameDay(o.start, new Date(at)) ? 'Today' : o.start.toLocaleDateString('en-US', { day: 'numeric', month: 'long' })}, ${fmtTime(o.start)}`) + (ev.location ? ` · ${ev.location}` : '') });
   }
 }
 sys.bus?.on('scheduled-fired', (d) => { if (String(d.id).startsWith('cal:')) syncReminders(); });
@@ -289,7 +289,7 @@ class Calendar {
       this.titleEl.innerHTML = `<b>${MONTHS[s.getMonth()]}</b> ${s.getFullYear()}${s.getMonth() !== e.getMonth() ? ' – ' + MONTHS[e.getMonth()].toLowerCase() : ''}`;
       this.renderTimeGrid(s, 7);
     } else {
-      this.titleEl.innerHTML = `<b>${d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}</b> ${d.getFullYear()} <span class="muted">${d.toLocaleDateString('ru-RU', { weekday: 'long' })}</span>`;
+      this.titleEl.innerHTML = `<b>${d.toLocaleDateString('en-US', { day: 'numeric', month: 'long' })}</b> ${d.getFullYear()} <span class="muted">${d.toLocaleDateString('en-US', { weekday: 'long' })}</span>`;
       this.renderTimeGrid(d, 1);
     }
     this.keepFocus();
@@ -363,8 +363,8 @@ class Calendar {
     // a compact card next to the event (the full editor opens on double-click or "Edit")
     this.info?.remove();
     const ev = o.ev;
-    const when = ev.allDay ? o.start.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }) + (o.end - o.start > DAY ? ' – ' + addDays(o.end, -1).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : '')
-      : `${o.start.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}, ${fmtTime(o.start)} – ${fmtTime(o.end)}`;
+    const when = ev.allDay ? o.start.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' }) + (o.end - o.start > DAY ? ' – ' + addDays(o.end, -1).toLocaleDateString('en-US', { day: 'numeric', month: 'long' }) : '')
+      : `${o.start.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })}, ${fmtTime(o.start)} – ${fmtTime(o.end)}`;
     const card = h('div', { class: 'cal-info', style: { '--c': this.color(o) } },
       h('div', { class: 'row-flex' }, h('i', { class: 'cal-dot' }), h('b', { class: 'grow' }, ev.title || 'Untitled'), h('button', { class: 'tb', 'aria-label': 'Close', html: svgSym('x'), onclick: () => card.remove() })),
       h('div', { class: 'small' }, when),
@@ -393,7 +393,7 @@ class Calendar {
     const today = new Date();
     const cols = Array.from({ length: days }, (_, i) => addDays(start, i));
     const head = h('div', { class: 'cal-tg-head', style: { '--n': days } }, h('span'), cols.map((d) => h('button', { class: ['cal-tg-day', sameDay(d, today) && 'today'], onclick: () => this.go(d, 'day') },
-      h('span', { class: 'small muted' }, d.toLocaleDateString('ru-RU', { weekday: 'short' })), h('b', { class: 'cal-tg-num' }, d.getDate()))));
+      h('span', { class: 'small muted' }, d.toLocaleDateString('en-US', { weekday: 'short' })), h('b', { class: 'cal-tg-num' }, d.getDate()))));
     const adRow = h('div', { class: 'cal-tg-allday', style: { '--n': days } }, h('span', { class: 'xs muted cal-tg-adl' }, 'all day'), cols.map((d) => {
       const cell = h('div', { class: 'cal-tg-adcell', ondblclick: () => this.newEvent(d, true) }, allDay.filter((o) => o.start < addDays(d, 1) && o.end > d).map((o) => this.chip(o)));
       this.dropTarget(cell, d, true);
@@ -539,7 +539,7 @@ class Calendar {
       .map((e) => occurrences(e, now, new Date(now.getTime() + 366 * DAY))[0] || { ev: e, start: new Date(e.start), end: new Date(e.end) })
       .sort((a, b) => a.start - b.start);
     fill(this.main, hits.length ? h('div', { class: 'cal-results' }, hits.map((o) => h('button', { class: 'cal-result', style: { '--c': this.color(o) }, onclick: () => { this.search.querySelector('input').value = ''; this.query = ''; this.go(o.start, 'day'); }, ondblclick: () => this.edit(o) },
-      h('i', { class: 'cal-dot' }), h('div', { class: 'grow' }, h('b', {}, o.ev.title), h('div', { class: 'small muted' }, [o.start.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }), o.ev.allDay ? 'all day' : fmtTime(o.start), o.ev.location].filter(Boolean).join(' · ')))))) : h('div', { class: 'empty' }, sym('search'), 'Nothing found'));
+      h('i', { class: 'cal-dot' }), h('div', { class: 'grow' }, h('b', {}, o.ev.title), h('div', { class: 'small muted' }, [o.start.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' }), o.ev.allDay ? 'all day' : fmtTime(o.start), o.ev.location].filter(Boolean).join(' · ')))))) : h('div', { class: 'empty' }, sym('search'), 'Nothing found'));
   }
 
   // ---------------------------------------------------------------- editing

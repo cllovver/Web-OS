@@ -25,8 +25,8 @@ export function verifyPassword(pw, stored) {
 }
 
 export function checkStrength(pw) {
-  if (typeof pw !== 'string' || pw.length < 8) return 'Пароль должен быть не короче 8 символов';
-  if (pw.length > 256) return 'Пароль слишком длинный';
+  if (typeof pw !== 'string' || pw.length < 8) return 'The password must be at least 8 characters';
+  if (pw.length > 256) return 'The password is too long';
   return null;
 }
 

@@ -15,7 +15,7 @@ function ask(q) {
     rl.question(q, (a) => { rl.close(); process.stdout.write('\n'); resolve(a); });
   });
 }
-const a = process.env.NIMBUS_PASSWORD || await ask('Новый пароль: ');
-const b = process.env.NIMBUS_PASSWORD || await ask('Ещё раз: ');
-if (a !== b) { console.error('Пароли не совпадают'); process.exit(1); }
-try { new Auth(dataDir).setPassword(a); console.log('Пароль сохранён.'); } catch (e) { console.error(e.message); process.exit(1); }
+const a = process.env.NIMBUS_PASSWORD || await ask('New password: ');
+const b = process.env.NIMBUS_PASSWORD || await ask('Again: ');
+if (a !== b) { console.error("The passwords don't match"); process.exit(1); }
+try { new Auth(dataDir).setPassword(a); console.log('Password saved.'); } catch (e) { console.error(e.message); process.exit(1); }

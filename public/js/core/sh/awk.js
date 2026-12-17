@@ -221,7 +221,7 @@ export async function runAwk(src, inputs, { FS = ' ', vars = {}, out, writeFile 
       case 'sin': return Math.sin(num(await v(0))); case 'cos': return Math.cos(num(await v(0))); case 'atan2': return Math.atan2(num(await v(0)), num(await v(1)));
       case 'rand': return Math.random(); case 'srand': return 0;
       case 'systime': return Math.floor(Date.now() / 1000);
-      case 'strftime': return new Date((a.length > 1 ? num(await v(1)) : Date.now() / 1000) * 1000).toLocaleString('ru');
+      case 'strftime': return new Date((a.length > 1 ? num(await v(1)) : Date.now() / 1000) * 1000).toLocaleString('en-US');
       case 'system': throw new AwkError('system() is not available in Nimbus');
     }
   }

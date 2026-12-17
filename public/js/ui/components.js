@@ -256,7 +256,7 @@ export function sortableTable(cols, rows, { onRow, onDbl, onContext: ctx, sort: 
     thead.replaceChildren(h('tr', {}, cols.map((c) => h('th', { class: ['sortable', c.r && 'r'], style: { width: c.w }, onclick: () => { sort = { key: c.key, desc: sort.key === c.key ? !sort.desc : !!c.descFirst }; render(); } }, c.label, sort.key === c.key ? sym(sort.desc ? 'chevron-down' : 'chevron-up') : null))));
     const col = cols.find((c) => c.key === sort.key);
     const v = (r) => col?.sortValue ? col.sortValue(r) : r[sort.key];
-    const sorted = [...rows].sort((a, b) => { const x = v(a), y = v(b); const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), 'ru', { numeric: true }); return sort.desc ? -c : c; });
+    const sorted = [...rows].sort((a, b) => { const x = v(a), y = v(b); const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), 'en-US', { numeric: true }); return sort.desc ? -c : c; });
     tbody.replaceChildren(...sorted.map((r) => {
       const tr = h('tr', { class: selected?.(r) ? 'sel' : '' }, cols.map((c) => h('td', { class: c.r ? 'r' : '', title: typeof r[c.key] === 'string' ? r[c.key] : '' }, c.render ? c.render(r) : (r[c.key] ?? ''))));
       if (onRow) tr.addEventListener('click', (e) => onRow(r, e, tr));

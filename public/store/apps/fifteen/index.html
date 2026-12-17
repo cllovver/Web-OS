@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><title>Пятнашки</title>
+<html lang="en"><head><meta charset="utf-8"><title>Fifteen</title>
 <style>
 body { height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; -webkit-user-select: none; user-select: none; }
 .info { display: flex; gap: 18px; color: var(--fg2); font-variant-numeric: tabular-nums; }
@@ -13,10 +13,10 @@ body { height: 100vh; display: flex; flex-direction: column; align-items: center
 .win { color: var(--accent); font-weight: 600; min-height: 1.4em; }
 </style></head>
 <body>
-<div class="info"><span>Ходы: <b id="moves">0</b></span><span>Время: <b id="time">0:00</b></span><span>Рекорд: <b id="best">—</b></span></div>
-<div id="board" role="grid" aria-label="Поле"></div>
+<div class="info"><span>Moves: <b id="moves">0</b></span><span>Time: <b id="time">0:00</b></span><span>Best: <b id="best">—</b></span></div>
+<div id="board" role="grid" aria-label="Board"></div>
 <div class="win" id="win"></div>
-<div class="row"><select id="size" aria-label="Размер"><option value="3">3 × 3</option><option value="4" selected>4 × 4</option><option value="5">5 × 5</option></select><button class="primary" id="new">Новая игра</button></div>
+<div class="row"><select id="size" aria-label="Size"><option value="3">3 × 3</option><option value="4" selected>4 × 4</option><option value="5">5 × 5</option></select><button class="primary" id="new">New Game</button></div>
 <script>
 const $ = (s) => document.querySelector(s);
 let N = 4, cells = [], moves = 0, t0 = 0, timer = null, best = {};
@@ -35,7 +35,7 @@ function draw() {
   const b = $('#board'); b.style.gridTemplateColumns = `repeat(${N}, 1fr)`; b.textContent = '';
   cells.forEach((v, i) => { const t = document.createElement('button'); t.className = 't' + (v ? (v === i + 1 ? ' ok' : '') : ' e'); t.textContent = v || ''; if (v) t.setAttribute('aria-label', String(v)); else t.tabIndex = -1; t.onclick = () => move(i); b.append(t); });
   $('#moves').textContent = moves;
-  $('#best').textContent = best[N] ? `${best[N].moves} ход. · ${fmt(best[N].ms)}` : '—';
+  $('#best').textContent = best[N] ? `${best[N].moves} moves · ${fmt(best[N].ms)}` : '—';
 }
 const fmt = (ms) => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 function move(i) {
@@ -47,7 +47,7 @@ function move(i) {
     clearInterval(timer); timer = null; const ms = Date.now() - t0;
     const rec = !best[N] || moves < best[N].moves || (moves === best[N].moves && ms < best[N].ms);
     if (rec) { best[N] = { moves, ms }; nimbus.storage.set('best', best); draw(); }
-    $('#win').textContent = rec ? 'Собрано! Новый рекорд.' : 'Собрано!';
+    $('#win').textContent = rec ? 'Solved! New record.' : 'Solved!';
   }
 }
 function game() { N = +$('#size').value; moves = 0; clearInterval(timer); timer = null; $('#time').textContent = '0:00'; $('#win').textContent = ''; shuffle(); draw(); }

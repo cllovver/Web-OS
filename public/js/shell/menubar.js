@@ -182,8 +182,8 @@ export class MenuBar {
     if (!this.clock) return;
     const s = sys.settings, d = new Date();
     const tz = s.get('time.zone'); const timeZone = tz && tz !== 'auto' ? tz : undefined;
-    let t = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: s.get('time.seconds') ? '2-digit' : undefined, hour12: !s.get('time.hour24'), timeZone });
-    const date = s.get('time.showDate') ? d.toLocaleDateString('ru-RU', { weekday: s.get('time.showWeekday') ? 'short' : undefined, day: 'numeric', month: 'short', timeZone }) : (s.get('time.showWeekday') ? d.toLocaleDateString('ru-RU', { weekday: 'short', timeZone }) : '');
+    let t = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: s.get('time.seconds') ? '2-digit' : undefined, hour12: !s.get('time.hour24'), timeZone });
+    const date = s.get('time.showDate') ? d.toLocaleDateString('en-US', { weekday: s.get('time.showWeekday') ? 'short' : undefined, day: 'numeric', month: 'short', timeZone }) : (s.get('time.showWeekday') ? d.toLocaleDateString('en-US', { weekday: 'short', timeZone }) : '');
     const text = (date ? date.replace(/\.$/, '') + '  ' : '') + t;
     if (this.clock.textContent !== text) this.clock.textContent = text;
   }

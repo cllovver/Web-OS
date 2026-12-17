@@ -10,8 +10,8 @@ import { basename, dirname, join, debounce, countWord } from '../core/util.js';
 
 const root = () => join(sys.fs.home(), 'Notes');
 const pinKey = () => `notes.pinned.${sys.users.current?.name}`;
-const titleOf = (text) => (text.split('\n').find((l) => l.trim()) || 'Новая заметка').replace(/^#+\s*/, '').replace(/[*_`]/g, '').trim().slice(0, 80) || 'Новая заметка';
-const fileName = (title) => (title.replace(/[/\\:*?"<>|\0]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Заметка') + '.md';
+const titleOf = (text) => (text.split('\n').find((l) => l.trim()) || 'New Note').replace(/^#+\s*/, '').replace(/[*_`]/g, '').trim().slice(0, 80) || 'New Note';
+const fileName = (title) => (title.replace(/[/\\:*?"<>|\0]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Note') + '.md';
 const snippet = (text) => text.split('\n').filter((l) => l.trim()).slice(1).join(' ').replace(/[#*_`>[\]-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90);
 
 class Notes {
@@ -21,7 +21,7 @@ class Notes {
     this.notes = [];
     this.current = null;
     this.query = '';
-    this.win = ctx.openWindow({ title: 'Заметки', width: 980, height: 620, minWidth: 380, minHeight: 300, chrome: 'overlay' });
+    this.win = ctx.openWindow({ title: 'Notes', width: 980, height: 620, minWidth: 380, minHeight: 300, chrome: 'overlay' });
     this.win.menus = () => this.menus();
     this.win.sessionArgs = () => (this.current ? { path: this.current.path } : {});
     this.win.onBeforeClose = async () => { await this.flush(); return true; };
@@ -30,22 +30,22 @@ class Notes {
     ctx.proc.on(sys.bus.on('fs', (e) => { if ([e.path, e.from, e.to].some((p) => p && p.startsWith(root() + '/'))) reload(); }));
   }
   build() {
-    this.sidebar = h('nav', { class: 'sidebar nt-side drag-region', 'aria-label': 'Папки' });
-    this.search = searchField('Поиск во всех заметках', debounce((q) => { this.query = q.trim().toLowerCase(); this.renderList(); }, 150));
-    this.list = h('div', { class: 'nt-list', role: 'listbox', 'aria-label': 'Заметки' });
+    this.sidebar = h('nav', { class: 'sidebar nt-side drag-region', 'aria-label': 'Folders' });
+    this.search = searchField('Search all notes', debounce((q) => { this.query = q.trim().toLowerCase(); this.renderList(); }, 150));
+    this.list = h('div', { class: 'nt-list', role: 'listbox', 'aria-label': 'Notes' });
     this.listHead = h('div', { class: 'nt-listhead' });
     this.listPane = h('div', { class: 'nt-listpane' }, h('div', { class: 'app-toolbar drag-region nt-tb1' }, h('div', { class: 'fd-side-pad' }), this.listHead,
-      h('button', { class: 'tb', 'aria-label': 'Новая заметка', 'data-tip': 'Новая заметка', html: svgSym('square-pen'), onclick: () => this.create() })), h('div', { class: 'nt-search' }, this.search), this.list);
-    this.ta = h('textarea', { class: 'nt-ta', placeholder: 'Начните писать. Первая строка станет заголовком.', 'aria-label': 'Текст заметки', spellcheck: 'true' });
+      h('button', { class: 'tb', 'aria-label': 'New Note', 'data-tip': 'New Note', html: svgSym('square-pen'), onclick: () => this.create() })), h('div', { class: 'nt-search' }, this.search), this.list);
+    this.ta = h('textarea', { class: 'nt-ta', placeholder: 'Start typing. The first line becomes the title.', 'aria-label': 'Note text', spellcheck: 'true' });
     this.view = h('div', { class: 'nt-view md-body', hidden: true });
     this.meta = h('div', { class: 'nt-meta small muted' });
-    this.backBtn = h('button', { class: 'tb nt-back', 'aria-label': 'К списку', html: svgSym('chevron-left'), onclick: () => this.main.classList.remove('show') });
+    this.backBtn = h('button', { class: 'tb nt-back', 'aria-label': 'Back to list', html: svgSym('chevron-left'), onclick: () => this.main.classList.remove('show') });
     const tb = (icon, label, fn) => h('button', { class: 'tb', 'aria-label': label, 'data-tip': label, html: svgSym(icon), onclick: fn });
-    this.viewBtn = tb('eye', 'Просмотр', () => this.toggleView());
+    this.viewBtn = tb('eye', 'Preview', () => this.toggleView());
     this.editor = h('div', { class: 'nt-editor' },
       h('div', { class: 'app-toolbar drag-region' }, this.backBtn, h('span', { class: 'grow' }),
-        tb('list-checks', 'Пункт списка дел', () => this.insertCheck()), this.viewBtn, tb('pin', 'Закрепить', () => this.togglePin()),
-        tb('trash-2', 'Удалить заметку', () => this.remove()), tb('ellipsis', 'Ещё', (e) => contextMenu(e, this.noteMenu(this.current)))),
+        tb('list-checks', 'Checklist item', () => this.insertCheck()), this.viewBtn, tb('pin', 'Pin', () => this.togglePin()),
+        tb('trash-2', 'Delete Note', () => this.remove()), tb('ellipsis', 'More', (e) => contextMenu(e, this.noteMenu(this.current)))),
       this.meta, this.ta, this.view);
     this.main = h('div', { class: 'nt-main' }, this.listPane, this.editor);
     this.win.body.append(h('div', { class: 'split nt' }, this.sidebar, this.main));
@@ -111,7 +111,7 @@ class Notes {
   async create(text = '') {
     await this.flush();
     const dir = this.folder || root();
-    const path = await sys.fs.freeName(dir, 'Новая заметка.md');
+    const path = await sys.fs.freeName(dir, 'New note.md');
     await sys.fs.writeText(path, text);
     const n = { path, mtime: Date.now(), ctime: Date.now(), text, folder: dir };
     this.notes.push(n);
@@ -128,7 +128,7 @@ class Notes {
     this.view.hidden = true; this.ta.hidden = false; this.viewBtn.classList.remove('on');
     this.renderMeta(); this.renderList();
     if (n) this.main.classList.add('show');
-    this.win.setTitle(n ? titleOf(n.text) : 'Заметки');
+    this.win.setTitle(n ? titleOf(n.text) : 'Notes');
   }
   async remove(n = this.current) {
     if (!n) return;
@@ -136,7 +136,7 @@ class Notes {
     this.notes = this.notes.filter((x) => x !== n);
     if (this.current === n) { this.current = null; this.dirty = false; this.open(this.visible()[0] || null); }
     this.renderList();
-    sys.shell.toast('Заметка перемещена в Корзину. Вернуть: Finder → Корзина или Правка → Отменить (Mod+Z в Finder).', { title: 'Удалено', icon: 'trash-2' });
+    sys.shell.toast('The note was moved to the Trash. To get it back: Finder → Trash, or Edit → Undo (Mod+Z in Finder).', { title: 'Deleted', icon: 'trash-2' });
   }
   togglePin(n = this.current) {
     if (!n) return;
@@ -145,7 +145,7 @@ class Notes {
     this.renderList();
   }
   async newFolder() {
-    const name = await prompt('Новая папка', { value: 'Новая папка', validate: (v) => (!v.trim() || /[/\0]/.test(v) ? 'Недопустимое имя' : null) });
+    const name = await prompt('New Folder', { value: 'New Folder', validate: (v) => (!v.trim() || /[/\0]/.test(v) ? 'Invalid name' : null) });
     if (!name) return;
     const p = await sys.fs.freeName(root(), name.trim());
     await sys.fs.mkdir(p);
@@ -172,8 +172,8 @@ class Notes {
     if (on) { this.view.innerHTML = markdown(this.current.text); for (const cb of this.view.querySelectorAll('input[type=checkbox]')) cb.disabled = false; }
   }
   async exportNote(n = this.current) {
-    const p = await saveFile({ title: 'Экспорт заметки', name: fileName(titleOf(n.text)) });
-    if (p) { await sys.fs.writeText(p, n.text); sys.shell.toast(p.replace(sys.fs.home(), '~'), { title: 'Заметка экспортирована' }); }
+    const p = await saveFile({ title: 'Export the note', name: fileName(titleOf(n.text)) });
+    if (p) { await sys.fs.writeText(p, n.text); sys.shell.toast(p.replace(sys.fs.home(), '~'), { title: 'Note exported' }); }
   }
   key(e) {
     const mod = IS_MAC ? e.metaKey : e.ctrlKey;
@@ -204,63 +204,63 @@ class Notes {
       const b = h('button', { class: ['side-item', this.folder === f && 'on'], dataset: { dropDir: f || root() }, onclick: () => { this.folder = f; this.renderSidebar(); this.renderList(); this.open(this.visible()[0] || null); } },
         sym(icon), h('span', { class: 'ellipsis' }, label), h('span', { class: 'count' }, count(f)));
       if (f && f !== root()) b.addEventListener('contextmenu', (e) => { e.preventDefault(); contextMenu(e, [
-        { label: 'Переименовать…', action: async () => { const n = await prompt('Имя папки', { value: basename(f) }); if (n) { await sys.fs.rename(f, n.trim()); if (this.folder === f) this.folder = join(dirname(f), n.trim()); this.load(); } } },
-        { label: 'Удалить папку', action: async () => { if (await confirmBox(`Удалить папку «${basename(f)}»?`, 'Папка и заметки в ней будут перемещены в Корзину.', { ok: 'Удалить', danger: true })) { await sys.fs.trash(f); if (this.folder === f) this.folder = null; this.load(); } } },
+        { label: 'Rename…', action: async () => { const n = await prompt('Folder name', { value: basename(f) }); if (n) { await sys.fs.rename(f, n.trim()); if (this.folder === f) this.folder = join(dirname(f), n.trim()); this.load(); } } },
+        { label: 'Delete Folder', action: async () => { if (await confirmBox(`Delete the folder “${basename(f)}”?`, 'The folder and its notes will be moved to the Trash.', { ok: 'Remove', danger: true })) { await sys.fs.trash(f); if (this.folder === f) this.folder = null; this.load(); } } },
       ]); });
       return b;
     };
     fill(this.sidebar, h('div', { class: 'fd-side-pad' }),
-      h('div', { class: 'side-sec' }, 'Заметки'),
-      item(null, 'notebook', 'Все заметки'), item(root(), 'folder', 'Без папки'),
-      this.folders.length ? h('div', { class: 'side-sec' }, 'Папки') : null,
+      h('div', { class: 'side-sec' }, 'Notes'),
+      item(null, 'notebook', 'All Notes'), item(root(), 'folder', 'No Folder'),
+      this.folders.length ? h('div', { class: 'side-sec' }, 'Folders') : null,
       ...this.folders.map((f) => item(f, 'folder', basename(f))),
-      h('button', { class: 'side-item muted', onclick: () => this.newFolder() }, sym('folder-plus'), 'Новая папка'));
+      h('button', { class: 'side-item muted', onclick: () => this.newFolder() }, sym('folder-plus'), 'New Folder'));
   }
   renderList() {
     const items = this.visible();
-    fill(this.listHead, h('div', { class: 'grow' }, h('div', { class: 'at-title' }, this.folder == null ? 'Все заметки' : this.folder === root() ? 'Без папки' : basename(this.folder)), h('div', { class: 'xs muted' }, countWord(items.length, 'заметка', 'заметки', 'заметок'))));
+    fill(this.listHead, h('div', { class: 'grow' }, h('div', { class: 'at-title' }, this.folder == null ? 'All Notes' : this.folder === root() ? 'No Folder' : basename(this.folder)), h('div', { class: 'xs muted' }, countWord(items.length, 'note', 'notes'))));
     let pinnedHead = false, restHead = false;
     fill(this.list, items.length ? items.flatMap((n) => {
       const pinned = this.pins.has(n.path);
-      const head = pinned && !pinnedHead ? (pinnedHead = h('div', { class: 'nt-sect' }, sym('pin', 'sm'), 'Закреплённые')) : !pinned && pinnedHead && !restHead ? (restHead = h('div', { class: 'nt-sect' }, 'Заметки')) : null;
+      const head = pinned && !pinnedHead ? (pinnedHead = h('div', { class: 'nt-sect' }, sym('pin', 'sm'), 'Pinned')) : !pinned && pinnedHead && !restHead ? (restHead = h('div', { class: 'nt-sect' }, 'Notes')) : null;
       const row = h('button', { class: ['nt-item', n === this.current && 'sel'], role: 'option', 'aria-selected': String(n === this.current), onclick: () => this.open(n), dataset: { path: n.path } },
         h('div', { class: 'nt-title ellipsis' }, titleOf(n.text)),
-        h('div', { class: 'nt-sub ellipsis' }, h('span', { class: 'nt-date' }, fmtDate(n.mtime)), ' ', snippet(n.text) || 'Нет текста'));
+        h('div', { class: 'nt-sub ellipsis' }, h('span', { class: 'nt-date' }, fmtDate(n.mtime)), ' ', snippet(n.text) || 'No text'));
       row.addEventListener('contextmenu', (e) => { e.preventDefault(); contextMenu(e, this.noteMenu(n)); });
       return [head, row];
-    }) : h('div', { class: 'empty' }, sym('sticky-note'), this.query ? 'Ничего не найдено' : 'Нет заметок', !this.query ? h('button', { class: 'btn sm', onclick: () => this.create() }, 'Новая заметка') : null));
+    }) : h('div', { class: 'empty' }, sym('sticky-note'), this.query ? 'Nothing found' : 'No notes', !this.query ? h('button', { class: 'btn sm', onclick: () => this.create() }, 'New Note') : null));
   }
   renderMeta() {
     const n = this.current;
-    fill(this.meta, n ? `${new Date(n.mtime).toLocaleString('ru', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })} · ${countWord((n.text.match(/\S+/g) || []).length, 'слово', 'слова', 'слов')}` : '');
+    fill(this.meta, n ? `${new Date(n.mtime).toLocaleString('en-US', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })} · ${countWord((n.text.match(/\S+/g) || []).length, 'word', 'words')}` : '');
     if (n) this.win.setTitle(titleOf(n.text));
   }
   noteMenu(n) {
     if (!n) return [];
     return [
-      { label: this.pins.has(n.path) ? 'Открепить' : 'Закрепить', action: () => this.togglePin(n) },
-      { label: 'Переместить в папку', items: [{ label: 'Без папки', disabled: n.folder === root(), action: () => this.moveTo(n, root()) }, ...this.folders.map((f) => ({ label: basename(f), disabled: n.folder === f, action: () => this.moveTo(n, f) }))] },
-      { label: 'Открыть в редакторе «Текст»', action: () => sys.apps.launch('textedit', { path: n.path }) },
-      { label: 'Показать в Finder', action: () => sys.apps.launch('finder', { path: n.folder, select: n.path }) },
-      { label: 'Копировать текст', action: () => sys.clipboard.copyText(n.text) },
-      { label: 'Экспортировать…', action: () => this.exportNote(n) },
+      { label: this.pins.has(n.path) ? 'Unpin' : 'Pin', action: () => this.togglePin(n) },
+      { label: 'Move to Folder', items: [{ label: 'No Folder', disabled: n.folder === root(), action: () => this.moveTo(n, root()) }, ...this.folders.map((f) => ({ label: basename(f), disabled: n.folder === f, action: () => this.moveTo(n, f) }))] },
+      { label: 'Open in Text', action: () => sys.apps.launch('textedit', { path: n.path }) },
+      { label: 'Show in Finder', action: () => sys.apps.launch('finder', { path: n.folder, select: n.path }) },
+      { label: 'Copy Text', action: () => sys.clipboard.copyText(n.text) },
+      { label: 'Export…', action: () => this.exportNote(n) },
       { divider: true },
-      { label: 'Удалить', action: () => this.remove(n) },
+      { label: 'Remove', action: () => this.remove(n) },
     ];
   }
   menus() {
     return [
-      { label: 'Файл', items: [
-        { label: 'Новая заметка', shortcut: 'Mod+N', action: () => this.create() },
-        { label: 'Новая папка', action: () => this.newFolder() },
+      { label: 'File', items: [
+        { label: 'New Note', shortcut: 'Mod+N', action: () => this.create() },
+        { label: 'New Folder', action: () => this.newFolder() },
         { divider: true },
-        { label: 'Экспортировать заметку…', disabled: !this.current, action: () => this.exportNote() },
-        { label: 'Открыть папку заметок в Finder', action: () => sys.apps.launch('finder', { path: root() }) },
+        { label: 'Export Note…', disabled: !this.current, action: () => this.exportNote() },
+        { label: 'Open Notes Folder in Finder', action: () => sys.apps.launch('finder', { path: root() }) },
       ] },
-      { label: 'Формат', items: [
-        { label: 'Пункт списка дел', shortcut: 'Mod+Shift+L', action: () => this.insertCheck() },
-        { label: 'Просмотр с форматированием', shortcut: 'Mod+Shift+P', action: () => this.toggleView() },
-        { label: 'Закрепить / открепить', action: () => this.togglePin() },
+      { label: 'Format', items: [
+        { label: 'Checklist item', shortcut: 'Mod+Shift+L', action: () => this.insertCheck() },
+        { label: 'Formatted Preview', shortcut: 'Mod+Shift+P', action: () => this.toggleView() },
+        { label: 'Pin / Unpin', action: () => this.togglePin() },
       ] },
     ];
   }

@@ -291,7 +291,7 @@ def('sort', { group: G, summary: 'Sort lines', usage: 'sort [-rnhufbV] [-k N] [-
   const { flags, rest } = c.opts('rnhufbVk:t:o:Rc');
   let lines = splitLines((await inputs(c, rest)).map((x) => x.text).join(''));
   const key = (l) => { if (!flags.k) return flags.b ? l.trimStart() : l; const [f, f2] = flags.k.split(','); const parts = flags.t ? l.split(flags.t) : l.trim().split(/\s+/); const a = parseInt(f) - 1; return parts.slice(a, f2 ? parseInt(f2) : undefined).join(flags.t || ' '); };
-  const coll = new Intl.Collator('ru', { numeric: !!flags.V, sensitivity: flags.f ? 'base' : 'variant' });
+  const coll = new Intl.Collator('en-US', { numeric: !!flags.V, sensitivity: flags.f ? 'base' : 'variant' });
   const cmp = flags.n ? (a, b) => (parseFloat(key(a)) || 0) - (parseFloat(key(b)) || 0) : flags.h ? (a, b) => humanNum(key(a)) - humanNum(key(b)) : (a, b) => coll.compare(key(a), key(b));
   if (flags.R) { for (let k = lines.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [lines[k], lines[j]] = [lines[j], lines[k]]; } }
   else lines.sort((a, b) => cmp(a, b) * (flags.r ? -1 : 1));

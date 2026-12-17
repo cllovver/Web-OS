@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><title>Markdown</title>
+<html lang="en"><head><meta charset="utf-8"><title>Markdown</title>
 <style>
 body { height: 100vh; display: flex; flex-direction: column; }
 .bar { display: flex; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line); align-items: center; flex-wrap: wrap; }
@@ -17,11 +17,11 @@ body.edit #view, body.view textarea { display: none; } body.view #view { border-
 </style></head>
 <body>
 <div class="bar">
-  <button id="open">Открыть…</button><button id="save" class="primary">Сохранить</button><button id="saveAs">Сохранить как…</button>
-  <span class="name" id="name">Без имени.md</span>
-  <span class="seg"><button data-v="edit">Текст</button><button data-v="split" class="on">Оба</button><button data-v="view">Просмотр</button></span>
+  <button id="open">Open…</button><button id="save" class="primary">Save</button><button id="saveAs">Save As…</button>
+  <span class="name" id="name">Untitled.md</span>
+  <span class="seg"><button data-v="edit">Text</button><button data-v="split" class="on">Both</button><button data-v="view">Preview</button></span>
 </div>
-<div class="panes"><textarea id="src" spellcheck="false" aria-label="Текст"></textarea><div id="view"></div></div>
+<div class="panes"><textarea id="src" spellcheck="false" aria-label="Text"></textarea><div id="view"></div></div>
 <script>
 const $ = (s) => document.querySelector(s);
 let path = null, dirty = false;
@@ -58,21 +58,21 @@ function md(src) {
   return out.join('\n');
 }
 const render = () => { $('#view').innerHTML = md($('#src').value); };
-const setName = () => { $('#name').textContent = (path ? path.split('/').pop() : 'Без имени.md') + (dirty ? ' — изменён' : ''); nimbus.window.setTitle((path ? path.split('/').pop() : 'Markdown') + (dirty ? ' •' : '')); };
+const setName = () => { $('#name').textContent = (path ? path.split('/').pop() : 'Untitled.md') + (dirty ? ' — edited' : ''); nimbus.window.setTitle((path ? path.split('/').pop() : 'Markdown') + (dirty ? ' •' : '')); };
 function load(text, p) { $('#src').value = text; path = p; dirty = false; render(); setName(); }
 $('#src').addEventListener('input', () => { dirty = true; render(); setName(); nimbus.storage.set('draft', $('#src').value); });
 $('#view').addEventListener('click', (e) => { const a = e.target.closest('a[data-ext]'); if (a) { e.preventDefault(); nimbus.openUrl(a.href); } });
 $('#open').onclick = async () => { const [f] = await nimbus.files.open({ accept: ['md', 'markdown', 'txt'] }); if (f) load(await f.data.text(), f.path); };
-async function saveAs() { const p = await nimbus.files.save(path ? path.split('/').pop() : 'Без имени.md', $('#src').value); if (p) { path = p; dirty = false; setName(); } }
+async function saveAs() { const p = await nimbus.files.save(path ? path.split('/').pop() : 'Untitled.md', $('#src').value); if (p) { path = p; dirty = false; setName(); } }
 $('#saveAs').onclick = saveAs;
 $('#save').onclick = async () => {
   if (!path) return saveAs();
-  try { await nimbus.files.write(path, $('#src').value); dirty = false; setName(); nimbus.toast('Сохранено'); }
+  try { await nimbus.files.write(path, $('#src').value); dirty = false; setName(); nimbus.toast('Saved'); }
   catch (e) { if (e.code === 'EPERM') return saveAs(); nimbus.toast(e.message); }
 };
 document.querySelectorAll('.seg button').forEach((b) => (b.onclick = () => { document.body.className = b.dataset.v === 'split' ? '' : b.dataset.v; document.querySelectorAll('.seg button').forEach((x) => x.classList.toggle('on', x === b)); }));
 addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); $('#save').click(); } if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); $('#open').click(); } });
 nimbus.onOpen(async (f) => load(await f.data.text(), f.path));
-nimbus.storage.get('draft', '# Привет!\n\nЭто **Markdown**-редактор. Слева текст, справа результат.\n\n- списки\n- `код`\n- [ссылки](https://example.org)\n\n| A | B |\n|---|---|\n| 1 | 2 |\n').then((t) => { if (!path) { $('#src').value = t; render(); setName(); } });
+nimbus.storage.get('draft', '# Hello!\n\nThis is a **Markdown** editor. Text on the left, the result on the right.\n\n- lists\n- `code`\n- [links](https://example.org)\n\n| A | B |\n|---|---|\n| 1 | 2 |\n').then((t) => { if (!path) { $('#src').value = t; render(); setName(); } });
 </script>
 </body></html>

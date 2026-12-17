@@ -214,7 +214,7 @@ class Session {
     return ps1.replace(/\\([uhHwW$tTAdnae[\]\\])/g, (m, c) => ({
       u: G(user), h: G(host.split('.')[0]), H: G(host), w: B(this.tilde(this.cwd)), W: B(this.cwd === this.sh.home ? '~' : basename(this.cwd) || '/'),
       $: sys.users.isElevated() ? '#' : '$', t: `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`, T: `${pad(now.getHours() % 12 || 12)}:${pad(now.getMinutes())}`,
-      A: `${pad(now.getHours())}:${pad(now.getMinutes())}`, d: now.toLocaleDateString('ru', { weekday: 'short', day: 'numeric', month: 'short' }), n: '\n', a: '', e: '\x1b', '[': '', ']': '', '\\': '\\',
+      A: `${pad(now.getHours())}:${pad(now.getMinutes())}`, d: now.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' }), n: '\n', a: '', e: '\x1b', '[': '', ']': '', '\\': '\\',
     }[c] ?? m));
   }
   renderPrompt() { this.pEl.replaceChildren(); renderAnsi(this.promptText(), freshStyle(), this.pEl); this.renderLine(); }
@@ -507,7 +507,7 @@ class Session {
     let m = list.filter((e) => e.name.startsWith(base) && (base.startsWith('.') || !e.name.startsWith('.')));
     if (!m.length) m = list.filter((e) => e.name.toLowerCase().startsWith(base.toLowerCase()) && !e.name.startsWith('.'));
     if (dirsOnly) m = m.filter((e) => e.type === 'dir');
-    return m.sort((a, b) => a.name.localeCompare(b.name, 'ru')).map((e) => ({ text: dirPart + e.name + (e.type === 'dir' ? '/' : ''), label: e.name + (e.type === 'dir' ? '/' : ''), dir: e.type === 'dir' }));
+    return m.sort((a, b) => a.name.localeCompare(b.name, 'en-US')).map((e) => ({ text: dirPart + e.name + (e.type === 'dir' ? '/' : ''), label: e.name + (e.type === 'dir' ? '/' : ''), dir: e.type === 'dir' }));
   }
   async start({ run, path, motd = true } = {}) {
     await loadHistory();

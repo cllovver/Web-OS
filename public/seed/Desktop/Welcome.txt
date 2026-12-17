@@ -1,0 +1,10 @@
+Welcome to Nimbus!
+
+This is your personal system in the browser.
+
+• Drag files onto the desktop or into Finder to upload them. On iPad: Finder → the upload button.
+• Pictures, videos, music, PDFs and text open by themselves.
+• Programs (.html, .js, .py, and DOS .exe/.com/.zip) run in the Runner app, in an isolated sandbox.
+• Shield checks every uploaded file and every program before it runs.
+• ⌘ Space to search, ⌘W to close a window, ⌃⌘Q to lock the screen.
+• On iPad: Safari → Share → Add to Home Screen, and Nimbus opens full screen.

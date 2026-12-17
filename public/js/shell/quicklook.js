@@ -31,7 +31,7 @@ export function quickLook(entries, index = 0, { onIndex } = {}) {
     try {
       if (k === 'dir') {
         const n = await sys.fs.list(e.path).then((l) => l.length).catch(() => null);
-        body.replaceChildren(h('div', { class: 'ql-file' }, h('div', { class: 'ql-icon', html: fileIcon(e) }), h('b', {}, e.name), h('span', { class: 'muted' }, n == null ? 'Folder' : 'Folder · ' + countWord(n, 'item', 'items', 'items'))));
+        body.replaceChildren(h('div', { class: 'ql-file' }, h('div', { class: 'ql-icon', html: fileIcon(e) }), h('b', {}, e.name), h('span', { class: 'muted' }, n == null ? 'Folder' : 'Folder · ' + countWord(n, 'item', 'items'))));
         return;
       }
       if (e.size > 60e6 && k !== 'video' && k !== 'audio') throw new Error('The file is too large for Quick Look');

@@ -179,7 +179,7 @@ shell.lock = (mode = 'lock') => {
 function showLock(mode) {
   $('#lock')?.remove();
   const time = h('div', { class: 'lk-time' }), date = h('div', { class: 'lk-date' });
-  const tick = () => { const d = new Date(); time.textContent = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', hour12: sys.settings.get('time.hour24') === false }); date.textContent = d.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }); };
+  const tick = () => { const d = new Date(); time.textContent = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: sys.settings.get('time.hour24') === false }); date.textContent = d.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' }); };
   tick();
   const timer = setInterval(tick, 1000);
   const bottom = h('div', { class: 'lk-bottom' });
@@ -324,7 +324,8 @@ function setupAssistant() {
           Object.assign(data, { fullName: full.value.trim(), name: login.value.trim(), password: pw.value, hint: hint.value.trim() });
           show(2);
         } }, 'Continue')));
-      setTimeout(() => full.focus(), 50);
+      // Don't steal focus from a field the user already went to.
+      setTimeout(() => { if (!card.contains(document.activeElement)) full.focus(); }, 50);
     }
     if (i === 2) {
       const choice = h('div', { class: 'choice' });

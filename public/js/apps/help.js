@@ -9,87 +9,87 @@ import { appIcon } from '../ui/icons.js';
 import { ACTIONS, pretty } from '../core/shortcuts.js';
 
 const GUIDE = [
-  { id: 'start', title: 'Начало работы', icon: 'sparkles', md: `
-Nimbus — операционная среда, которая работает в браузере: окна, файлы, приложения, Терминал, антивирус и настройки, как в настольной системе. Всё, что вы видите, работает по-настоящему, а то, что браузер сделать не позволяет, отмечено жёлтой плашкой с объяснением и ближайшей заменой.
+  { id: 'start', title: 'Getting Started', icon: 'sparkles', md: `
+Nimbus is an operating environment that runs in your browser: windows, files, apps, Terminal, an antivirus and settings, like a desktop system. Everything you see really works, and whatever the browser doesn't allow is marked with a yellow note that explains it and offers the closest alternative.
 
-## Основное
-- **Строка меню** вверху: меню активного приложения, справа — сеть, звук, [Пункт управления](#app:controlcenter), поиск и часы. Нажмите на часы, чтобы открыть уведомления.
-- **Dock** внизу: запущенные и закреплённые приложения, Загрузки и Корзина. Перетащите значок, чтобы поменять порядок, или вытащите его из Dock, чтобы открепить.
-- **Spotlight** (⌘ Пробел): поиск приложений, файлов, настроек, команд и вычисления вроде \`2^10*3\`.
-- **Все приложения** (F4): список всех установленных программ.
+## The basics
+- **The menu bar** at the top: the active app's menus, and on the right network, sound, [Control Center](#app:controlcenter), search and the clock. Tap the clock to open notifications.
+- **The Dock** at the bottom: running and pinned apps, Downloads and Trash. Drag an icon to reorder it, or drag it out of the Dock to unpin it.
+- **Spotlight** (⌘ Space): search for apps, files, settings and commands, and calculations like \`2^10*3\`.
+- **All Apps** (F4): a list of every installed app.
 
-## Где хранятся файлы
-Файлы и настройки сохраняются в хранилище этого браузера (IndexedDB) и остаются после перезагрузки. Если Nimbus запущен со своим сервером, файлы хранятся на сервере и доступны с любого устройства. Очистка данных сайта в браузере удаляет локальные файлы, поэтому важное держите в резервной копии: **Настройки → Система → Резервная копия**.` },
-  { id: 'windows', title: 'Окна и рабочие столы', icon: 'app-window', md: `
-## Окна
-- Перетаскивайте окно за заголовок, меняйте размер за любой край или угол.
-- Двойной щелчок по заголовку разворачивает окно (это можно изменить в настройках).
-- **Зелёная кнопка**: наведите курсор, нажмите правой кнопкой или удерживайте пальцем — появятся **макеты прилипания**: половины, трети, четверти экрана.
-- Перетащите окно к краю экрана — оно прилипнет к половине, к верхнему краю — развернётся.
-- ⌘\` переключает окна одного приложения, Alt+Tab — все окна.
+## Where files are stored
+Files and settings are saved in this browser's storage (IndexedDB) and survive a reload. If Nimbus runs with its own server, files are stored on the server and available from any device. Clearing the site's data in the browser deletes local files, so keep important things in a backup: **Settings → System → Backup**.` },
+  { id: 'windows', title: 'Windows and Desktops', icon: 'app-window', md: `
+## Windows
+- Drag a window by its title bar; resize it by any edge or corner.
+- Double-clicking the title bar zooms the window (you can change this in Settings).
+- **The green button**: hover over it, right-click it or hold it with a finger to see **snap layouts**: halves, thirds and quarters of the screen.
+- Drag a window to a screen edge to snap it to a half, or to the top edge to maximize it.
+- ⌘\` switches between windows of one app, Alt+Tab between all windows.
 
-## Рабочие столы и Mission Control
-- **Mission Control** (F3 или Ctrl+↑) показывает все окна и рабочие столы. Здесь же можно добавить новый стол и перетащить окно на другой.
-- Ctrl+← и Ctrl+→ переключают рабочие столы.
-- **Активные углы** настраиваются в **Настройки → Рабочий стол и Dock**.
+## Desktops and Mission Control
+- **Mission Control** (F3 or Ctrl+↑) shows all windows and desktops. Here you can also add a new desktop and drag a window to another one.
+- Ctrl+← and Ctrl+→ switch desktops.
+- **Hot corners** are set in **Settings → Desktop & Dock**.
 
-## Сеанс
-Открытые окна и их положение сохраняются при выходе и восстанавливаются при следующем входе. Отключить это можно в **Настройки → Окна и многозадачность**.` },
-  { id: 'files', title: 'Файлы и Finder', icon: 'folder', md: `
-- В [Finder](#app:finder) есть вкладки, вид значками, списком и колонками, быстрый просмотр (Пробел), поиск, теги, история операций (⌘Z отменяет перемещение, переименование и удаление).
-- Файлы перетаскиваются между окнами Finder, на рабочий стол и в Dock. Файлы с устройства можно перетащить прямо в окно или загрузить кнопкой.
-- Удалённые файлы попадают в **Корзину**. Очистить её можно вручную, а автоматическую очистку старых файлов включает команда Терминала \`settings set finder.trashDays 30\`.
-- Каждый сохраняемый файл проверяет антивирус [Shield](#app:shield).
-- Чтобы сохранить файл на устройство, нажмите на него правой кнопкой (или удерживайте пальцем) и выберите **Скачать на устройство**.` },
-  { id: 'apps', title: 'Приложения', icon: 'layout-grid', apps: true, md: `
-Нажмите на приложение, чтобы открыть его. Дополнительные приложения устанавливаются из [App Store](#app:appstore), а свои веб-приложения, JavaScript, Python и DOS-программы можно запускать через [Запуск программ](#app:runner).
+## Session
+Open windows and their positions are saved when you sign out and restored the next time you sign in. You can turn this off in **Settings → Windows & Multitasking**.` },
+  { id: 'files', title: 'Files and Finder', icon: 'folder', md: `
+- [Finder](#app:finder) has tabs, icon, list and column views, Quick Look (Space), search, tags and an undo history (⌘Z undoes moving, renaming and deleting).
+- Drag files between Finder windows, to the desktop and to the Dock. Files from your device can be dragged right into a window or uploaded with a button.
+- Deleted files go to the **Trash**. You can empty it by hand; to delete old files automatically, run \`settings set finder.trashDays 30\` in Terminal.
+- The [Shield](#app:shield) antivirus scans every file that is saved.
+- To save a file to your device, right-click it (or hold it with a finger) and choose **Download to Device**.` },
+  { id: 'apps', title: 'Apps', icon: 'layout-grid', apps: true, md: `
+Tap an app to open it. More apps are installed from the [App Store](#app:appstore), and your own web apps, JavaScript, Python and DOS programs run in [Runner](#app:runner).
 
-Программы для Windows (.exe) и macOS (.app) браузер выполнить не может: у веб-страницы нет доступа к процессору и ядру системы. Ближайшая замена — веб-версия программы или DOS-программа в эмуляторе.` },
-  { id: 'touch', title: 'iPad и сенсорный экран', icon: 'tablet', md: `
-- **Касание** — щелчок, **двойное касание** — двойной щелчок.
-- **Удержание пальцем** открывает контекстное меню везде, где на компьютере работает правая кнопка: на рабочем столе, в Finder, в Dock, у зелёной кнопки окна.
-- Коснитесь нижнего края экрана, чтобы показать скрытый Dock.
-- Уведомление убирается смахиванием вправо.
-- В Терминале над клавиатурой есть панель с клавишами esc, tab, ctrl и стрелками.
-- С внешней клавиатурой работают все сочетания клавиш; ⌘ на iPad работает так же, как на Mac.
-- Чтобы Nimbus открывался на весь экран без панелей Safari, нажмите **Поделиться → На экран «Домой»**.` },
-  { id: 'security', title: 'Безопасность и вход', icon: 'shield', md: `
-- Вход только по паролю. После нескольких неверных попыток вход блокируется на время, и задержка растёт с каждой ошибкой.
-- Экран блокируется автоматически после бездействия (**Настройки → Питание**) и по Ctrl+Alt+L.
-- Системные параметры (защита Shield, пользователи, службы) меняет только администратор, после ввода пароля.
-- Приложения из App Store спрашивают разрешения на уведомления, камеру, микрофон, геопозицию и сеть; их можно отозвать в **Настройки → Конфиденциальность**.
-- [Shield](#app:shield) проверяет каждый сохраняемый, загружаемый и распаковываемый файл и отправляет опасные в карантин.` },
-  { id: 'limits', title: 'Возможности и ограничения', icon: 'info', md: `
-Nimbus не притворяется: если браузер чего-то не позволяет, приложение говорит об этом и предлагает замену.
+A browser can't run programs for Windows (.exe) or macOS (.app): a web page has no access to the processor or the system kernel. The closest alternative is a web version of the program, or a DOS program in the emulator.` },
+  { id: 'touch', title: 'iPad and Touch Screen', icon: 'tablet', md: `
+- **Tap** to click, **double-tap** to double-click.
+- **Touch and hold** opens a context menu everywhere a computer uses the right button: on the desktop, in Finder, in the Dock and on a window's green button.
+- Tap the bottom edge of the screen to show a hidden Dock.
+- Swipe a notification to the right to dismiss it.
+- In Terminal, a bar above the keyboard has esc, tab, ctrl and arrow keys.
+- With an external keyboard, all shortcuts work; ⌘ on iPad works just like on a Mac.
+- To open Nimbus full screen without Safari's bars, tap **Share → Add to Home Screen**.` },
+  { id: 'security', title: 'Security and Sign-In', icon: 'shield', md: `
+- Sign-in is by password only. After several wrong attempts, sign-in is locked for a while, and the delay grows with each mistake.
+- The screen locks automatically after inactivity (**Settings → Power**) and with Ctrl+Alt+L.
+- Only an administrator can change system settings (Shield protection, users, services), after entering a password.
+- Apps from the App Store ask for permission to use notifications, the camera, the microphone, location and the network; you can revoke it in **Settings → Privacy**.
+- [Shield](#app:shield) scans every file that is saved, uploaded or extracted and quarantines dangerous ones.` },
+  { id: 'limits', title: 'Features and Limitations', icon: 'info', md: `
+Nimbus doesn't pretend: if the browser doesn't allow something, the app says so and offers an alternative.
 
-| Что | Как в Nimbus |
+| What | How it works in Nimbus |
 |---|---|
-| Wi‑Fi и Bluetooth | Показывается состояние сети; Bluetooth-устройства подключаются через Web Bluetooth там, где он есть (не в Safari) |
-| Яркость экрана | Затемнение изображения Nimbus, а не подсветки дисплея |
-| Громкость | Громкость звуков Nimbus; на iPad громкость задаётся только кнопками устройства |
-| Снимок экрана | Захват экрана через браузер; в Safari на iPad недоступен — сделайте снимок кнопками iPad и импортируйте его |
-| Сайты в Браузере без сервера | Показываются внутри Nimbus, если сайт это разрешает; YouTube, поисковики, соцсети и банки запрещают — они открываются в Safari. Чтобы все сайты открывались внутри Nimbus, подключите сервер браузера (Браузер → Файл → «Сервер браузера…»): страницу открывает Chromium на сервере, а Nimbus показывает её |
-| Программы .exe и .app | Не запускаются; есть веб-приложения, JavaScript, Python и DOS |
-| Будильники и напоминания | Срабатывают, пока Nimbus открыт |
-| Процессы и память | Диспетчер задач показывает процессы Nimbus и нагрузку на страницу, а не на весь компьютер |
+| Wi‑Fi and Bluetooth | Network status is shown; Bluetooth devices connect through Web Bluetooth where it exists (not in Safari) |
+| Screen brightness | Dims the Nimbus picture, not the display backlight |
+| Volume | The volume of Nimbus sounds; on iPad, the device volume is set only with its buttons |
+| Screenshots | Screen capture through the browser; not available in Safari on iPad, so take a screenshot with the iPad buttons and import it |
+| Websites in Browser | Shown inside Nimbus when the site allows it. Sites that refuse (YouTube, search engines, social networks, banks) open inside Nimbus through the browser server: enter its key once (Browser → File → “Browser Server…”), and Chromium on the server opens the page while Nimbus shows it |
+| .exe and .app programs | Don't run; web apps, JavaScript, Python and DOS do |
+| Alarms and reminders | Go off while Nimbus is open |
+| Processes and memory | Task Manager shows Nimbus processes and the load on the page, not on the whole computer |
 
-Подробный список возможностей вашего браузера — в [Сведениях о системе](#app:sysinfo).` },
-  { id: 'dev', title: 'Для разработчиков', icon: 'code', md: `
-- Стороннее приложение — это папка с файлами \`manifest.json\` и \`index.html\` (плюс любые скрипты, стили и картинки). Оно работает в изолированном фрейме и обращается к системе через SDK \`nimbus.*\`: хранилище, файлы, уведомления, буфер обмена, окно. Всё, что затрагивает ваши данные, — только с разрешения пользователя.
-- Создать шаблон: \`sdk new МоёПриложение\` в Терминале (появится папка ~/Developer/МоёПриложение). Установить: \`sdk install ~/Developer/МоёПриложение\` или App Store → Установленные → Из папки. Справка по SDK: \`man sdk\`.
-- Установку не из App Store сначала нужно разрешить: \`sudo settings set apps.allowUnsigned true\` или Настройки → Приложения → Установка.
-- Терминал: \`man nsh\` — синтаксис оболочки, \`help\` — список команд, сценарии \`.nsh\` запускаются как программы.` },
+A detailed list of what your browser can do is in [System Information](#app:sysinfo).` },
+  { id: 'dev', title: 'For Developers', icon: 'code', md: `
+- A third-party app is a folder with \`manifest.json\` and \`index.html\` (plus any scripts, styles and images). It runs in an isolated frame and talks to the system through the \`nimbus.*\` SDK: storage, files, notifications, clipboard, window. Anything that touches your data needs the user's permission.
+- To create a template: \`sdk new MyApp\` in Terminal (it creates the folder ~/Developer/MyApp). To install: \`sdk install ~/Developer/MyApp\` or App Store → Installed → From a Folder. SDK help: \`man sdk\`.
+- Installing apps from outside the App Store must be allowed first: \`sudo settings set apps.allowUnsigned true\` or Settings → Apps → Installation.
+- Terminal: \`man nsh\` for the shell syntax, \`help\` for the list of commands; \`.nsh\` scripts run like programs.` },
 ];
 
 class Help {
   constructor(ctx) {
     this.ctx = ctx; this.q = '';
-    this.win = ctx.openWindow({ title: 'Справка', width: 860, height: 600, minWidth: 340, minHeight: 360, chrome: 'unified' });
+    this.win = ctx.openWindow({ title: 'Help', width: 860, height: 600, minWidth: 340, minHeight: 360, chrome: 'unified' });
     this.side = h('nav', { class: 'sidebar hp-side' });
     this.main = h('article', { class: 'hp-main', tabindex: '-1' });
     this.root = h('div', { class: 'hp' }, this.side, this.main);
-    this.back = h('button', { class: 'tb hp-back', 'aria-label': 'Назад', onclick: () => this.root.classList.remove('reading') }, sym('chevron-left'));
-    const search = searchField('Поиск в справке', (v) => { this.q = v.trim().toLowerCase(); this.renderSide(); if (this.q) this.showSearch(); });
+    this.back = h('button', { class: 'tb hp-back', 'aria-label': 'Back', onclick: () => this.root.classList.remove('reading') }, sym('chevron-left'));
+    const search = searchField('Search Help', (v) => { this.q = v.trim().toLowerCase(); this.renderSide(); if (this.q) this.showSearch(); });
     this.win.toolbar.append(this.back, h('span', { class: 'grow' }), search);
     this.win.body.append(this.root);
     this.main.addEventListener('click', (e) => {
@@ -101,7 +101,7 @@ class Help {
     this.open(ctx.args?.topic || 'start');
   }
   items() {
-    return [...GUIDE.map((g) => ({ id: g.id, title: g.title, icon: g.icon })), { id: 'shortcuts', title: 'Сочетания клавиш', icon: 'keyboard' }, { id: 'terminal', title: 'Команды Терминала', icon: 'square-terminal' }];
+    return [...GUIDE.map((g) => ({ id: g.id, title: g.title, icon: g.icon })), { id: 'shortcuts', title: 'Keyboard Shortcuts', icon: 'keyboard' }, { id: 'terminal', title: 'Terminal Commands', icon: 'square-terminal' }];
   }
   renderSide() {
     fill(this.side, this.items().map((it) => h('button', { class: ['side-item', this.cur === it.id && 'on'], onclick: () => this.open(it.id) }, sym(it.icon), it.title)));
@@ -122,7 +122,7 @@ class Help {
     else if (topic.startsWith('cmd:')) this.command(topic.slice(4));
     else this.article(GUIDE.find((g) => g.id === topic) || GUIDE[0]);
     this.main.scrollTop = 0;
-    this.win.setTitle(`Справка — ${this.items().find((i) => i.id === this.cur)?.title || ''}`);
+    this.win.setTitle(`Help — ${this.items().find((i) => i.id === this.cur)?.title || ''}`);
   }
   article(g) {
     const body = h('div', { class: 'md-body', html: markdown(g.md.trim()) });
@@ -130,34 +130,34 @@ class Help {
     if (this.hl) { const el = this.main.querySelector(`[data-app="${this.hl}"]`); el?.classList.add('hl'); el?.scrollIntoView({ block: 'center' }); this.hl = null; }
   }
   appList() {
-    const apps = sys.apps.all().sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+    const apps = sys.apps.all().sort((a, b) => a.name.localeCompare(b.name, 'en-US'));
     return h('div', { class: 'hp-apps' }, apps.map((a) => h('button', { class: 'hp-app', dataset: { app: a.id }, onclick: () => sys.apps.launch(a.id) },
-      h('span', { class: 'hp-appico', html: appIcon(a.icon) }), h('span', { class: 'grow' }, h('b', {}, a.name), h('span', { class: 'small muted' }, a.desc || ''), a.builtin ? null : h('span', { class: 'xs muted' }, `${a.developer || 'Сторонний разработчик'} · ${a.version || ''}`)))));
+      h('span', { class: 'hp-appico', html: appIcon(a.icon) }), h('span', { class: 'grow' }, h('b', {}, a.name), h('span', { class: 'small muted' }, a.desc || ''), a.builtin ? null : h('span', { class: 'xs muted' }, `${a.developer || 'Third-party developer'} · ${a.version || ''}`)))));
   }
   shortcuts() {
     const row = (name, keys) => h('div', { class: 'hp-key' }, h('span', { class: 'grow' }, name), h('span', { class: 'kbd-list' }, keys.map((k) => h('kbd', {}, pretty(k)))));
     const sys0 = Object.entries(ACTIONS).map(([id, a]) => row(a.name, sys.shortcuts.keysFor(id)));
-    const common = [['Новое окно или документ', ['Mod+N']], ['Открыть', ['Mod+O']], ['Сохранить', ['Mod+S']], ['Найти', ['Mod+F']], ['Отменить / повторить', ['Mod+Z', 'Mod+Shift+Z']], ['Копировать / вставить', ['Mod+C', 'Mod+V']], ['Новая вкладка', ['Mod+T']], ['Быстрый просмотр в Finder', ['Space']], ['Переименовать в Finder', ['Enter']], ['В Корзину', ['Mod+Backspace']]].map(([n, k]) => row(n, k));
-    fill(this.main, h('h1', { class: 'hp-h' }, 'Сочетания клавиш'),
-      h('p', { class: 'muted' }, '⌘ — клавиша Command на Mac и iPad. На обычной клавиатуре вместо неё работает Ctrl. Системные сочетания можно изменить в ', h('a', { href: '#app:settings' }, 'Настройках'), ' → Клавиатура и мышь.'),
-      h('h3', {}, 'Система и окна'), h('div', { class: 'hp-keys' }, sys0),
-      h('h3', {}, 'В приложениях'), h('div', { class: 'hp-keys' }, common),
-      h('p', { class: 'small muted' }, 'Сочетания конкретного приложения показаны справа от пунктов в его меню.'));
+    const common = [['New window or document', ['Mod+N']], ['Open', ['Mod+O']], ['Save', ['Mod+S']], ['Find', ['Mod+F']], ['Undo / redo', ['Mod+Z', 'Mod+Shift+Z']], ['Copy / paste', ['Mod+C', 'Mod+V']], ['New tab', ['Mod+T']], ['Quick Look in Finder', ['Space']], ['Rename in Finder', ['Enter']], ['Move to Trash', ['Mod+Backspace']]].map(([n, k]) => row(n, k));
+    fill(this.main, h('h1', { class: 'hp-h' }, 'Keyboard Shortcuts'),
+      h('p', { class: 'muted' }, '⌘ is the Command key on Mac and iPad. On a regular keyboard, Ctrl works instead. System shortcuts can be changed in ', h('a', { href: '#app:settings' }, 'Settings'), ' → Keyboard & Mouse.'),
+      h('h3', {}, 'System and windows'), h('div', { class: 'hp-keys' }, sys0),
+      h('h3', {}, 'In apps'), h('div', { class: 'hp-keys' }, common),
+      h('p', { class: 'small muted' }, "An app's own shortcuts are shown next to the items in its menus."));
   }
   async terminal() {
     const { allDocs, TOPICS, GROUPS } = await import('../core/sh/index.js');
     const docs = [...allDocs().values()];
     const groups = Object.entries(GROUPS).map(([g, title]) => [title, docs.filter((d) => d.group === g).sort((a, b) => a.name.localeCompare(b.name))]).filter(([, l]) => l.length);
-    fill(this.main, h('h1', { class: 'hp-h' }, 'Команды Терминала'),
-      h('p', { class: 'muted' }, `В Терминале ${docs.length} команд. Те же страницы открываются командой man <команда>. `, h('a', { href: '#app:terminal' }, 'Открыть Терминал')),
+    fill(this.main, h('h1', { class: 'hp-h' }, 'Terminal Commands'),
+      h('p', { class: 'muted' }, `Terminal has ${docs.length} commands. The same pages open with the command man <command>. `, h('a', { href: '#app:terminal' }, 'Open Terminal')),
       h('div', { class: 'hp-topics' }, Object.values(TOPICS).map((t) => h('a', { href: '#man:' + t.name, class: 'hp-topic' }, h('b', {}, t.name), h('span', { class: 'small muted' }, t.summary)))),
       groups.map(([title, list]) => [h('h3', {}, title), h('div', { class: 'hp-cmds' }, list.map((d) => h('a', { href: '#man:' + d.name, class: 'hp-cmd' }, h('code', {}, d.name), h('span', { class: 'small muted' }, d.summary))))]));
   }
   async command(name) {
     const { docOf, TOPICS, manPage } = await import('../core/sh/index.js');
     const d = TOPICS[name] || docOf(name);
-    if (!d) return fill(this.main, h('div', { class: 'empty' }, sym('circle-help'), `Нет страницы для «${name}»`));
-    fill(this.main, h('a', { href: '#terminal', class: 'small' }, '← Все команды'), h('h1', { class: 'hp-h' }, h('code', {}, d.name)), h('pre', { class: 'hp-man' }, manPage(d, { color: false })));
+    if (!d) return fill(this.main, h('div', { class: 'empty' }, sym('circle-help'), `No page for “${name}”`));
+    fill(this.main, h('a', { href: '#terminal', class: 'small' }, '← All commands'), h('h1', { class: 'hp-h' }, h('code', {}, d.name)), h('pre', { class: 'hp-man' }, manPage(d, { color: false })));
   }
   async showSearch() {
     const q = this.q;
@@ -170,8 +170,8 @@ class Help {
     const apps = sys.apps.all().filter((a) => has(a.name, a.desc)).map((a) => h('a', { href: '#app:' + a.id, class: 'hp-res' }, h('b', {}, a.name), h('span', { class: 'small muted' }, a.desc || '')));
     const sec = (t, l) => (l.length ? [h('h3', {}, t), h('div', { class: 'hp-results' }, l)] : null);
     this.root.classList.add('reading');
-    fill(this.main, h('h1', { class: 'hp-h' }, `Поиск: «${this.q}»`),
-      guide.length + keys.length + cmds.length + apps.length ? [sec('Руководство', guide), sec('Приложения', apps), sec('Сочетания клавиш', keys), sec('Команды Терминала', cmds)] : h('div', { class: 'empty' }, sym('search'), 'Ничего не найдено'));
+    fill(this.main, h('h1', { class: 'hp-h' }, `Search: “${this.q}”`),
+      guide.length + keys.length + cmds.length + apps.length ? [sec('Guide', guide), sec('Apps', apps), sec('Keyboard Shortcuts', keys), sec('Terminal Commands', cmds)] : h('div', { class: 'empty' }, sym('search'), 'Nothing found'));
   }
 }
 

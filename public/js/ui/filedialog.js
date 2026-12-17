@@ -27,7 +27,7 @@ function browser({ start, accept = [], multiple = false, foldersOnly = false, fo
     const parts = cur.split('/').filter(Boolean);
     fill(crumbs, h('button', { class: 'btn plain sm', onclick: () => go('/') }, 'Nimbus HD'), parts.map((p, k) => [sym('chevron-right', 'sm'), h('button', { class: 'btn plain sm', onclick: () => go('/' + parts.slice(0, k + 1).join('/')) }, DISPLAY[p] || p)]));
     items = (await sys.fs.list(cur).catch(() => [])).filter((e) => !e.name.startsWith('.') && (!foldersOnly || e.type === 'dir'))
-      .sort((a, b) => (a.type === 'dir') - (b.type === 'dir') ? (b.type === 'dir') - (a.type === 'dir') : a.name.localeCompare(b.name, 'ru', { numeric: true }));
+      .sort((a, b) => (a.type === 'dir') - (b.type === 'dir') ? (b.type === 'dir') - (a.type === 'dir') : a.name.localeCompare(b.name, 'en-US', { numeric: true }));
     fill(list, items.length ? items.map((e) => {
       const enabled = ok(e);
       const row = h('button', { class: ['fdlg-row', sel.has(e.path) && 'sel'], disabled: !enabled, role: 'option', 'aria-selected': String(sel.has(e.path)),

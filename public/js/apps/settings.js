@@ -305,7 +305,7 @@ const PANES = {
   async privacy(ctx) {
     const perms = Object.entries(PERMS).map(([k, p]) => {
       const t = sys.perms.table(k);
-      return row(p.name, h('span', { class: 'small muted' }, t.length ? countWord(t.length, 'app', 'apps', 'apps') : 'no requests'), { icon: p.icon, color: p.color, onclick: () => permDialog(k) });
+      return row(p.name, h('span', { class: 'small muted' }, t.length ? countWord(t.length, 'app', 'apps') : 'no requests'), { icon: p.icon, color: p.color, onclick: () => permDialog(k) });
     });
     const q = await sys.fs.quarantine();
     return [
@@ -321,7 +321,7 @@ const PANES = {
       group('Shield', [
         srow('security.shieldRealtime', 'Real-time protection', { desc: 'Every saved file is scanned; threats are quarantined.' }),
         srow('security.shieldStrict', 'Strict mode', { desc: 'Also block suspicious files (macros, scripts in archives).' }),
-        row('Quarantine', h('span', { class: 'small muted' }, countWord(q.length, 'item', 'items', 'items')), { onclick: () => sys.apps.launch('shield') }),
+        row('Quarantine', h('span', { class: 'small muted' }, countWord(q.length, 'item', 'items')), { onclick: () => sys.apps.launch('shield') }),
       ]),
       group('History and data', [
         srow('privacy.recentItems', 'Remember recent items'),
@@ -394,7 +394,7 @@ const PANES = {
         row('First day of the week', segEl([[1, 'Monday'], [0, 'Sunday']], S().get('time.firstDay'), (v) => setSetting('time.firstDay', Number(v)))),
       ]),
       limitNote("A browser can't change the device's system clock: Nimbus takes the time from the device and shows it in the chosen time zone."),
-      group('World clocks', [...clocks.map((z) => row(z.replace(/_/g, ' '), h('div', { class: 'row-flex' }, h('span', { class: 'small muted num' }, new Date().toLocaleTimeString('ru-RU', { timeZone: z, hour: '2-digit', minute: '2-digit' })), h('button', { class: 'tb', 'aria-label': 'Remove', html: svgSym('x'), onclick: () => setSetting('time.worldClocks', clocks.filter((x) => x !== z)).then(ctx.rerender) })))),
+      group('World clocks', [...clocks.map((z) => row(z.replace(/_/g, ' '), h('div', { class: 'row-flex' }, h('span', { class: 'small muted num' }, new Date().toLocaleTimeString('en-US', { timeZone: z, hour: '2-digit', minute: '2-digit' })), h('button', { class: 'tb', 'aria-label': 'Remove', html: svgSym('x'), onclick: () => setSetting('time.worldClocks', clocks.filter((x) => x !== z)).then(ctx.rerender) })))),
         row('Add City', h('div', { class: 'row-flex' }, add, btn('Add', () => setSetting('time.worldClocks', [...new Set([...clocks, add.value])]).then(ctx.rerender))))], 'Shown in Notification Center and in the Clock app.'),
     ];
   },

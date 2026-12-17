@@ -49,10 +49,10 @@ cv.onpointermove = (e) => {
 cv.onpointerup = cv.onpointercancel = () => { start = null; };
 $('#undo').onclick = () => { const s = hist.pop(); if (s) g.putImageData(s, 0, 0); };
 $('#clear').onclick = () => { push(); clear(); };
-$('#save').onclick = () => cv.toBlob((b) => nimbus.files.save('Рисунок.png', b).then((p) => p && nimbus.toast('Сохранено: ' + p.split('/').pop())), 'image/png');
+$('#save').onclick = () => cv.toBlob((b) => nimbus.files.save('Drawing.png', b).then((p) => p && nimbus.toast('Saved: ' + p.split('/').pop())), 'image/png');
 async function openImage(f) {
   const url = URL.createObjectURL(f.data), img = new Image();
-  img.onload = () => { push(); cv.width = Math.min(3000, img.naturalWidth); cv.height = Math.min(3000, img.naturalHeight); clear(); g.drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); nimbus.window.setTitle(f.name + ' — Холст'); };
+  img.onload = () => { push(); cv.width = Math.min(3000, img.naturalWidth); cv.height = Math.min(3000, img.naturalHeight); clear(); g.drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); nimbus.window.setTitle(f.name + ' — Canvas'); };
   img.src = url;
 }
 $('#open').onclick = async () => { const [f] = await nimbus.files.open({ accept: ['image'] }); if (f) openImage(f); };

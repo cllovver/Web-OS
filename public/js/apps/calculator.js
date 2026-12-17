@@ -7,7 +7,7 @@ import { evaluate, format } from '../core/expr.js';
 import { IS_MAC } from '../core/shortcuts.js';
 
 const histKey = () => `calc.history.${sys.users.current?.name}`;
-const MODES = [['basic', 'Обычный'], ['sci', 'Инженерный'], ['prog', 'Программист']];
+const MODES = [['basic', 'Basic'], ['sci', 'Scientific'], ['prog', 'Programmer']];
 const BASES = [[16, 'HEX'], [10, 'DEC'], [8, 'OCT'], [2, 'BIN']];
 const PREFIX = { 16: '0x', 8: '0o', 2: '0b' };
 
@@ -19,7 +19,7 @@ class Calculator {
     this.mode = sys.settings.get('calc.mode') || 'basic';
     this.deg = true; this.base = 10; this.inv = false;
     this.justDone = false;
-    this.win = ctx.openWindow({ title: 'Калькулятор', width: 340, height: 520, minWidth: 260, minHeight: 420 });
+    this.win = ctx.openWindow({ title: 'Calculator', width: 340, height: 520, minWidth: 260, minHeight: 420 });
     this.win.menus = () => this.menus();
     this.build();
     this.load();
@@ -33,14 +33,14 @@ class Calculator {
     this.keys = h('div', { class: 'calc-keys' });
     this.modeSeg = h('div', { class: 'seg sm calc-mode' }, MODES.map(([v, l]) => h('button', { dataset: { v }, onclick: () => this.setMode(v) }, l)));
     this.tape = h('div', { class: 'calc-tape' });
-    this.tapeWrap = h('aside', { class: 'calc-tapewrap', hidden: true }, h('div', { class: 'row-flex calc-tapehead' }, h('b', { class: 'grow' }, 'История'),
-      h('button', { class: 'btn plain sm', onclick: () => { this.history = []; this.saveHist(); this.renderTape(); } }, 'Очистить')), this.tape);
-    this.win.toolbar.append(this.modeSeg, h('button', { class: 'tb', 'aria-label': 'История', 'data-tip': 'История вычислений', html: svgSym('history'), onclick: () => this.toggleTape() }));
+    this.tapeWrap = h('aside', { class: 'calc-tapewrap', hidden: true }, h('div', { class: 'row-flex calc-tapehead' }, h('b', { class: 'grow' }, 'History'),
+      h('button', { class: 'btn plain sm', onclick: () => { this.history = []; this.saveHist(); this.renderTape(); } }, 'Clear')), this.tape);
+    this.win.toolbar.append(this.modeSeg, h('button', { class: 'tb', 'aria-label': 'History', 'data-tip': 'Calculation history', html: svgSym('history'), onclick: () => this.toggleTape() }));
     this.root = h('div', { class: 'calc' }, h('div', { class: 'calc-main' }, h('div', { class: 'calc-display' }, this.flags, this.exprEl, this.resEl, this.bases), this.keys), this.tapeWrap);
     this.win.body.append(this.root);
     this.root.tabIndex = -1;
     this.root.addEventListener('keydown', (e) => this.key(e));
-    this.resEl.addEventListener('contextmenu', (e) => { e.preventDefault(); contextMenu(e, [{ label: 'Копировать результат', action: () => this.copy() }, { label: 'Вставить', action: () => this.paste() }]); });
+    this.resEl.addEventListener('contextmenu', (e) => { e.preventDefault(); contextMenu(e, [{ label: 'Copy Result', action: () => this.copy() }, { label: 'Paste', action: () => this.paste() }]); });
     this.win.onFocus.push(() => setTimeout(() => { if (!this.root.contains(document.activeElement)) this.root.focus({ preventScroll: true }); }, 0));
     this.root.addEventListener('paste', (e) => { const t = e.clipboardData.getData('text'); if (t) { e.preventDefault(); this.input(t.trim()); } });
     this.setMode(this.mode);
@@ -65,26 +65,26 @@ class Calculator {
     const ins = (s, label = s, cls, tip) => K(label, () => this.input(s), cls, tip);
     const fn = (name, label = name) => K(label, () => this.input(name + '('), 'fn');
     const basic = [
-      K(this.expr ? '⌫' : 'AC', () => (this.expr ? this.back() : this.clear()), 'fn', this.expr ? 'Стереть символ' : 'Очистить'), K('±', () => this.negate(), 'fn', 'Сменить знак'), ins('%', '%', 'fn', 'Процент'), ins('÷', '÷', 'op'),
+      K(this.expr ? '⌫' : 'AC', () => (this.expr ? this.back() : this.clear()), 'fn', this.expr ? 'Delete a character' : 'Clear'), K('±', () => this.negate(), 'fn', 'Change sign'), ins('%', '%', 'fn', 'Percent'), ins('÷', '÷', 'op'),
       ins('7'), ins('8'), ins('9'), ins('×', '×', 'op'),
       ins('4'), ins('5'), ins('6'), ins('−', '−', 'op'),
       ins('1'), ins('2'), ins('3'), ins('+', '+', 'op'),
-      K('MR', () => this.input(format(this.mem)), 'fn small', 'Вспомнить из памяти'), ins('0'), ins(',', ','), K('=', () => this.equals(), 'op eq', 'Вычислить'),
+      K('MR', () => this.input(format(this.mem)), 'fn small', 'Memory recall'), ins('0'), ins('.', '.'), K('=', () => this.equals(), 'op eq', 'Calculate'),
     ];
     const inv = this.inv;
     const sci = [
-      K('(', () => this.input('('), 'fn'), K(')', () => this.input(')'), 'fn'), K('mc', () => { this.mem = 0; this.render(); }, 'fn small', 'Очистить память'), K('m+', () => this.memAdd(1), 'fn small', 'Прибавить к памяти'), K('m−', () => this.memAdd(-1), 'fn small', 'Вычесть из памяти'),
-      K('2ⁿᵈ', () => { this.inv = !this.inv; this.renderKeys(); }, ['fn', inv && 'on'], 'Обратные функции'), ins('^2', 'x²', 'fn'), ins('^3', 'x³', 'fn'), ins('^', 'xʸ', 'fn'), inv ? ins('2^', '2ˣ', 'fn') : ins('e^', 'eˣ', 'fn'),
+      K('(', () => this.input('('), 'fn'), K(')', () => this.input(')'), 'fn'), K('mc', () => { this.mem = 0; this.render(); }, 'fn small', 'Memory clear'), K('m+', () => this.memAdd(1), 'fn small', 'Memory add'), K('m−', () => this.memAdd(-1), 'fn small', 'Memory subtract'),
+      K('2ⁿᵈ', () => { this.inv = !this.inv; this.renderKeys(); }, ['fn', inv && 'on'], 'Inverse functions'), ins('^2', 'x²', 'fn'), ins('^3', 'x³', 'fn'), ins('^', 'xʸ', 'fn'), inv ? ins('2^', '2ˣ', 'fn') : ins('e^', 'eˣ', 'fn'),
       ins('1/', '1/x', 'fn'), fn('sqrt', '√x'), fn('cbrt', '∛x'), inv ? fn('log2', 'log₂') : fn('ln', 'ln'), fn('log', 'log₁₀'),
       ins('!', 'x!', 'fn'), inv ? fn('asin', 'sin⁻¹') : fn('sin'), inv ? fn('acos', 'cos⁻¹') : fn('cos'), inv ? fn('atan', 'tan⁻¹') : fn('tan'), ins('e', 'e', 'fn'),
-      K(this.deg ? 'Deg' : 'Rad', () => { this.deg = !this.deg; this.renderKeys(); this.render(); }, 'fn small', 'Градусы / радианы'), inv ? fn('asinh', 'sinh⁻¹') : fn('sinh'), inv ? fn('acosh', 'cosh⁻¹') : fn('cosh'), inv ? fn('atanh', 'tanh⁻¹') : fn('tanh'), ins('π', 'π', 'fn'),
-      K('Ans', () => this.input('ans'), 'fn small', 'Предыдущий результат'), K('Rand', () => this.input(format(Math.random())), 'fn small', 'Случайное число'), ins('E', 'EE', 'fn', 'Степень десяти'), fn('abs', '|x|'), fn('round', 'round'),
+      K(this.deg ? 'Deg' : 'Rad', () => { this.deg = !this.deg; this.renderKeys(); this.render(); }, 'fn small', 'Degrees / radians'), inv ? fn('asinh', 'sinh⁻¹') : fn('sinh'), inv ? fn('acosh', 'cosh⁻¹') : fn('cosh'), inv ? fn('atanh', 'tanh⁻¹') : fn('tanh'), ins('π', 'π', 'fn'),
+      K('Ans', () => this.input('ans'), 'fn small', 'Previous answer'), K('Rand', () => this.input(format(Math.random())), 'fn small', 'Random number'), ins('E', 'EE', 'fn', 'Power of ten'), fn('abs', '|x|'), fn('round', 'round'),
     ];
     const hexKey = (d) => K(d, () => this.input(d), ['fn', this.base < 16 && 'dis'], d);
     const dis = (d) => (Number(d) >= this.base ? 'dis' : '');
     const prog = [
       ...['A', 'B', 'C', 'D', 'E', 'F'].map(hexKey),
-      ins('&', 'AND', 'fn'), ins('|', 'OR', 'fn'), ins('^', 'XOR', 'fn', 'Исключающее ИЛИ'), ins('~', 'NOT', 'fn'), ins('<<', '<<', 'fn'), ins('>>', '>>', 'fn'),
+      ins('&', 'AND', 'fn'), ins('|', 'OR', 'fn'), ins('^', 'XOR', 'fn', 'Exclusive OR'), ins('~', 'NOT', 'fn'), ins('<<', '<<', 'fn'), ins('>>', '>>', 'fn'),
       ins('(', '(', 'fn'), ins(')', ')', 'fn'), ins(' mod ', 'mod', 'fn'),
     ];
     const progDigits = [
@@ -108,7 +108,7 @@ class Calculator {
     }
     const k = e.key;
     let s = null;
-    if (/^[0-9.,()]$/.test(k)) s = k;
+    if (/^[0-9.()]$/.test(k)) s = k; else if (k === ',') s = '.';
     else if (this.mode === 'prog' && /^[a-fA-F]$/.test(k) && this.base === 16) s = k.toUpperCase();
     else if (k === '+') s = '+'; else if (k === '-') s = '−'; else if (k === '*') s = '×'; else if (k === '/') s = '÷';
     else if (k === '^' || k === '%' || k === '!') s = k;
@@ -143,7 +143,7 @@ class Calculator {
   }
   source() {
     const s = this.expr.replace(/ mod /g, ' % ');
-    if (this.mode !== 'prog') return s.replace(/,/g, '.').replace(/(\d)E/g, '$1e'); // the comma is always the decimal point here
+    if (this.mode !== 'prog') return s.replace(/,/g, '.').replace(/(\d)E/g, '$1e'); // a typed comma is also a decimal point
     return this.base === 10 ? s : s.replace(/\b[0-9A-F]+\b/g, (m) => PREFIX[this.base] + m);
   }
   compute() {
@@ -167,7 +167,7 @@ class Calculator {
     this.history.length = Math.min(this.history.length, 200);
     this.saveHist();
     this.ans = v;
-    this.lastText = this.mode === 'prog' ? (this.base === 10 ? String(v) : (v >>> 0).toString(this.base).toUpperCase()) : format(v).replace('.', ',');
+    this.lastText = this.mode === 'prog' ? (this.base === 10 ? String(v) : (v >>> 0).toString(this.base).toUpperCase()) : format(v);
     this.exprEl.textContent = this.expr + ' =';
     this.expr = this.lastText;
     this.justDone = true;
@@ -176,8 +176,8 @@ class Calculator {
   }
   memAdd(sign) { const { v } = this.compute(); this.mem += sign * (v ?? this.ans ?? 0); this.render(); }
   saveHist() { sys.kv.set(histKey(), this.history); }
-  text(v) { return this.mode === 'prog' ? `${v} (0x${(v >>> 0).toString(16).toUpperCase()})` : format(v).replace('.', ','); }
-  copy() { const t = this.resEl.textContent.replace(/\s/g, ''); if (t) sys.clipboard.copyText(t, 'Калькулятор'); }
+  text(v) { return this.mode === 'prog' ? `${v} (0x${(v >>> 0).toString(16).toUpperCase()})` : format(v); }
+  copy() { const t = this.resEl.textContent.replace(/\s/g, ''); if (t) sys.clipboard.copyText(t, 'Calculator'); }
   async paste() { this.input((await sys.clipboard.readText()).trim()); }
 
   // ---------------------------------------------------------------- rendering
@@ -187,11 +187,11 @@ class Calculator {
     this.resEl.classList.remove('err');
     const shown = done ? this.lastText : this.expr || '0';
     this.resEl.textContent = shown;
-    if (!done && this.expr) this.exprEl.textContent = v != null && this.expr !== this.text(v) ? `= ${this.mode === 'prog' ? this.progShow(v) : format(v).replace('.', ',')}` : err && /оборвано/.test(err) ? '' : err ? '…' : '';
+    if (!done && this.expr) this.exprEl.textContent = v != null && this.expr !== this.text(v) ? `= ${this.mode === 'prog' ? this.progShow(v) : format(v)}` : err && /incomplete/.test(err) ? '' : err ? '…' : '';
     // shrink long numbers so they fit
     const len = shown.length;
     this.resEl.style.fontSize = len > 22 ? '22px' : len > 14 ? '30px' : len > 9 ? '38px' : '';
-    fill(this.flags, this.mem ? h('span', { class: 'calc-flag' }, 'M') : null, this.mode === 'sci' ? h('span', { class: 'calc-flag' }, this.deg ? 'DEG' : 'RAD') : null, this.mode === 'prog' ? h('span', { class: 'calc-flag' }, '32-бит') : null);
+    fill(this.flags, this.mem ? h('span', { class: 'calc-flag' }, 'M') : null, this.mode === 'sci' ? h('span', { class: 'calc-flag' }, this.deg ? 'DEG' : 'RAD') : null, this.mode === 'prog' ? h('span', { class: 'calc-flag' }, '32-bit') : null);
     this.bases.hidden = this.mode !== 'prog';
     if (this.mode === 'prog') {
       const n = v ?? (this.justDone ? this.ans : 0);
@@ -210,13 +210,13 @@ class Calculator {
   }
   toggleTape() { this.tapeWrap.hidden = !this.tapeWrap.hidden; if (!this.tapeWrap.hidden && this.win.w < 520 && this.win.state === 'normal') { this.win.w += 220; this.win.apply?.(); } }
   renderTape() {
-    fill(this.tape, this.history?.length ? this.history.map((x) => h('button', { class: 'calc-tapeitem', 'data-tip': 'Вставить результат', onclick: () => { this.expr = this.justDone ? '' : this.expr; this.justDone = false; this.input(x.result.replace(/ \(.*\)$/, '')); } },
-      h('div', { class: 'small muted ellipsis' }, x.expr + ' ='), h('div', { class: 'calc-tr' }, x.result))) : h('div', { class: 'empty small' }, 'Здесь появятся вычисления'));
+    fill(this.tape, this.history?.length ? this.history.map((x) => h('button', { class: 'calc-tapeitem', 'data-tip': 'Paste the result', onclick: () => { this.expr = this.justDone ? '' : this.expr; this.justDone = false; this.input(x.result.replace(/ \(.*\)$/, '')); } },
+      h('div', { class: 'small muted ellipsis' }, x.expr + ' ='), h('div', { class: 'calc-tr' }, x.result))) : h('div', { class: 'empty small' }, 'Calculations will appear here'));
   }
   menus() {
     return [
-      { label: 'Вид', items: MODES.map(([v, l], k) => ({ label: l, shortcut: `Mod+${k + 1}`, checked: this.mode === v, action: () => this.setMode(v) })).concat([{ divider: true }, { label: 'История вычислений', checked: !this.tapeWrap.hidden, action: () => this.toggleTape() }]) },
-      { label: 'Правка', items: [{ label: 'Копировать результат', shortcut: 'Mod+C', action: () => this.copy() }, { label: 'Вставить', shortcut: 'Mod+V', action: () => this.paste() }, { label: 'Очистить', shortcut: 'Escape', action: () => this.clear() }] },
+      { label: 'View', items: MODES.map(([v, l], k) => ({ label: l, shortcut: `Mod+${k + 1}`, checked: this.mode === v, action: () => this.setMode(v) })).concat([{ divider: true }, { label: 'Calculation history', checked: !this.tapeWrap.hidden, action: () => this.toggleTape() }]) },
+      { label: 'Edit', items: [{ label: 'Copy Result', shortcut: 'Mod+C', action: () => this.copy() }, { label: 'Paste', shortcut: 'Mod+V', action: () => this.paste() }, { label: 'Clear', shortcut: 'Escape', action: () => this.clear() }] },
     ];
   }
 }

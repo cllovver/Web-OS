@@ -49,7 +49,7 @@ export function perfView({ compact = false } = {}) {
   const graphs = [
     graph({ label: 'Main thread load', value: (s) => s.cpu, color: 'var(--accent)' }),
     graph({ label: 'Frames per second', unit: 'fps', max: 60, value: (s) => s.fps || null, color: 'var(--green)', fmt: (v) => `${Math.round(v)} fps` }),
-    graph({ label: mem ? 'JavaScript memory' : 'Interface elements', unit: '', max: (v) => Math.max(1, ...v.filter((x) => x != null)) * 1.2, value: (s) => (mem ? s.mem : s.dom), color: 'var(--purple)', fmt: (v) => (mem ? humanSize(v) : v.toLocaleString('ru-RU')) }),
+    graph({ label: mem ? 'JavaScript memory' : 'Interface elements', unit: '', max: (v) => Math.max(1, ...v.filter((x) => x != null)) * 1.2, value: (s) => (mem ? s.mem : s.dom), color: 'var(--purple)', fmt: (v) => (mem ? humanSize(v) : v.toLocaleString('en-US')) }),
     graph({ label: 'Processes', unit: '', max: (v) => Math.max(10, ...v.filter((x) => x != null)) * 1.2, value: (s) => s.procs, color: 'var(--orange)', fmt: (v) => String(v) }),
   ];
   const facts = h('div', { class: 'tm-facts' });
@@ -136,7 +136,7 @@ class TaskManager {
       { key: 'kind', label: 'Kind', w: '96px' },
       { key: 'cpu', label: 'Thread, %', r: true, w: '78px', descFirst: true, render: (r) => r.cpu.toFixed(1).replace('.', ',') },
       { key: 'cpuTotal', label: 'Time', r: true, w: '78px', descFirst: true, render: (r) => (r.cpuTotal < 1000 ? `${Math.round(r.cpuTotal)} ms` : `${(r.cpuTotal / 1000).toFixed(1)} s`) },
-      { key: 'mem', label: 'Elements', r: true, w: '84px', descFirst: true, render: (r) => (r.mem ? r.mem.toLocaleString('ru-RU') : '—') },
+      { key: 'mem', label: 'Elements', r: true, w: '84px', descFirst: true, render: (r) => (r.mem ? r.mem.toLocaleString('en-US') : '—') },
       { key: 'wins', label: 'Windows', r: true, w: '56px' },
       { key: 'started', label: 'Running', r: true, w: '90px', sortValue: (r) => -r.started, render: (r) => uptime(r.started) },
     ];
@@ -185,7 +185,7 @@ class TaskManager {
     const row = (k, v) => h('div', { class: 'tm-fact' }, h('span', { class: 'small muted' }, k), h('b', {}, v));
     dialog({ title: p.name, icon: 'info', wide: true, body: h('div', { class: 'tm-info' },
       row('PID', String(p.pid)), row('Kind', KIND[p.kind] || p.kind), row('User', p.user), row('App', p.appId || '—'), row('State', STATE[p.state] || p.state),
-      row('Started', new Date(p.started).toLocaleString('ru-RU')), row('Thread time', `${Math.round(p.cpu)} ms, ${p.wakeups} wakeups`), row('Timers', String(p.timers.size)), row('Windows', String(p.windows.size)),
+      row('Started', new Date(p.started).toLocaleString('en-US')), row('Thread time', `${Math.round(p.cpu)} ms, ${p.wakeups} wakeups`), row('Timers', String(p.timers.size)), row('Windows', String(p.windows.size)),
       p.args?.path ? row('File', p.args.path) : null) });
   }
 
@@ -199,7 +199,7 @@ class TaskManager {
   // ---------------------------------------------------------------- startup
   startup() {
     const on = new Set(sys.settings.get('apps.startup'));
-    const apps = sys.apps.all().sort((a, b) => (on.has(b.id) - on.has(a.id)) || a.name.localeCompare(b.name, 'ru'));
+    const apps = sys.apps.all().sort((a, b) => (on.has(b.id) - on.has(a.id)) || a.name.localeCompare(b.name, 'en-US'));
     fill(this.body, h('div', { class: 'tm-scroll' },
       h('p', { class: 'small muted tm-intro' }, 'These apps open by themselves after you sign in. The fewer there are, the sooner you can start working.'),
       h('div', { class: 'tm-list' }, apps.map((a) => h('label', { class: 'tm-li' }, h('span', { class: 'tm-ico lg', html: appIcon(a.id) }), h('div', { class: 'grow' }, h('b', {}, a.name), h('div', { class: 'small muted ellipsis' }, a.desc || '')),

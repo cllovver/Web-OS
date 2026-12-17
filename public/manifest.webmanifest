@@ -1,7 +1,7 @@
 {
   "name": "Nimbus",
   "short_name": "Nimbus",
-  "description": "Личная веб-система",
+  "description": "A personal web OS",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

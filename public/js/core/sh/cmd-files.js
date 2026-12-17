@@ -7,7 +7,7 @@ import { patRe } from './shell.js';
 import { splitLines } from './cmd-text.js';
 
 const G = 'files';
-const fmtTime = (t) => { const d = new Date(t), now = new Date(); const mon = d.toLocaleString('ru', { month: 'short' }).replace('.', '').slice(0, 3); return `${String(d.getDate()).padStart(2)} ${mon.padEnd(3)} ${Math.abs(now - d) < 180 * 864e5 ? d.toTimeString().slice(0, 5) : ' ' + d.getFullYear()}`; };
+const fmtTime = (t) => { const d = new Date(t), now = new Date(); const mon = d.toLocaleString('en-US', { month: 'short' }).replace('.', '').slice(0, 3); return `${String(d.getDate()).padStart(2)} ${mon.padEnd(3)} ${Math.abs(now - d) < 180 * 864e5 ? d.toTimeString().slice(0, 5) : ' ' + d.getFullYear()}`; };
 export const LS_COLORS = { dir: '1;34', app: '1;35', archive: '1;31', image: '35', video: '35', audio: '36', code: '32', exec: '1;32' };
 export const colorOf = (e) => (e.type === 'dir' ? LS_COLORS.dir : e.kind === 'app' ? LS_COLORS.app : /^(nsh|sh)$/.test(ext(e.name)) ? LS_COLORS.exec : LS_COLORS[e.kind] || '');
 const modeStr = (e) => (e.type === 'dir' ? 'd' : '-') + [6, 3, 0].map((s) => ((e.mode >> s) & 4 ? 'r' : '-') + ((e.mode >> s) & 2 ? 'w' : '-') + ((e.mode >> s) & 1 ? 'x' : '-')).join('');
@@ -28,7 +28,7 @@ def('ls', { group: G, summary: 'List files in a folder', usage: 'ls [-laAhRtSrd1
   let st = 0, first = true;
   const show = async (label, items, isDir) => {
     if (!flags.a && !flags.A) items = items.filter((e) => !e.name.startsWith('.'));
-    items.sort((a, b) => flags.t ? b.mtime - a.mtime : flags.S ? (b.size || 0) - (a.size || 0) : flags.X ? ext(a.name).localeCompare(ext(b.name)) || a.name.localeCompare(b.name) : a.name.localeCompare(b.name, 'ru', { numeric: true }));
+    items.sort((a, b) => flags.t ? b.mtime - a.mtime : flags.S ? (b.size || 0) - (a.size || 0) : flags.X ? ext(a.name).localeCompare(ext(b.name)) || a.name.localeCompare(b.name) : a.name.localeCompare(b.name, 'en-US', { numeric: true }));
     if (flags.r) items.reverse();
     if (label && (targets.length > 1 || flags.R)) c.out(`${first ? '' : '\n'}${label}:\n`);
     first = false;
@@ -67,7 +67,7 @@ def('tree', { group: G, summary: 'Folder tree', usage: 'tree [-a] [-d] [-L level
   const walk = async (p, pre, depth) => {
     if (flags.L && depth > Number(flags.L)) return;
     let items = (await sys.fs.list(p, { hidden: true }).catch(() => [])).filter((e) => (flags.a || !e.name.startsWith('.')) && (!flags.d || e.type === 'dir'));
-    items.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+    items.sort((a, b) => a.name.localeCompare(b.name, 'en-US'));
     for (let k = 0; k < items.length; k++) {
       c.check();
       const e = items[k], last = k === items.length - 1;
@@ -427,7 +427,7 @@ async function extractTo(c, arc, dir, { list, verbose, only } = {}) {
   let n = 0;
   for (const e of arc.entries) {
     if (only?.length && !only.some((o) => e.name === o || e.name.startsWith(o.replace(/\/?$/, '/')))) continue;
-    if (list) { c.out(`${String(e.size ?? 0).padStart(10)}  ${new Date(e.mtime || Date.now()).toLocaleDateString('ru')}  ${e.name}\n`); continue; }
+    if (list) { c.out(`${String(e.size ?? 0).padStart(10)}  ${new Date(e.mtime || Date.now()).toLocaleDateString('en-US')}  ${e.name}\n`); continue; }
     const name = e.name.replace(/^\/+/, '');
     if (name.split('/').includes('..')) { c.err(`skipped a dangerous path: ${e.name}\n`); continue; }
     const to = join(dir, name);

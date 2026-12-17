@@ -100,7 +100,7 @@ class Finder {
   renderSidebar() {
     const home = sys.fs.home();
     const fav = [['recents:', 'clock', 'Recents'], ['/Applications', 'layout-grid', 'Applications'], [join(home, 'Desktop'), 'monitor', 'Desktop'], [join(home, 'Documents'), 'file-text', 'Documents'], [join(home, 'Downloads'), 'download', 'Downloads'],
-      [join(home, 'Pictures'), 'image', 'Images'], [join(home, 'Music'), 'music', 'Music'], [join(home, 'Movies'), 'film', 'Video'], [home, 'home', sys.users.current?.name || 'Home']];
+      [join(home, 'Pictures'), 'image', 'Pictures'], [join(home, 'Music'), 'music', 'Music'], [join(home, 'Movies'), 'film', 'Movies'], [home, 'home', sys.users.current?.name || 'Home']];
     const extra = (sys.settings.get('finder.favorites') || []).filter(Boolean);
     const locs = sys.fs.mounts.filter((m) => !m.virtual && m.point !== '/tmp').map((m) => [m.point, m.remote ? 'cloud' : 'hard-drive', m.name || m.point]);
     locs.push(['/tmp', 'clock', 'Temporary (tmp)']);
@@ -228,7 +228,7 @@ class Finder {
   }
   sort(items) {
     const s = sys.settings, key = s.get('finder.sort'), desc = s.get('finder.sortDesc') ? -1 : 1, ff = s.get('finder.foldersFirst');
-    const cmp = { name: (a, b) => a.name.localeCompare(b.name, 'ru', { numeric: true }), size: (a, b) => (a.size || 0) - (b.size || 0), mtime: (a, b) => (a.mtime || 0) - (b.mtime || 0), kind: (a, b) => (a.kindName || '').localeCompare(b.kindName || '', 'ru') || a.name.localeCompare(b.name, 'ru') };
+    const cmp = { name: (a, b) => a.name.localeCompare(b.name, 'en-US', { numeric: true }), size: (a, b) => (a.size || 0) - (b.size || 0), mtime: (a, b) => (a.mtime || 0) - (b.mtime || 0), kind: (a, b) => (a.kindName || '').localeCompare(b.kindName || '', 'en-US') || a.name.localeCompare(b.name, 'en-US') };
     return [...items].sort((a, b) => (ff && a.type !== b.type ? (a.type === 'dir' ? -1 : 1) : desc * (cmp[key] || cmp.name)(a, b)));
   }
   async loadColumns() {
@@ -344,12 +344,12 @@ class Finder {
     if (!on) return;
     const sel = this.selected();
     if (sel.length === 1) this.previewEl.replaceChildren(this.previewCard(sel[0]));
-    else if (sel.length > 1) this.previewEl.replaceChildren(h('div', { class: 'fd-pv' }, h('div', { class: 'fd-pv-ico', html: fileIcon(sel[0]) }), h('b', {}, countWord(sel.length, 'item', 'items', 'items')), h('span', { class: 'xs muted' }, humanSize(sel.reduce((s, e) => s + (e.size || 0), 0)))));
+    else if (sel.length > 1) this.previewEl.replaceChildren(h('div', { class: 'fd-pv' }, h('div', { class: 'fd-pv-ico', html: fileIcon(sel[0]) }), h('b', {}, countWord(sel.length, 'item', 'items')), h('span', { class: 'xs muted' }, humanSize(sel.reduce((s, e) => s + (e.size || 0), 0)))));
     else this.previewEl.replaceChildren(h('div', { class: 'fd-pv faint small' }, 'Select an item to preview'));
   }
   async renderStatus() {
     const n = this.items.length, s = this.tab.sel.size;
-    const parts = [countWord(n, 'item', 'items', 'items')];
+    const parts = [countWord(n, 'item', 'items')];
     if (s) parts.push(`${s} selected`);
     this.status.textContent = parts.join(', ');
     if (!this.tab.path.includes(':')) {

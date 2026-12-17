@@ -1,9 +1,11 @@
 {
-  "version": "2.0.3",
+  "version": "2.1.0",
   "build": "2026.12",
   "date": "2026-12-17",
   "notes": [
-    "Браузер больше никогда сам не открывает Safari: сайты, которые запрещают встраивание, показываются через сервер браузера прямо в Nimbus",
-    "Адрес сервера браузера уже вписан: достаточно один раз ввести ключ"
+    "Nimbus now speaks English: every app, menu, setting, Terminal command and help page",
+    "Dates, times and numbers use the English format; the calculator uses a decimal point",
+    "Store apps updated with English text",
+    "Setup no longer moves your typing into the Full name field on a slow device"
   ]
 }

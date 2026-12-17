@@ -98,7 +98,7 @@ export const speech = {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(String(text).slice(0, 2000));
     const v = this.voices().find((x) => x.voiceURI === sys.settings.get('a11y.voice'));
-    if (v) u.voice = v; else u.lang = 'ru-RU';
+    if (v) u.voice = v; else u.lang = 'en-US';
     u.rate = sys.settings.get('a11y.speechRate');
     u.volume = sys.sound?.volume ?? 1;
     speechSynthesis.speak(u);

@@ -46,9 +46,9 @@ export class Storage {
   // Map a virtual path to a real one that is guaranteed to stay inside the root.
   real(vpath) {
     const v = normPath(vpath);
-    if (/[\0]/.test(v)) throw httpErr(400, 'Недопустимое имя');
+    if (/[\0]/.test(v)) throw httpErr(400, 'Invalid name');
     const r = path.join(this.root, v);
-    if (r !== this.root && !r.startsWith(this.root + path.sep)) throw httpErr(400, 'Путь вне хранилища');
+    if (r !== this.root && !r.startsWith(this.root + path.sep)) throw httpErr(400, 'Path outside the storage');
     return r;
   }
 
@@ -58,7 +58,7 @@ export class Storage {
     let cur = this.root;
     for (const part of rel.split(path.sep).filter(Boolean)) {
       cur = path.join(cur, part);
-      try { if ((await fsp.lstat(cur)).isSymbolicLink()) throw httpErr(400, 'Ссылки запрещены'); } catch (e) { if (e.status) throw e; return; }
+      try { if ((await fsp.lstat(cur)).isSymbolicLink()) throw httpErr(400, 'Links are not allowed'); } catch (e) { if (e.status) throw e; return; }
     }
   }
 
@@ -69,7 +69,7 @@ export class Storage {
   async list(vpath) {
     const r = this.real(vpath);
     await this.assertNoSymlink(r);
-    const names = await fsp.readdir(r).catch(() => { throw httpErr(404, 'Папка не найдена'); });
+    const names = await fsp.readdir(r).catch(() => { throw httpErr(404, 'Folder not found'); });
     const out = [];
     for (const n of names) {
       const st = await fsp.lstat(path.join(r, n)).catch(() => null);
@@ -81,7 +81,7 @@ export class Storage {
   async stat(vpath) {
     const r = this.real(vpath);
     await this.assertNoSymlink(r);
-    const st = await fsp.lstat(r).catch(() => { throw httpErr(404, 'Файл не найден'); });
+    const st = await fsp.lstat(r).catch(() => { throw httpErr(404, 'File not found'); });
     return this.entry(normPath(vpath + '/..'), path.basename(r) || '/', st);
   }
 
@@ -94,10 +94,10 @@ export class Storage {
 
   async move(from, to) {
     const a = this.real(from), b = this.real(to);
-    if (a === this.root) throw httpErr(400, 'Нельзя переместить корень');
-    if (b.startsWith(a + path.sep)) throw httpErr(400, 'Нельзя переместить папку в саму себя');
+    if (a === this.root) throw httpErr(400, "Can't move the root");
+    if (b.startsWith(a + path.sep)) throw httpErr(400, "Can't move a folder into itself");
     await this.assertNoSymlink(a); await this.assertNoSymlink(b);
-    if (fs.existsSync(b)) throw httpErr(409, 'Такое имя уже есть');
+    if (fs.existsSync(b)) throw httpErr(409, 'This name already exists');
     await fsp.mkdir(path.dirname(b), { recursive: true });
     await fsp.rename(a, b);
     return this.stat(to);
@@ -106,14 +106,14 @@ export class Storage {
   async copy(from, to) {
     const a = this.real(from), b = this.real(to);
     await this.assertNoSymlink(a); await this.assertNoSymlink(b);
-    if (fs.existsSync(b)) throw httpErr(409, 'Такое имя уже есть');
+    if (fs.existsSync(b)) throw httpErr(409, 'This name already exists');
     await fsp.cp(a, b, { recursive: true, errorOnExist: true, force: false });
     return this.stat(to);
   }
 
   async remove(vpath) {
     const r = this.real(vpath);
-    if (r === this.root || DEFAULT_DIRS.some((d) => r === path.join(this.root, d))) throw httpErr(400, 'Системную папку удалить нельзя');
+    if (r === this.root || DEFAULT_DIRS.some((d) => r === path.join(this.root, d))) throw httpErr(400, "A system folder can't be deleted");
     await this.assertNoSymlink(r);
     await fsp.rm(r, { recursive: true, force: true });
   }
@@ -128,7 +128,7 @@ export class Storage {
     const counter = new Transform({
       transform(chunk, _e, cb) {
         size += chunk.length;
-        if (size > maxBytes) return cb(httpErr(413, 'Файл слишком большой'));
+        if (size > maxBytes) return cb(httpErr(413, 'The file is too large'));
         hash.update(chunk); cb(null, chunk);
       },
     });
@@ -188,14 +188,14 @@ export class Storage {
   }
 
   qpath(id) {
-    if (!/^[0-9a-f-]{36}$/.test(id)) throw httpErr(400, 'Неверный id');
+    if (!/^[0-9a-f-]{36}$/.test(id)) throw httpErr(400, 'Invalid id');
     return path.join(this.qdir, id);
   }
 
   async restore(id) {
     const meta = JSON.parse(await fsp.readFile(this.qpath(id) + '.json', 'utf8'));
     let target = meta.path;
-    if (fs.existsSync(this.real(target))) target = target.replace(/(\.[^./]+)?$/, ' (восстановлен)$1');
+    if (fs.existsSync(this.real(target))) target = target.replace(/(\.[^./]+)?$/, ' (restored)$1');
     await fsp.mkdir(path.dirname(this.real(target)), { recursive: true });
     await fsp.rename(this.qpath(id), this.real(target));
     await fsp.rm(this.qpath(id) + '.json', { force: true });

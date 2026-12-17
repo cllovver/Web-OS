@@ -48,7 +48,7 @@ class Player {
   constructor(ctx) {
     this.ctx = ctx;
     this.queue = []; this.i = -1; this.shuffle = false; this.repeat = 'off'; this.urls = [];
-    this.win = ctx.openWindow({ title: 'Плеер', width: 860, height: 560, minWidth: 340, minHeight: 300, chrome: 'unified' });
+    this.win = ctx.openWindow({ title: 'Player', width: 860, height: 560, minWidth: 340, minHeight: 300, chrome: 'unified' });
     this.win.menus = () => this.menus();
     this.media = h('video', { class: 'pl-video', playsinline: true, preload: 'metadata' });
     this.build();
@@ -58,25 +58,25 @@ class Player {
   }
   build() {
     const tb = (icon, label, fn, cls) => h('button', { class: ['tb', cls], 'aria-label': label, 'data-tip': label, html: svgSym(icon), onclick: fn });
-    this.search = searchField('Поиск', (q) => { this.q = q.trim().toLowerCase(); this.renderLib(); });
-    this.tabSeg = h('div', { class: 'seg sm' }, [['audio', 'Музыка'], ['video', 'Видео'], ['queue', 'Очередь']].map(([v, l]) => h('button', { dataset: { v }, onclick: () => { this.tab = v; this.renderLib(); } }, l)));
-    this.win.toolbar.append(this.tabSeg, h('span', { class: 'grow' }), this.search, tb('folder-open', 'Открыть файл', () => this.pick()));
+    this.search = searchField('Search', (q) => { this.q = q.trim().toLowerCase(); this.renderLib(); });
+    this.tabSeg = h('div', { class: 'seg sm' }, [['audio', 'Music'], ['video', 'Video'], ['queue', 'Queue']].map(([v, l]) => h('button', { dataset: { v }, onclick: () => { this.tab = v; this.renderLib(); } }, l)));
+    this.win.toolbar.append(this.tabSeg, h('span', { class: 'grow' }), this.search, tb('folder-open', 'Open a file', () => this.pick()));
     this.lib = h('div', { class: 'pl-lib' });
     this.stage = h('div', { class: 'pl-stage' }, this.media, h('div', { class: 'pl-cover' }));
-    this.title = h('div', { class: 'pl-title ellipsis' }, 'Ничего не играет');
+    this.title = h('div', { class: 'pl-title ellipsis' }, 'Nothing is playing');
     this.sub = h('div', { class: 'pl-sub small muted ellipsis' });
     this.cur = h('span', { class: 'xs muted num' }, '0:00'); this.dur = h('span', { class: 'xs muted num' }, '--:--');
-    this.seek = h('input', { type: 'range', class: 'slider pl-seek', min: 0, max: 1000, value: 0, 'aria-label': 'Позиция' });
-    this.playBtn = h('button', { class: 'pl-play', 'aria-label': 'Воспроизвести', html: svgSym('play'), onclick: () => this.toggle() });
-    this.shBtn = tb('shuffle', 'Перемешать', () => { this.shuffle = !this.shuffle; this.paintModes(); });
-    this.rpBtn = tb('repeat', 'Повтор', () => { this.repeat = { off: 'all', all: 'one', one: 'off' }[this.repeat]; this.media.loop = this.repeat === 'one'; this.paintModes(); });
-    this.speed = h('button', { class: 'tb pl-speed num', 'data-tip': 'Скорость', onclick: (e) => contextMenu(e, [0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => ({ label: `${r}×`, checked: this.media.playbackRate === r, action: () => { this.media.playbackRate = r; this.speed.textContent = r + '×'; } }))) }, '1×');
+    this.seek = h('input', { type: 'range', class: 'slider pl-seek', min: 0, max: 1000, value: 0, 'aria-label': 'Position' });
+    this.playBtn = h('button', { class: 'pl-play', 'aria-label': 'Play', html: svgSym('play'), onclick: () => this.toggle() });
+    this.shBtn = tb('shuffle', 'Shuffle', () => { this.shuffle = !this.shuffle; this.paintModes(); });
+    this.rpBtn = tb('repeat', 'Repeat', () => { this.repeat = { off: 'all', all: 'one', one: 'off' }[this.repeat]; this.media.loop = this.repeat === 'one'; this.paintModes(); });
+    this.speed = h('button', { class: 'tb pl-speed num', 'data-tip': 'Speed', onclick: (e) => contextMenu(e, [0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => ({ label: `${r}×`, checked: this.media.playbackRate === r, action: () => { this.media.playbackRate = r; this.speed.textContent = r + '×'; } }))) }, '1×');
     this.vol = canSetVolume ? sliderEl({ min: 0, max: 100, value: 100, iconL: 'volume-1', onInput: (v) => { this.media.volume = v / 100; this.media.muted = false; } }) : null;
-    this.pipBtn = document.pictureInPictureEnabled || this.media.webkitSupportsPresentationMode ? tb('picture-in-picture-2', 'Картинка в картинке', () => this.pip()) : null;
-    this.fsBtn = tb('maximize', 'Во весь экран', () => this.fullscreen());
+    this.pipBtn = document.pictureInPictureEnabled || this.media.webkitSupportsPresentationMode ? tb('picture-in-picture-2', 'Picture in Picture', () => this.pip()) : null;
+    this.fsBtn = tb('maximize', 'Full Screen', () => this.fullscreen());
     const bar = h('div', { class: 'pl-bar' },
       h('div', { class: 'pl-now' }, h('div', { class: 'pl-art' }), h('div', { class: 'pl-meta' }, this.title, this.sub)),
-      h('div', { class: 'pl-center' }, h('div', { class: 'row-flex pl-ctl' }, this.shBtn, tb('skip-back', 'Предыдущий', () => this.prev()), this.playBtn, tb('skip-forward', 'Следующий', () => this.next()), this.rpBtn),
+      h('div', { class: 'pl-center' }, h('div', { class: 'row-flex pl-ctl' }, this.shBtn, tb('skip-back', 'Previous', () => this.prev()), this.playBtn, tb('skip-forward', 'Next', () => this.next()), this.rpBtn),
         h('div', { class: 'row-flex pl-time' }, this.cur, this.seek, this.dur)),
       h('div', { class: 'pl-right' }, this.speed, this.vol, this.pipBtn, this.fsBtn));
     this.root = h('div', { class: 'pl', tabindex: -1 }, h('div', { class: 'pl-main' }, this.lib, this.stage), bar);
@@ -90,10 +90,10 @@ class Player {
     const m = this.media;
     m.addEventListener('timeupdate', () => { this.cur.textContent = fmt(m.currentTime); if (Number.isFinite(m.duration)) { this.seek.value = String(m.currentTime / m.duration * 1000); this.seek.style.setProperty('--p', (m.currentTime / m.duration * 100) + '%'); } this.positionState(); });
     m.addEventListener('loadedmetadata', () => { this.dur.textContent = fmt(m.duration); this.root.classList.toggle('has-video', !!m.videoWidth); });
-    m.addEventListener('play', () => { this.playBtn.innerHTML = svgSym('pause'); this.playBtn.setAttribute('aria-label', 'Пауза'); this.renderLib(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; });
-    m.addEventListener('pause', () => { this.playBtn.innerHTML = svgSym('play'); this.playBtn.setAttribute('aria-label', 'Воспроизвести'); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; });
+    m.addEventListener('play', () => { this.playBtn.innerHTML = svgSym('pause'); this.playBtn.setAttribute('aria-label', 'Pause'); this.renderLib(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; });
+    m.addEventListener('pause', () => { this.playBtn.innerHTML = svgSym('play'); this.playBtn.setAttribute('aria-label', 'Play'); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; });
     m.addEventListener('ended', () => { if (this.repeat !== 'one') this.next(true); });
-    m.addEventListener('error', () => { if (!m.getAttribute('src')) return; this.sub.textContent = 'Этот формат не воспроизводится в браузере'; sys.shell?.toastError?.(new Error(`«${this.queue[this.i]?.name}»: формат не поддерживается этим браузером. Safari играет MP3, AAC/M4A, WAV, FLAC, MP4 (H.264/HEVC) и MOV; не играет OGG/WebM-видео и AVI/MKV.`)); });
+    m.addEventListener('error', () => { if (!m.getAttribute('src')) return; this.sub.textContent = "This format doesn't play in the browser"; sys.shell?.toastError?.(new Error(`“${this.queue[this.i]?.name}”: this browser doesn't support the format. Safari plays MP3, AAC/M4A, WAV, FLAC, MP4 (H.264/HEVC) and MOV; it doesn't play OGG/WebM video or AVI/MKV.`)); });
     if ('mediaSession' in navigator) {
       const ms = navigator.mediaSession, set = (a, f) => { try { ms.setActionHandler(a, f); } catch {} };
       set('play', () => m.play()); set('pause', () => m.pause()); set('previoustrack', () => this.prev()); set('nexttrack', () => this.next());
@@ -115,15 +115,15 @@ class Player {
     const items = (this.tab === 'queue' ? this.queue : this.all.filter((x) => x.kind === this.tab)).filter((x) => !q || (x.title + ' ' + (x.artist || '') + ' ' + x.name).toLowerCase().includes(q));
     const playing = this.queue[this.i]?.path;
     fill(this.lib, items.length ? h('div', { class: 'pl-list' }, items.map((x, k) => h('button', { class: ['pl-row', x.path === playing && 'on'], ondblclick: () => this.playList(items, k), onclick: (e) => { if (e.pointerType !== 'mouse' || this.root.classList.contains('narrow')) this.playList(items, k); },
-      oncontextmenu: (e) => contextMenu(e, [{ label: 'Воспроизвести', action: () => this.playList(items, k) }, { label: 'Играть следующим', action: () => { this.queue.splice(this.i + 1, 0, x); if (this.i < 0) this.playList([x], 0); } }, { label: 'В конец очереди', action: () => { this.queue.push(x); if (this.i < 0) this.playAt(0); } }, { divider: true }, { label: 'Показать в Finder', action: () => sys.apps.open(dirname(x.path)) }]) },
+      oncontextmenu: (e) => contextMenu(e, [{ label: 'Play', action: () => this.playList(items, k) }, { label: 'Play Next', action: () => { this.queue.splice(this.i + 1, 0, x); if (this.i < 0) this.playList([x], 0); } }, { label: 'Add to End of Queue', action: () => { this.queue.push(x); if (this.i < 0) this.playAt(0); } }, { divider: true }, { label: 'Show in Finder', action: () => sys.apps.open(dirname(x.path)) }]) },
       h('span', { class: 'pl-ri' }, x.path === playing && !this.media.paused ? sym('audio-lines') : sym(x.kind === 'video' ? 'film' : 'music')),
       h('span', { class: 'grow ellipsis' }, x.title), h('span', { class: 'small muted ellipsis pl-rs' }, x.artist || x.folder)))) :
-      h('div', { class: 'empty' }, sym(this.tab === 'video' ? 'film' : 'music'), this.tab === 'queue' ? 'Очередь пуста' : this.all.length ? 'Ничего не найдено' : h('span', {}, 'Положите музыку в «Музыку», а видео — в «Видео».'), this.tab !== 'queue' ? h('button', { class: 'btn', onclick: () => this.pick() }, 'Открыть файл…') : null));
+      h('div', { class: 'empty' }, sym(this.tab === 'video' ? 'film' : 'music'), this.tab === 'queue' ? 'The queue is empty' : this.all.length ? 'Nothing found' : h('span', {}, 'Put music in Music and videos in Movies.'), this.tab !== 'queue' ? h('button', { class: 'btn', onclick: () => this.pick() }, 'Open File…') : null));
   }
-  async pick() { const ps = await openFile({ title: 'Открыть', accept: ['mp3', 'm4a', 'aac', 'wav', 'flac', 'ogg', 'opus', 'mp4', 'm4v', 'mov', 'webm'], multiple: true }); if (ps?.length) this.playList(ps.map((p) => ({ path: p, name: basename(p), kind: kindOf(p), title: stem(basename(p)), folder: folderOf(p) })), 0); }
+  async pick() { const ps = await openFile({ title: 'Open', accept: ['mp3', 'm4a', 'aac', 'wav', 'flac', 'ogg', 'opus', 'mp4', 'm4v', 'mov', 'webm'], multiple: true }); if (ps?.length) this.playList(ps.map((p) => ({ path: p, name: basename(p), kind: kindOf(p), title: stem(basename(p)), folder: folderOf(p) })), 0); }
   async openPath(path) {
     // a file opened from Finder plays with the rest of its folder queued after it
-    const sib = (await sys.fs.list(dirname(path)).catch(() => [])).filter((e) => e.type === 'file' && isMedia(e.name) && kindOf(e.name) === kindOf(path)).sort((a, b) => a.name.localeCompare(b.name, 'ru', { numeric: true }));
+    const sib = (await sys.fs.list(dirname(path)).catch(() => [])).filter((e) => e.type === 'file' && isMedia(e.name) && kindOf(e.name) === kindOf(path)).sort((a, b) => a.name.localeCompare(b.name, 'en-US', { numeric: true }));
     const items = sib.map((e) => ({ path: e.path, name: e.name, kind: kindOf(e.name), title: stem(e.name), folder: folderOf(e.path) }));
     const k = items.findIndex((x) => x.path === path);
     this.playList(k >= 0 ? items : [{ path, name: basename(path), kind: kindOf(path), title: stem(basename(path)), folder: folderOf(path) }], Math.max(0, k));
@@ -141,7 +141,7 @@ class Player {
     m.src = url; m.loop = this.repeat === 'one';
     if (x.kind === 'video') {
       const vtt = `${dirname(x.path)}/${stem(x.name)}.vtt`;
-      if (await sys.fs.exists(vtt)) { const u = URL.createObjectURL(await sys.fs.read(vtt)); this.urls.push(u); m.append(h('track', { kind: 'subtitles', src: u, srclang: 'ru', label: 'Субтитры', default: true })); }
+      if (await sys.fs.exists(vtt)) { const u = URL.createObjectURL(await sys.fs.read(vtt)); this.urls.push(u); m.append(h('track', { kind: 'subtitles', src: u, srclang: 'en', label: 'Subtitles', default: true })); }
     }
     let tags = {};
     if (ext(x.name) === 'mp3') tags = readID3(await blob.slice(0, 2 * 1048576).arrayBuffer());
@@ -168,7 +168,7 @@ class Player {
   next(auto = false) { const k = this.nextIndex(1); if (k < 0) { if (auto) { this.media.currentTime = 0; this.media.pause(); } return; } this.playAt(k); }
   prev() { if (this.media.currentTime > 3) { this.media.currentTime = 0; return; } const k = this.nextIndex(-1); if (k >= 0) this.playAt(k); }
   paintModes() { this.shBtn.classList.toggle('on', this.shuffle); this.rpBtn.classList.toggle('on', this.repeat !== 'off'); this.rpBtn.innerHTML = svgSym(this.repeat === 'one' ? 'repeat-1' : 'repeat'); }
-  async pip() { try { if (document.pictureInPictureElement) await document.exitPictureInPicture(); else if (this.media.requestPictureInPicture) await this.media.requestPictureInPicture(); else this.media.webkitSetPresentationMode?.('picture-in-picture'); } catch (e) { sys.shell?.toastError?.(new Error('Картинка в картинке доступна только для видео во время воспроизведения')); } }
+  async pip() { try { if (document.pictureInPictureElement) await document.exitPictureInPicture(); else if (this.media.requestPictureInPicture) await this.media.requestPictureInPicture(); else this.media.webkitSetPresentationMode?.('picture-in-picture'); } catch (e) { sys.shell?.toastError?.(new Error('Picture in Picture is available only for a video while it plays')); } }
   fullscreen() { const m = this.media; if (m.webkitEnterFullscreen && !m.requestFullscreen) return m.webkitEnterFullscreen(); (this.stage.requestFullscreen || this.stage.webkitRequestFullscreen)?.call(this.stage)?.catch?.(() => m.webkitEnterFullscreen?.()); }
   key(e) {
     if (e.target.closest('input:not([type=range])')) return;
@@ -182,12 +182,12 @@ class Player {
     else if (e.key === 'm' || e.key === 'ь') m.muted = !m.muted;
   }
   menus() {
-    return [{ label: 'Управление', items: [
-      { label: this.media.paused ? 'Воспроизвести' : 'Пауза', shortcut: 'Space', action: () => this.toggle() },
-      { label: 'Следующий', shortcut: 'Mod+→', action: () => this.next() }, { label: 'Предыдущий', shortcut: 'Mod+←', action: () => this.prev() },
-      { divider: true }, { label: 'Перемешать', checked: this.shuffle, action: () => { this.shuffle = !this.shuffle; this.paintModes(); } },
-      { label: 'Повтор', items: [['off', 'Выкл.'], ['all', 'Всю очередь'], ['one', 'Один трек']].map(([v, l]) => ({ label: l, checked: this.repeat === v, action: () => { this.repeat = v; this.media.loop = v === 'one'; this.paintModes(); } })) },
-      { divider: true }, { label: 'Открыть файл…', action: () => this.pick() }] }];
+    return [{ label: 'Controls', items: [
+      { label: this.media.paused ? 'Play' : 'Pause', shortcut: 'Space', action: () => this.toggle() },
+      { label: 'Next', shortcut: 'Mod+→', action: () => this.next() }, { label: 'Previous', shortcut: 'Mod+←', action: () => this.prev() },
+      { divider: true }, { label: 'Shuffle', checked: this.shuffle, action: () => { this.shuffle = !this.shuffle; this.paintModes(); } },
+      { label: 'Repeat', items: [['off', 'Off'], ['all', 'All'], ['one', 'One']].map(([v, l]) => ({ label: l, checked: this.repeat === v, action: () => { this.repeat = v; this.media.loop = v === 'one'; this.paintModes(); } })) },
+      { divider: true }, { label: 'Open File…', action: () => this.pick() }] }];
   }
 }
 

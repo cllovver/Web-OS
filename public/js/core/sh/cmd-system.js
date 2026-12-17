@@ -123,7 +123,7 @@ const fmtDate = (d, f, utc) => {
   const p = (n, w = 2) => String(n).padStart(w, '0');
   const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  return f.replace(/%([YmdHMSjaAbBeyZsFTRDuVpIn%])/g, (_, k) => ({ Y: g('FullYear'), y: p(g('FullYear') % 100), m: p(g('Month') + 1), d: p(g('Date')), e: String(g('Date')).padStart(2), H: p(g('Hours')), I: p(g('Hours') % 12 || 12), p: g('Hours') < 12 ? 'AM' : 'PM', M: p(g('Minutes')), S: p(g('Seconds')), j: p(Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5), 3), a: days[g('Day')].slice(0, 2), A: days[g('Day')], b: months[g('Month')].slice(0, 3), B: months[g('Month')], Z: utc ? 'UTC' : Intl.DateTimeFormat().resolvedOptions().timeZone, s: Math.floor(d / 1000), F: `${g('FullYear')}-${p(g('Month') + 1)}-${p(g('Date'))}`, T: `${p(g('Hours'))}:${p(g('Minutes'))}:${p(g('Seconds'))}`, R: `${p(g('Hours'))}:${p(g('Minutes'))}`, D: `${p(g('Month') + 1)}/${p(g('Date'))}/${p(g('FullYear') % 100)}`, u: g('Day') || 7, V: p(isoWeek(d)), n: '\n', '%': '%' }[k]));
+  return f.replace(/%([YmdHMSjaAbBeyZsFTRDuVpIn%])/g, (_, k) => ({ Y: g('FullYear'), y: p(g('FullYear') % 100), m: p(g('Month') + 1), d: p(g('Date')), e: String(g('Date')).padStart(2), H: p(g('Hours')), I: p(g('Hours') % 12 || 12), p: g('Hours') < 12 ? 'AM' : 'PM', M: p(g('Minutes')), S: p(g('Seconds')), j: p(Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5), 3), a: days[g('Day')].slice(0, 3), A: days[g('Day')], b: months[g('Month')].slice(0, 3), B: months[g('Month')], Z: utc ? 'UTC' : Intl.DateTimeFormat().resolvedOptions().timeZone, s: Math.floor(d / 1000), F: `${g('FullYear')}-${p(g('Month') + 1)}-${p(g('Date'))}`, T: `${p(g('Hours'))}:${p(g('Minutes'))}:${p(g('Seconds'))}`, R: `${p(g('Hours'))}:${p(g('Minutes'))}`, D: `${p(g('Month') + 1)}/${p(g('Date'))}/${p(g('FullYear') % 100)}`, u: g('Day') || 7, V: p(isoWeek(d)), n: '\n', '%': '%' }[k]));
 };
 const isoWeek = (d) => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7)); return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); };
 def('date', { group: 'system', summary: 'Current date and time', usage: 'date [-u] [-d DATE] [+FORMAT]', opts: [['-u', 'in UTC'], ['-d DATE', 'show the given date (ISO, “@seconds”)'], ['-I', 'ISO 8601 format'], ['+FORMAT', '%Y %m %d %H %M %S %A %B %j %V %s %F %T %Z…']], examples: [['date +%F', '2026-12-17'], ['date -d @0', 'start of the Unix epoch']], limit: "The device sets the system time; a browser can't change it. The Nimbus time zone is set in Settings → Date & Time." }, (c) => {
@@ -134,7 +134,7 @@ def('date', { group: 'system', summary: 'Current date and time', usage: 'date [-
   if (flags.I) { c.out(d.toISOString().slice(0, 10) + '\n'); return; }
   if (flags.R) { c.out(d.toUTCString() + '\n'); return; }
   const tz = sys.settings?.get?.('time.zone');
-  c.out(d.toLocaleString('ru', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: flags.u ? 'UTC' : tz && tz !== 'auto' ? tz : undefined, timeZoneName: 'short' }) + '\n');
+  c.out(d.toLocaleString('en-US', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: flags.u ? 'UTC' : tz && tz !== 'auto' ? tz : undefined, timeZoneName: 'short' }) + '\n');
 });
 def('cal', { group: 'system', aliases: ['ncal'], summary: 'Calendar for a month or a year', usage: 'cal [-3] [[month] year]' }, (c) => {
   const { flags, rest } = c.opts('3ym');
@@ -142,7 +142,7 @@ def('cal', { group: 'system', aliases: ['ncal'], summary: 'Calendar for a month 
   let y = now.getFullYear(), m = now.getMonth();
   if (rest.length === 1) { y = Number(rest[0]); m = null; } else if (rest.length === 2) { m = Number(rest[0]) - 1; y = Number(rest[1]); }
   const month = (yy, mm) => {
-    const title = new Date(yy, mm, 1).toLocaleString('ru', { month: 'long', year: 'numeric' }).replace(' г.', '');
+    const title = new Date(yy, mm, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
     const lines = [title.padStart(Math.floor((20 + title.length) / 2)).padEnd(20), 'Mo Tu We Th Fr Sa Su'];
     const first = (new Date(yy, mm, 1).getDay() + 6) % 7, days = new Date(yy, mm + 1, 0).getDate();
     let l = '   '.repeat(first);
@@ -179,7 +179,7 @@ def('users', { group: 'security', summary: 'Accounts on this computer', usage: '
   if (!c.args.includes('-l')) { c.out(list.map((u) => u.name).join(' ') + '\n'); return; }
   for (const u of list) c.out(`${u.name.padEnd(14)} ${u.fullName.padEnd(22)} ${(u.role === 'admin' ? 'administrator' : u.role === 'guest' ? 'guest' : 'standard').padEnd(14)} ${u.disabled ? 'disabled' : ''}${u.lastLogin ? 'signed in ' + new Date(u.lastLogin).toLocaleString('en-US') : ''}\n`);
 });
-def('who', { group: 'security', aliases: ['w'], summary: 'Who is signed in now', usage: 'who' }, (c) => { const u = sys.users.current; c.out(`${u?.name || 'root'}  console  ${new Date(Date.now() - performance.now()).toLocaleString('ru')}\n`); });
+def('who', { group: 'security', aliases: ['w'], summary: 'Who is signed in now', usage: 'who' }, (c) => { const u = sys.users.current; c.out(`${u?.name || 'root'}  console  ${new Date(Date.now() - performance.now()).toLocaleString('en-US')}\n`); });
 def('last', { group: 'security', aliases: ['faillog'], summary: 'Log of sign-ins and failed attempts', usage: 'last [-n N]' }, async (c) => {
   const { flags } = c.opts('n:');
   const h = (await sys.kv.get('auth.history', [])).slice(-Number(flags.n || 20)).reverse();
@@ -257,7 +257,7 @@ def('shield', { group: 'security', aliases: ['scan', 'av'], summary: 'Shield ant
     c.out(`Shield ${ENGINE_VERSION} · signatures: ${KNOWN_BAD.size} · real-time protection: ${sys.fs.realtime() ? c.color('32', 'on') : c.color('31', 'off')} · in quarantine: ${(await sys.fs.quarantine()).length}\n`);
     return;
   }
-  if (sub === 'quarantine' || sub === 'q') { const q = await sys.fs.quarantine(); if (!q.length) c.out('Quarantine is empty\n'); for (const x of q) c.out(`${String(x.id).slice(0, 8)}  ${new Date(x.t || x.date || Date.now()).toLocaleString('ru')}  ${x.path}  ${c.color('31', (x.threats || []).map((t) => t.name).join(', '))}\n`); return; }
+  if (sub === 'quarantine' || sub === 'q') { const q = await sys.fs.quarantine(); if (!q.length) c.out('Quarantine is empty\n'); for (const x of q) c.out(`${String(x.id).slice(0, 8)}  ${new Date(x.t || x.date || Date.now()).toLocaleString('en-US')}  ${x.path}  ${c.color('31', (x.threats || []).map((t) => t.name).join(', '))}\n`); return; }
   if (sub === 'restore' || sub === 'delete') {
     const q = await sys.fs.quarantine(); const it = q.find((x) => String(x.id).startsWith(a[0] || '-'));
     if (!it) throw new Error(`${a[0]}: no such quarantine entry`);
@@ -383,7 +383,7 @@ def('systemctl', { group: 'system', aliases: ['launchctl', 'service', 'services'
 def('journalctl', { group: 'system', aliases: ['log', 'dmesg', 'syslog'], summary: 'System log', usage: 'journalctl [-n N] [-p level] [-u source] [-g text] [-f]', opts: [['-n N', 'last N entries'], ['-p level', 'debug, info, notice, warn, error'], ['-u source', 'for example auth, shield, kernel'], ['-g text', 'search'], ['-f', 'follow new entries (Ctrl+C to exit)']], examples: [['journalctl -p warn', 'warnings and errors'], ['journalctl -u auth', 'sign-ins and sudo']] }, async (c) => {
   const { flags } = c.opts('n:p:u:g:fr');
   const col = { debug: '2', info: '', notice: '36', warn: '33', error: '1;31' };
-  const line = (e) => `${new Date(e.t).toLocaleString('ru')} ${c.color('35', (e.source || '').padEnd(8))} ${c.color(col[e.level] || '', e.message)}\n`;
+  const line = (e) => `${new Date(e.t).toLocaleString('en-US')} ${c.color('35', (e.source || '').padEnd(8))} ${c.color(col[e.level] || '', e.message)}\n`;
   const list = sys.log.query({ level: flags.p, source: flags.u, grep: flags.g, limit: Number(flags.n || (c.name === 'dmesg' ? 50 : 200)) });
   for (const e of flags.r ? [...list].reverse() : list) c.out(line(e));
   if (!flags.f) return;
@@ -463,10 +463,10 @@ def('notify', { group: 'apps', aliases: ['notify-send'], summary: 'Show a notifi
 });
 def('notifications', { group: 'apps', summary: 'Notification history', usage: 'notifications [-c]', opts: [['-c', 'clear']] }, (c) => {
   if (c.args[0] === '-c') { sys.notify.clear(); return; }
-  for (const n of sys.notify.history.slice(0, 30)) c.out(`${new Date(n.t).toLocaleString('ru')}  ${c.color('1', n.title)}${n.body ? ' — ' + n.body : ''}\n`);
+  for (const n of sys.notify.history.slice(0, 30)) c.out(`${new Date(n.t).toLocaleString('en-US')}  ${c.color('1', n.title)}${n.body ? ' — ' + n.body : ''}\n`);
 });
 def('remind', { group: 'apps', aliases: ['at'], summary: 'Remind after a delay or at a time', usage: 'remind 10m text\nremind 18:30 text\nremind -l', examples: [['remind 25m Break', ''], ['remind 9:00 Call', 'today or tomorrow at 9:00']] }, async (c) => {
-  if (c.args[0] === '-l') { for (const s of sys.notify.scheduled) c.out(`${new Date(s.at).toLocaleString('ru')}  ${s.title}${s.body ? ' — ' + s.body : ''}\n`); return; }
+  if (c.args[0] === '-l') { for (const s of sys.notify.scheduled) c.out(`${new Date(s.at).toLocaleString('en-US')}  ${s.title}${s.body ? ' — ' + s.body : ''}\n`); return; }
   const [when, ...text] = c.args;
   let at;
   const m = /^(\d+)(s|m|h|d)?$/.exec(when || ''), t = /^(\d{1,2}):(\d{2})$/.exec(when || '');
@@ -482,7 +482,7 @@ def('say', { group: 'apps', aliases: ['speak'], summary: 'Speak text aloud', usa
   const text = rest.join(' ') || c.stdin;
   if (!text.trim()) throw new UsageError('what should I say?');
   if (!('speechSynthesis' in globalThis)) throw new Error("the browser doesn't support speech synthesis");
-  await new Promise((res) => { const u = new SpeechSynthesisUtterance(text); const v = flags.v && sys.speech.voices().find((x) => x.name.toLowerCase().includes(flags.v.toLowerCase())); if (v) u.voice = v; u.lang = v?.lang || 'ru-RU'; if (flags.r) u.rate = Number(flags.r) / 175; u.onend = res; u.onerror = res; c.signal?.addEventListener('abort', () => { speechSynthesis.cancel(); res(); }); speechSynthesis.speak(u); });
+  await new Promise((res) => { const u = new SpeechSynthesisUtterance(text); const v = flags.v && sys.speech.voices().find((x) => x.name.toLowerCase().includes(flags.v.toLowerCase())); if (v) u.voice = v; u.lang = v?.lang || 'en-US'; if (flags.r) u.rate = Number(flags.r) / 175; u.onend = res; u.onerror = res; c.signal?.addEventListener('abort', () => { speechSynthesis.cancel(); res(); }); speechSynthesis.speak(u); });
 });
 def('beep', { group: 'apps', aliases: ['afplay', 'play'], summary: 'System beep or sound', usage: 'beep [sound]\nafplay file', desc: 'Sounds: glass, pop, chime, bell, pulse. afplay plays an audio file from Nimbus.' }, async (c) => {
   const a = c.args[0];

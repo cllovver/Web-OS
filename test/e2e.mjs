@@ -128,7 +128,7 @@ async function setup(page, BASE) {
   await page.goto(BASE);
   await page.waitForSelector('.setup .btn.primary', { timeout: 10000 });
   await page.click('.setup .btn.primary');
-  await page.fill('.setup input >> nth=0', 'Тест');
+  await page.fill('.setup input >> nth=0', 'Test');
   await page.fill('.setup input >> nth=1', 'test');
   await page.fill('.setup input >> nth=2', PW);
   await page.fill('.setup input >> nth=3', PW);
@@ -154,20 +154,20 @@ async function localMode(browser) {
       const ok = await S(page, async (id) => { await sys.apps.launch(id); await new Promise((r) => setTimeout(r, 350)); const p = sys.apps.running(id)[0]; const n = p ? p.windows.size : 0; if (p) await sys.proc.kill(p.pid, 'KILL'); return n; }, id).catch((e) => 'error ' + e.message);
       if (ok !== 1) bad.push(`${id}: ${ok}`);
     }
-    await page.evaluate(() => document.querySelectorAll('.alert .btn').forEach((b) => /Отмена|Остаться/.test(b.textContent) && b.click()));
+    await page.evaluate(() => document.querySelectorAll('.alert .btn').forEach((b) => /Cancel|Stay/.test(b.textContent) && b.click()));
     assert.deepEqual(bad, []);
   });
   await step('Finder shows the home folders', async () => {
     await S(page, () => sys.apps.launch('finder'));
-    await page.waitForSelector('.win.focused >> text=Документы');
+    await page.waitForSelector('.win.focused >> text=Documents');
     await shot(page, 'local-finder');
   });
   await step('Shield: quick scan finds a test virus and quarantines it', async () => {
     await S(page, (e) => sys.fs.write(sys.fs.home() + '/Downloads/test.com', e, { noScan: true }), EICAR);
     await S(page, () => sys.apps.launch('shield'));
-    await page.click('.sh-scan >> text=Быстрая проверка');
-    await page.waitForSelector('.sh-run .btn >> text=Готово', { timeout: 15000 });
-    await page.click('.sh-hit .btn >> text=В карантин');
+    await page.click('.sh-scan >> text=Quick Scan');
+    await page.waitForSelector('.sh-run .btn >> text="Done"', { timeout: 15000 });
+    await page.click('.sh-hit .btn >> text="Quarantine"');
     await page.waitForTimeout(500);
     assert.equal(await S(page, () => sys.fs.exists(sys.fs.home() + '/Downloads/test.com')), false);
     assert.equal((await S(page, () => sys.fs.quarantine())).length, 1);
@@ -228,7 +228,7 @@ async function localMode(browser) {
   await step('iPad: setup, Dock tap opens Finder', async () => {
     await setup(tp, BASE);
     await tp.tap('.dock-item[data-app=finder]');
-    await tp.waitForSelector('.win.focused >> text=Документы');
+    await tp.waitForSelector('.win.focused >> text=Documents');
   });
   await step('iPad: long-press on the desktop opens a context menu', async () => {
     await S(tp, () => sys.wm.visible().forEach((w) => w.minimize?.()));
@@ -243,14 +243,14 @@ async function localMode(browser) {
   });
   const W = '.win[data-app=browser]';
   await step('iPad: Browser frames what it can, offers the server for the rest, plays YouTube inside', async () => {
-    await ipad.route(/^https:\/\/(ru\.wikipedia\.org|github\.com|www\.youtube\.com)\//, (r) => r.fulfill({ contentType: 'text/html', body: '<h1>site</h1>' }));
+    await ipad.route(/^https:\/\/(en\.wikipedia\.org|github\.com|www\.youtube\.com)\//, (r) => r.fulfill({ contentType: 'text/html', body: '<h1>site</h1>' }));
     await S(tp, () => sys.apps.launch('browser'));
     await tp.waitForSelector(`${W}.maximized`);
     await tp.tap(`${W} .br-mark >> text=GitHub`);
-    await tp.waitForSelector(`${W} .br-outside >> text=Показать здесь через сервер`);
+    await tp.waitForSelector(`${W} .br-outside >> text=Show Here via Server`);
     assert.equal(ipad.pages().length, 1, 'never jumps to Safari by itself');
-    await tp.tap(`${W} .br-mark >> text=Википедия`);
-    await tp.waitForSelector(`${W} iframe.br-frame[src^="https://ru.wikipedia.org/"]`);
+    await tp.tap(`${W} .br-mark >> text=Wikipedia`);
+    await tp.waitForSelector(`${W} iframe.br-frame[src^="https://en.wikipedia.org/"]`);
     await tp.fill(`${W} .br-addr`, 'youtu.be/dQw4w9WgXcQ');
     await tp.press(`${W} .br-addr`, 'Enter');
     await tp.waitForSelector(`${W} iframe.br-frame[src="https://www.youtube.com/embed/dQw4w9WgXcQ"]`);
@@ -289,7 +289,7 @@ async function localMode(browser) {
       await tp.fill('.alert input >> nth=0', BASE);
       await tp.fill('.alert input >> nth=1', key);
       await tp.tap('.alert .btn.primary');
-      await tp.waitForSelector(`${W} .br-mode >> text=Подключить сервер браузера`, { state: "detached" });
+      await tp.waitForSelector(`${W} .br-mode >> text=Connect the browser server`, { state: "detached" });
       await tp.fill(`${W} .br-addr`, `http://127.0.0.1:${strict.address().port}/`);
       await tp.press(`${W} .br-addr`, 'Enter');
       const red = () => { const c = document.querySelector('.win[data-app=browser] .br-screen canvas'); if (!c?.width) return false; const d = c.getContext('2d').getImageData(c.width - 5, c.height - 5, 1, 1).data; return d[0] > 200 && d[1] < 60; };
