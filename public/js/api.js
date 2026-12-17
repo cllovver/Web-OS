@@ -77,7 +77,7 @@ class LocalFS {
     await req(s.get('/'));
     try { // seed demo files shipped with the site
       const list = await fetch('seed/index.json').then((r) => r.json());
-      for (const p of list) await this.write(p, await fetch('seed' + encodeURI(p)).then((r) => r.blob()));
+      for (const p of list) { const r = await fetch('seed' + encodeURI(p)); if (r.ok) await this.write(p, await r.blob()); }
     } catch {}
   }
   entry(rec) {
