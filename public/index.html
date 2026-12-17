@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="dark" data-accent="blue">
+<html lang="ru" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-src 'self' blob:; object-src 'self' blob:; worker-src 'self' blob:; font-src 'self' data:; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; frame-src 'self' blob: https:; object-src 'self' blob:; worker-src 'self' blob:; font-src 'self' data:; base-uri 'none'; form-action 'self'">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0b0d12">
@@ -12,60 +12,38 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Nimbus">
   <title>Nimbus</title>
-  <meta name="claude:search" content="Nimbus is a personal web operating system styled like macOS, with a lock screen, desktop, Dock, windows and Spotlight search. You can store files, open photos, video, music and text, run small programs in a sandbox and check files with a built-in antivirus. It resembles a Mac desktop in the browser.">
+  <meta name="claude:search" content="Nimbus is a personal web operating system styled like macOS with Windows-level features: user accounts with lock screen, desktop with icons, Dock, windows with snapping and virtual desktops, Mission Control, Spotlight search, Control Center, a file manager with tabs and trash, a terminal with hundreds of commands, Settings, App Store, antivirus and many built-in apps. It resembles a Mac desktop in the browser.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/logo.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
-  <link rel="stylesheet" href="css/os.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/shell.css">
+  <link rel="stylesheet" href="css/apps.css">
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <div id="wallpaper" class="wp-aurora"></div>
+  <div id="boot"><img class="boot-logo" src="icons/logo.svg" alt=""><div class="boot-bar"><i></i></div></div>
 
-  <div id="boot"><div id="boot-logo"></div><div class="boot-bar"><i></i></div></div>
-
-  <div id="os">
-    <header id="menubar">
-      <button id="mb-logo" class="mb-item" aria-label="Меню Nimbus"></button>
-      <b id="mb-app" class="mb-item">Finder</b>
-      <nav id="mb-menus"></nav>
-      <div class="mb-right">
-        <button id="mb-mode" class="mb-item mb-icon"></button>
-        <button id="mb-shield" class="mb-item mb-icon" aria-label="Защита"></button>
-        <button id="mb-search" class="mb-item mb-icon" aria-label="Поиск (⌘ Пробел)"></button>
-        <span id="mb-clock" class="mb-item"></span>
-      </div>
-    </header>
-    <main id="desktop">
-      <div id="desktop-icons"></div>
-      <div id="windows"></div>
-    </main>
-    <footer id="dock"></footer>
+  <div id="os" class="logged-out">
+    <div class="wallpaper" id="wallpaper"></div>
+    <div id="desktop"></div>
+    <div id="mission" hidden></div>
+    <div id="windows"></div>
+    <div id="snap-preview"></div>
+    <div id="space-hud" aria-hidden="true"></div>
   </div>
 
-  <div id="lock" hidden>
-    <div class="lock-top"><div class="lock-date"></div><div class="lock-time"></div></div>
-    <form class="lock-form" autocomplete="off">
-      <div class="lock-avatar"></div>
-      <div class="lock-name">Nimbus</div>
-      <input type="text" name="username" value="nimbus" autocomplete="username" hidden>
-      <div class="lock-field">
-        <input type="password" name="password" autocomplete="current-password" aria-label="Пароль" enterkeyhint="go">
-        <input type="password" name="confirm" placeholder="Повтори пароль" autocomplete="new-password" aria-label="Повтор пароля" hidden>
-        <button type="submit" aria-label="Войти">→</button>
-      </div>
-      <div class="lock-msg" role="alert"></div>
-      <div class="lock-hint"></div>
-    </form>
-  </div>
+  <div id="nightshift" aria-hidden="true"></div>
+  <div id="dim" aria-hidden="true"></div>
+  <div id="flash" aria-hidden="true"></div>
 
-  <div id="spotlight" hidden>
-    <div class="sp-box">
-      <input type="search" placeholder="Поиск в Nimbus" aria-label="Поиск" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <div class="sp-results"></div>
-    </div>
-  </div>
-
-  <div id="notifications" aria-live="polite"></div>
+  <!-- Color filters (Settings → Accessibility): correction matrices for colour vision deficiencies -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="cf-protanopia" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  -0.255 1.255 0 0 0  0.303 -0.545 1.242 0 0  0 0 0 1 0"/></filter>
+    <filter id="cf-deuteranopia" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.885 0.115 0 0 0  0 1 0 0 0  -0.49 0.19 1.3 0 0  0 0 0 1 0"/></filter>
+    <filter id="cf-tritanopia" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="1.05 -0.382 0.332 0 0  0 1.234 -0.234 0 0  0 0 1 0 0  0 0 0 1 0"/></filter>
+  </svg>
+  <noscript><p style="color:#fff;font:16px system-ui;text-align:center;margin-top:40vh">Для работы Nimbus нужен JavaScript.</p></noscript>
 </body>
 </html>

@@ -4,7 +4,9 @@
   const JSDOS = 'https://v8.js-dos.com/latest/';
   const out = document.getElementById('out');
   const td = new TextDecoder();
+  let headless = false; // Terminal mode: output goes back to the parent instead of the page
   const print = (text, cls) => {
+    if (headless) { parent.postMessage({ nimbus: 'out', text, cls }, '*'); return; }
     const s = document.createElement('span');
     if (cls) s.className = cls;
     s.textContent = text;
@@ -25,9 +27,10 @@
     try {
       const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
       const r = await new AsyncFunction(code)();
-      if (r !== undefined) print('← ' + fmt([r]), 'muted');
-      print('\n[программа завершена]\n', 'ok');
-    } catch (e) { print(String(e && e.stack || e) + '\n', 'err'); }
+      if (r !== undefined) print((headless ? '' : '← ') + fmt([r]), 'muted');
+      if (!headless) print('\n[программа завершена]\n', 'ok');
+      return 0;
+    } catch (e) { print(String(e && e.stack || e) + '\n', 'err'); return 1; }
   }
 
   async function runPython(code) {
@@ -35,7 +38,7 @@
     print('Загружаю Python (Pyodide)… ', 'muted');
     const spin = document.createElement('span'); spin.className = 'spin muted'; spin.textContent = '◐'; out.append(spin);
     try {
-      const { loadPyodide } = await import(PYODIDE + 'pyodide.mjs');
+      const { loadPyodide } = await import(PYODIDE + 'pyodide.mjs').catch(() => { throw new Error('не удалось загрузить Python: нужен доступ к cdn.jsdelivr.net (около 10 МБ при первом запуске, потом из кэша браузера)'); });
       const py = await loadPyodide({ indexURL: PYODIDE });
       spin.remove(); print('готово\n\n', 'muted');
       py.setStdout({ batched: (s) => print(s + '\n') });
@@ -43,9 +46,10 @@
       // Auto-install imported packages that Pyodide ships (numpy, pandas, …).
       try { await py.loadPackagesFromImports(code, { messageCallback: (m) => print(m + '\n', 'muted') }); } catch {}
       const r = await py.runPythonAsync(code);
-      if (r !== undefined && r !== null) print('← ' + String(r) + '\n', 'muted');
-      print('\n[программа завершена]\n', 'ok');
-    } catch (e) { spin.remove(); print('\n' + String(e && e.message || e) + '\n', 'err'); }
+      if (r !== undefined && r !== null) print((headless ? '' : '← ') + String(r) + '\n', 'muted');
+      if (!headless) print('\n[программа завершена]\n', 'ok');
+      return 0;
+    } catch (e) { spin.remove(); print('\n' + String(e && e.message || e) + '\n', 'err'); return 1; }
   }
 
   function runHtml(html) {
@@ -76,7 +80,9 @@
   addEventListener('message', async (e) => {
     if (e.source !== parent || !e.data || e.data.nimbus !== 'run') return;
     const { kind, name, bytes, exe } = e.data;
+    headless = !!e.data.headless;
     try {
+      if (headless) { const code = kind === 'js' ? await runJs(td.decode(bytes)) : await runPython(td.decode(bytes)); parent.postMessage({ nimbus: 'exit', code }, '*'); return; }
       if (kind === 'js') await runJs(td.decode(bytes));
       else if (kind === 'py') await runPython(td.decode(bytes));
       else if (kind === 'html') runHtml(td.decode(bytes));

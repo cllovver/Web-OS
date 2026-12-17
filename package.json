@@ -4,13 +4,16 @@
   "private": true,
   "description": "Nimbus — a personal, password-protected, macOS-style web OS",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node server/index.js",
     "set-password": "node server/set-password.js",
     "test": "node --test test/*.test.js",
     "test:e2e": "node test/e2e.mjs",
-    "icons": "node scripts/icons.mjs"
+    "icons": "node scripts/icons.mjs",
+    "symbols": "node scripts/symbols.mjs"
   },
   "dependencies": {
     "express": "^5.1.0",
@@ -18,5 +21,8 @@
   },
   "optionalDependencies": {
     "playwright-core": "1.66.0"
+  },
+  "devDependencies": {
+    "lucide-static": "^1.93.0"
   }
 }
