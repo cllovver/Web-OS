@@ -1,143 +1,532 @@
-// Browser: the page is rendered by Chromium on the Nimbus server and streamed here as images.
-import { api } from '../api.js';
-import { h, notify, emit } from '../ui.js';
-import { APP_ICONS, UI } from '../icons.js';
+// Browser: tabs, address bar with suggestions, bookmarks, history, start page and two engines.
+// Server mode: a real Chromium runs on the Nimbus server and streams the page as images (full web, downloads
+// are scanned by Shield). Without a server (GitHub Pages): pages load in a frame — honest about the sites
+// that forbid being shown inside another page, with a one-click way to open them in the device's browser.
+import { sys } from '../core/sys.js';
+import { h, svgSym, sym, fill, fmtDate } from '../ui/dom.js';
+import { contextMenu, prompt } from '../ui/components.js';
+import { IS_MAC } from '../core/shortcuts.js';
+import { basename, debounce, uid } from '../core/util.js';
 
-const FAVS = [
-  ['Google', 'google.com', '#4285f4', 'G'], ['YouTube', 'youtube.com', '#ff0033', '▶'], ['Wikipedia', 'ru.wikipedia.org', '#555', 'W'],
-  ['GitHub', 'github.com', '#24292f', '◆'], ['DuckDuckGo', 'duckduckgo.com', '#de5833', 'D'], ['Яндекс', 'ya.ru', '#fc3f1d', 'Я'],
+const ENGINES = {
+  duckduckgo: ['DuckDuckGo', 'https://duckduckgo.com/?q='], google: ['Google', 'https://www.google.com/search?q='], bing: ['Bing', 'https://www.bing.com/search?q='],
+  yandex: ['Яндекс', 'https://ya.ru/search/?text='], wikipedia: ['Википедия', 'https://ru.wikipedia.org/w/index.php?search='],
+};
+const DEFAULT_BOOKMARKS = [
+  ['Википедия', 'https://ru.wikipedia.org/'], ['GitHub', 'https://github.com/'], ['YouTube', 'https://www.youtube.com/'],
+  ['DuckDuckGo', 'https://duckduckgo.com/'], ['OpenStreetMap', 'https://www.openstreetmap.org/'], ['MDN', 'https://developer.mozilla.org/ru/'],
 ];
-const KBD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>';
+const INTERNAL = { start: 'Начальная страница', history: 'История', bookmarks: 'Закладки', downloads: 'Загрузки', about: 'О браузере' };
+const user = () => sys.users.current?.name || 'guest';
+const kHist = () => `browser.history.${user()}`, kMarks = () => `browser.bookmarks.${user()}`, kDl = () => `browser.downloads.${user()}`;
+const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+const letterColor = (s) => `hsl(${[...s].reduce((a, c) => a + c.charCodeAt(0), 0) % 360} 55% 48%)`;
+const favicon = (u, title) => { const host = hostOf(u); return h('span', { class: 'br-fav', style: { background: letterColor(host) } }, (title || host || '?').trim()[0]?.toUpperCase() || '?'); };
 
-export default {
-  id: 'browser', name: 'Браузер', icon: APP_ICONS.browser, width: 1000, height: 660, minWidth: 360,
-  async launch(win, args) {
-    const addr = h('input', { class: 'field addr', type: 'url', placeholder: 'Поиск или адрес сайта', enterkeyhint: 'go', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' });
-    const kbdBtn = h('button', { class: 'tb', 'aria-label': 'Клавиатура', html: KBD });
-    win.toolbar.append(
-      h('button', { class: 'tb', 'aria-label': 'Назад', html: UI.back, onclick: () => send({ t: 'back' }) }),
-      h('button', { class: 'tb', 'aria-label': 'Вперёд', html: UI.fwd, onclick: () => send({ t: 'fwd' }) }),
-      h('button', { class: 'tb', 'aria-label': 'Обновить', html: UI.reload, onclick: () => send({ t: 'reload' }) }),
-      kbdBtn);
-    win.toolbar.style.flex = '1';
-    win.toolbar.style.marginLeft = '8px';
-    win.toolbar.insertBefore(addr, kbdBtn);
-    win.el.querySelector('.w-title').hidden = true;
+// ---------------------------------------------------------------- data shared by all windows
+const store = {
+  marks: null, hist: null, dls: null,
+  async load() {
+    if (this.user === user()) return;
+    this.user = user();
+    this.marks = await sys.kv.get(kMarks(), null) || DEFAULT_BOOKMARKS.map(([title, url]) => ({ id: uid(), title, url }));
+    this.hist = await sys.kv.get(kHist(), []);
+    this.dls = await sys.kv.get(kDl(), []);
+  },
+  saveMarks() { sys.kv.set(kMarks(), this.marks); sys.bus.emit('browser', { what: 'marks' }); },
+  saveHist: debounce(() => { sys.kv.set(kHist(), store.hist); sys.bus.emit('browser', { what: 'hist' }); }, 500),
+  visit(url, title) {
+    if (!/^https?:/.test(url)) return;
+    const prev = this.hist[0];
+    if (prev && prev.url === url) { prev.title = title || prev.title; prev.t = Date.now(); } else this.hist.unshift({ url, title: title || hostOf(url), t: Date.now() });
+    if (this.hist.length > 3000) this.hist.length = 3000;
+    this.saveHist();
+  },
+  marked(url) { return this.marks.find((m) => m.url === url); },
+};
 
-    const canvas = h('canvas');
-    const bar = h('div', { class: 'loading', style: { width: '0' } });
-    const kbd = h('textarea', { class: 'bkbd', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Ввод текста на странице' });
-    const screen = h('div', { class: 'bscreen', tabindex: 0 }, canvas, bar, kbd);
-    win.body.append(screen);
+class Tab {
+  constructor(br, { url, priv } = {}) {
+    this.br = br; this.id = uid(); this.priv = !!priv;
+    this.title = 'Новая вкладка'; this.url = ''; this.loading = false;
+    this.back = []; this.fwd = [];
+    this.el = h('div', { class: 'br-page' });
+  }
+}
 
-    const start = h('div', { class: 'start-page' }, h('h2', { style: { margin: 0 } }, 'Избранное'),
-      h('div', { class: 'favs' }, FAVS.map(([n, u, c, g]) => h('button', { class: 'fav', onclick: () => nav(u) }, h('b', { style: { background: c } }, g), n))),
-      h('small', { style: { color: 'var(--fg3)', maxWidth: '420px', textAlign: 'center', padding: '0 20px' } }, 'Сайты открываются на сервере Nimbus: твоё устройство и IP не видны сайтам, загрузки проверяются Shield и сохраняются в «Загрузки».'));
+class Browser {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.tabs = [];
+    this.server = sys.mode === 'server';
+    this.win = ctx.openWindow({ title: 'Браузер', width: 1040, height: 700, minWidth: 380, minHeight: 300, chrome: 'unified' });
+    this.win.menus = () => this.menus();
+    this.win.sessionArgs = () => ({ url: this.tab?.url || undefined });
+    this.win.titleEl.hidden = true;
+    this.build();
+    ctx.proc.on(sys.bus.on('browser', () => { this.renderBookmarksBar(); this.renderStar(); if (/^nimbus:/.test(this.tab?.url)) this.renderInternal(this.tab); }));
+    ctx.proc.on(sys.settings.on('browser.*', () => this.renderBookmarksBar()));
+    this.win.onClose.push(() => { for (const t of this.tabs) this.disposeTab(t); });
+  }
 
-    if (api.mode !== 'server') {
-      screen.append(h('div', { class: 'bmsg' }, h('div', {},
-        h('h3', {}, 'Браузеру нужен сервер Nimbus'),
-        'В демо-режиме (GitHub Pages) сервера нет, поэтому сайты нельзя открыть изнутри системы. Когда Nimbus будет запущен на сервере, браузер заработает: страницы будут открываться на сервере, а сюда приходить картинкой.',
-        h('p', {}, h('button', { class: 'btn primary', onclick: () => { const u = addr.value.trim(); if (u) window.open(/^https?:/.test(u) ? u : 'https://duckduckgo.com/?q=' + encodeURIComponent(u), '_blank', 'noopener'); } }, 'Открыть адрес в обычном браузере')))));
-      addr.addEventListener('keydown', (e) => { if (e.key === 'Enter') screen.querySelector('.btn').click(); });
-      return;
-    }
-
-    let ws, vw = 0, vh = 0, closed = false;
-    const ctx = canvas.getContext('2d');
-    let pending = null;
-    function connect() {
-      ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/browser`);
-      ws.binaryType = 'blob';
-      ws.onopen = () => { resize(); if (args.url) nav(args.url); else screen.append(start); };
-      ws.onmessage = async (ev) => {
-        if (typeof ev.data !== 'string') {
-          pending = ev.data;
-          const bmp = await createImageBitmap(pending).catch(() => null);
-          if (!bmp) return;
-          if (canvas.width !== bmp.width || canvas.height !== bmp.height) { canvas.width = bmp.width; canvas.height = bmp.height; }
-          ctx.drawImage(bmp, 0, 0);
-          bmp.close?.();
-          return;
-        }
-        const m = JSON.parse(ev.data);
-        if (m.t === 'state') {
-          if (document.activeElement !== addr && m.url && m.url !== 'about:blank') addr.value = m.url;
-          if (m.url && m.url !== 'about:blank') start.remove();
-          win.setTitle(m.title || 'Браузер');
-          bar.style.width = m.loading ? '70%' : '100%';
-          if (!m.loading) setTimeout(() => { bar.style.width = '0'; }, 300);
-        }
-        if (m.t === 'toast') notify('Браузер', m.message);
-        if (m.t === 'error') screen.append(h('div', { class: 'bmsg' }, h('div', {}, h('h3', {}, 'Браузер недоступен'), m.message)));
-        if (m.t === 'download') {
-          const r = m.result;
-          notify(r.quarantined ? 'Загрузка заблокирована' : 'Загрузка завершена', r.quarantined ? `${m.name}: угроза, файл в карантине` : `${m.name} → Загрузки${r.verdict === 'suspicious' ? ' (подозрительный)' : ''}`, { icon: r.quarantined ? UI.shield : UI.share });
-          emit('fs-change', {});
-        }
-      };
-      ws.onclose = () => { if (!closed) setTimeout(() => !closed && connect(), 1500); };
-    }
-    const send = (m) => ws?.readyState === 1 && ws.send(JSON.stringify(m));
-    function nav(u) { start.remove(); addr.value = u; addr.blur(); send({ t: 'nav', url: u }); }
-    function resize() {
-      const r = screen.getBoundingClientRect();
-      const w = Math.round(r.width), hh = Math.round(r.height);
-      if (w < 50 || (w === vw && hh === vh)) return;
-      vw = w; vh = hh;
-      send({ t: 'resize', w, h: hh });
-    }
-    win.onResize = () => { clearTimeout(win._rz); win._rz = setTimeout(resize, 150); };
-    new ResizeObserver(() => win.onResize()).observe(screen);
-    addr.addEventListener('keydown', (e) => { if (e.key === 'Enter') nav(addr.value.trim()); });
-    addr.addEventListener('focus', () => addr.select());
-
-    // Map screen coordinates to the remote viewport.
-    const pos = (e) => { const r = canvas.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * vw, y: ((e.clientY - r.top) / r.height) * vh }; };
-    let touch = null;
-    screen.addEventListener('pointerdown', (e) => {
-      if (e.target === kbd) return;
-      screen.focus({ preventScroll: true });
-      screen.setPointerCapture(e.pointerId);
-      const p = pos(e);
-      if (e.pointerType === 'mouse') send({ t: 'down', ...p, button: e.button });
-      else touch = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, p };
+  // ---------------------------------------------------------------- layout
+  build() {
+    const tb = (icon, label, fn, cls) => h('button', { class: ['tb', cls], 'aria-label': label, 'data-tip': label, html: svgSym(icon), onclick: fn });
+    this.backBtn = tb('chevron-left', 'Назад', () => this.go(-1));
+    this.fwdBtn = tb('chevron-right', 'Вперёд', () => this.go(1));
+    this.reloadBtn = tb('rotate-cw', 'Обновить', () => (this.tab.loading ? this.stop() : this.reload()));
+    this.lock = h('span', { class: 'br-lock' });
+    this.addr = h('input', { class: 'br-addr', type: 'text', inputmode: 'url', placeholder: `Поиск в ${ENGINES[sys.settings.get('browser.search')]?.[0] || 'интернете'} или адрес`, enterkeyhint: 'go', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Адрес' });
+    this.star = tb('star', 'Добавить в закладки', () => this.toggleMark());
+    this.extBtn = tb('external-link', 'Открыть в браузере устройства', () => this.openOutside());
+    this.progress = h('div', { class: 'br-progress' });
+    this.sugg = h('div', { class: 'br-sugg', hidden: true, role: 'listbox' });
+    const addrBox = h('div', { class: 'br-addrbox' }, this.lock, this.addr, this.star, this.progress, this.sugg);
+    this.win.toolbar.append(h('div', { class: 'tb-group' }, this.backBtn, this.fwdBtn), this.reloadBtn, addrBox,
+      this.extBtn, tb('plus', 'Новая вкладка', () => this.newTab()), tb('ellipsis', 'Меню', (e) => contextMenu(e, this.menus().flatMap((m) => [{ label: m.label, items: m.items }]))));
+    this.tabsEl = h('div', { class: 'tabs br-tabs' });
+    this.marksBar = h('div', { class: 'br-marks' });
+    this.pages = h('div', { class: 'br-pages' });
+    this.win.body.append(this.tabsEl, this.marksBar, this.pages);
+    this.bindAddr();
+    this.win.el.addEventListener('keydown', (e) => this.key(e));
+  }
+  bindAddr() {
+    const a = this.addr;
+    a.addEventListener('focus', () => { a.select(); this.addrFocused = true; });
+    a.addEventListener('blur', () => { this.addrFocused = false; setTimeout(() => { this.sugg.hidden = true; }, 150); this.renderAddr(); });
+    a.addEventListener('input', () => this.suggest());
+    a.addEventListener('keydown', (e) => {
+      const items = [...this.sugg.querySelectorAll('.br-sugg-item')];
+      const cur = items.findIndex((x) => x.classList.contains('on'));
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (!items.length || this.sugg.hidden) return;
+        e.preventDefault();
+        const n = (cur + (e.key === 'ArrowDown' ? 1 : -1) + items.length + 1) % (items.length + 1) - 1;
+        items.forEach((x, k) => x.classList.toggle('on', k === n));
+        if (n >= 0) a.value = items[n].dataset.url;
+      } else if (e.key === 'Enter') { e.preventDefault(); this.sugg.hidden = true; this.open(a.value); a.blur(); }
+      else if (e.key === 'Escape') { this.sugg.hidden = true; this.renderAddr(); a.blur(); this.focusPage(); }
     });
-    screen.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'mouse') { if (e.buttons) send({ t: 'move', ...pos(e) }); return; }
-      if (!touch) return;
-      const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
-      if (!touch.moved && Math.hypot(e.clientX - touch.sx, e.clientY - touch.sy) < 8) return;
-      touch.moved = true;
-      send({ t: 'wheel', ...touch.p, dx: -dx * 1.6, dy: -dy * 1.6 }); // finger drag = scroll
-      touch.x = e.clientX; touch.y = e.clientY;
-    });
-    screen.addEventListener('pointerup', (e) => {
-      if (e.pointerType === 'mouse') return send({ t: 'up', ...pos(e) });
-      if (touch && !touch.moved) { send({ t: 'click', ...touch.p }); }
-      touch = null;
-    });
-    screen.addEventListener('contextmenu', (e) => { e.preventDefault(); });
-    screen.addEventListener('wheel', (e) => { e.preventDefault(); send({ t: 'wheel', ...pos(e), dx: e.deltaX, dy: e.deltaY }); }, { passive: false });
+  }
+  suggest() {
+    const q = this.addr.value.trim().toLowerCase();
+    if (!q) { this.sugg.hidden = true; return; }
+    const seen = new Set(), res = [];
+    for (const x of [...store.marks.map((m) => ({ ...m, mark: true })), ...store.hist]) {
+      if (res.length >= 7) break;
+      if (seen.has(x.url) || !(x.url.toLowerCase().includes(q) || (x.title || '').toLowerCase().includes(q))) continue;
+      seen.add(x.url); res.push(x);
+    }
+    const engine = ENGINES[sys.settings.get('browser.search')] || ENGINES.duckduckgo;
+    fill(this.sugg,
+      h('button', { class: 'br-sugg-item', dataset: { url: this.addr.value }, onpointerdown: (e) => e.preventDefault(), onclick: () => { this.open(this.addr.value); this.addr.blur(); } }, sym('search', 'sm'), h('span', { class: 'ellipsis' }, `${this.addr.value} — поиск в ${engine[0]}`)),
+      ...res.map((x) => h('button', { class: 'br-sugg-item', dataset: { url: x.url }, onpointerdown: (e) => e.preventDefault(), onclick: () => { this.open(x.url); this.addr.blur(); } },
+        sym(x.mark ? 'star' : 'history', 'sm'), h('span', { class: 'ellipsis' }, x.title || x.url), h('span', { class: 'ellipsis muted small' }, hostOf(x.url)))));
+    this.sugg.hidden = false;
+  }
 
-    // Keyboard: physical keys while the screen is focused, or the on-screen keyboard via a hidden textarea.
-    const SPECIAL = { Enter: 'Enter', Backspace: 'Backspace', Tab: 'Tab', Escape: 'Escape', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', Delete: 'Delete', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown' };
-    const onKey = (e) => {
-      if (e.metaKey || e.ctrlKey) {
-        if (['a', 'c', 'v', 'x', 'z'].includes(e.key.toLowerCase())) { send({ t: 'key', key: 'Control+' + e.key.toLowerCase() }); e.preventDefault(); }
+  // ---------------------------------------------------------------- tabs
+  get tab() { return this.active; }
+  newTab(url, o = {}) {
+    const t = new Tab(this, o);
+    this.tabs.splice(this.active ? this.tabs.indexOf(this.active) + 1 : this.tabs.length, 0, t);
+    this.pages.append(t.el);
+    this.switchTo(t);
+    this.navigate(t, url || sys.settings.get('browser.home') || 'nimbus://start', { record: false });
+    if (!url) setTimeout(() => this.addr.focus(), 50);
+    return t;
+  }
+  switchTo(t) {
+    this.active = t;
+    for (const x of this.tabs) x.el.hidden = x !== t;
+    this.renderTabs(); this.renderChrome();
+  }
+  closeTab(t) {
+    const k = this.tabs.indexOf(t);
+    this.disposeTab(t);
+    this.tabs.splice(k, 1); t.el.remove();
+    if (!this.tabs.length) { this.win.close(true); return; }
+    if (this.active === t) this.switchTo(this.tabs[Math.min(k, this.tabs.length - 1)]);
+    else this.renderTabs();
+  }
+  disposeTab(t) { t.closed = true; t.ws?.close(); t.blobUrl && URL.revokeObjectURL(t.blobUrl); }
+  renderTabs() {
+    this.tabsEl.hidden = this.tabs.length < 2;
+    if (this.tabsEl.hidden) return;
+    fill(this.tabsEl, ...this.tabs.map((t) => {
+      const el = h('div', { class: ['tab', t === this.active && 'on', t.priv && 'priv'], role: 'tab', title: t.url, onclick: () => this.switchTo(t), onauxclick: (e) => { if (e.button === 1) this.closeTab(t); } },
+        t.loading ? h('span', { class: 'br-spin' }) : t.url && /^https?:/.test(t.url) ? favicon(t.url, t.title) : sym(t.priv ? 'eye-off' : 'globe', 'sm'),
+        h('span', { class: 'ellipsis' }, t.title || 'Без названия'),
+        h('span', { class: 'x', role: 'button', 'aria-label': 'Закрыть вкладку', html: svgSym('x', 'sm'), onclick: (e) => { e.stopPropagation(); this.closeTab(t); } }));
+      el.addEventListener('contextmenu', (e) => { e.preventDefault(); contextMenu(e, [
+        { label: 'Обновить', action: () => this.reload(t) },
+        { label: 'Дублировать', action: () => this.newTab(t.url) },
+        { label: 'Закрыть другие вкладки', disabled: this.tabs.length < 2, action: () => this.tabs.filter((x) => x !== t).forEach((x) => this.closeTab(x)) },
+        { divider: true }, { label: 'Закрыть', action: () => this.closeTab(t) },
+      ]); });
+      return el;
+    }), h('button', { class: 'tab-add', 'aria-label': 'Новая вкладка', html: svgSym('plus'), onclick: () => this.newTab() }));
+  }
+  renderChrome() {
+    const t = this.tab;
+    if (!t) return;
+    this.backBtn.disabled = !t.back.length && !(t.remote && t.canBack);
+    this.fwdBtn.disabled = !t.fwd.length && !(t.remote && t.canFwd);
+    this.reloadBtn.innerHTML = svgSym(t.loading ? 'x' : 'rotate-cw');
+    this.reloadBtn.setAttribute('aria-label', t.loading ? 'Остановить' : 'Обновить');
+    this.progress.classList.toggle('on', t.loading);
+    this.extBtn.hidden = this.server || !/^https?:/.test(t.url);
+    this.win.setTitle(t.title || 'Браузер');
+    this.renderAddr(); this.renderStar(); this.renderBookmarksBar();
+  }
+  renderAddr() {
+    const t = this.tab;
+    if (this.addrFocused || !t) return;
+    const internal = /^nimbus:/.test(t.url);
+    this.addr.value = internal ? '' : t.url;
+    const secure = /^https:/.test(t.url);
+    fill(this.lock, internal ? sym(t.priv ? 'eye-off' : 'search', 'sm') : /^blob:|^file:/.test(t.displayUrl || t.url) ? sym('file', 'sm') : sym(secure ? 'lock' : 'triangle-alert', 'sm'));
+    this.lock.dataset.tip = internal ? '' : secure ? 'Защищённое соединение (HTTPS)' : 'Соединение не защищено';
+    if (t.displayUrl) this.addr.value = t.displayUrl;
+  }
+  renderStar() { const t = this.tab; if (!t) return; const m = /^https?:/.test(t.url) && store.marked(t.url); this.star.innerHTML = svgSym('star', m ? 'filled' : ''); this.star.classList.toggle('on', !!m); this.star.hidden = !/^https?:/.test(t.url); }
+  renderBookmarksBar() {
+    const show = sys.settings.get('browser.bookmarksBar');
+    this.marksBar.hidden = !show || !store.marks?.length;
+    if (this.marksBar.hidden) return;
+    fill(this.marksBar, ...store.marks.slice(0, 30).map((m) => {
+      const b = h('button', { class: 'br-mark', title: m.url, onclick: (e) => (e.metaKey || e.ctrlKey ? this.newTab(m.url) : this.open(m.url)) }, favicon(m.url, m.title), h('span', { class: 'ellipsis' }, m.title));
+      b.addEventListener('contextmenu', (e) => { e.preventDefault(); contextMenu(e, this.markMenu(m)); });
+      return b;
+    }));
+  }
+  markMenu(m) {
+    return [
+      { label: 'Открыть в новой вкладке', action: () => this.newTab(m.url) },
+      { label: 'Переименовать…', action: async () => { const n = await prompt('Название закладки', { value: m.title }); if (n) { m.title = n; store.saveMarks(); } } },
+      { label: 'Копировать адрес', action: () => sys.clipboard.copyText(m.url) },
+      { divider: true },
+      { label: 'Удалить', action: () => { store.marks = store.marks.filter((x) => x !== m); store.saveMarks(); } },
+    ];
+  }
+
+  // ---------------------------------------------------------------- navigation
+  resolve(input) {
+    const s = String(input || '').trim();
+    if (!s) return null;
+    if (/^nimbus:\/\//.test(s)) return s;
+    const u = sys.net.resolveUrl(s);
+    if (u) return u;
+    const e = ENGINES[sys.settings.get('browser.search')] || ENGINES.duckduckgo;
+    return e[1] + encodeURIComponent(s);
+  }
+  open(input, t = this.tab) { const url = this.resolve(input); if (url) this.navigate(t, url); }
+  navigate(t, url, { record = true, fromHistory = false } = {}) {
+    if (record && t.url && t.url !== url && !fromHistory) { t.back.push(t.url); t.fwd = []; }
+    t.url = url; t.displayUrl = null;
+    if (/^nimbus:\/\//.test(url)) { this.teardownEngine(t); this.renderInternal(t); }
+    else if (/^https?:/.test(url)) (this.server ? this.loadRemote(t, url) : this.loadFrame(t, url));
+    else if (/^(javascript|data|file):/i.test(url)) { this.teardownEngine(t); this.errorPage(t, 'Адрес не открыт', 'Ссылки javascript:, data: и file: не открываются из адресной строки — это защита от вредоносных ссылок.'); }
+    else { this.teardownEngine(t); this.errorPage(t, 'Неизвестный адрес', `Nimbus не знает, как открыть «${url}».`); }
+    if (t === this.tab) { this.renderTabs(); this.renderChrome(); }
+  }
+  go(d) {
+    const t = this.tab;
+    if (t.remote && (d < 0 ? t.canBack : t.canFwd) && !/^nimbus:/.test(t.url)) { this.send(t, { t: d < 0 ? 'back' : 'fwd' }); return; }
+    const from = d < 0 ? t.back : t.fwd, to = d < 0 ? t.fwd : t.back;
+    if (!from.length) return;
+    to.push(t.url);
+    this.navigate(t, from.pop(), { fromHistory: true });
+  }
+  reload(t = this.tab) {
+    if (t.remote) this.send(t, { t: 'reload' });
+    else if (t.frame) { t.loading = true; this.renderChrome(); t.frame.src = t.frameSrc; }
+    else this.navigate(t, t.url, { record: false });
+  }
+  stop() { const t = this.tab; if (t.frame) t.frame.src = 'about:blank'; t.loading = false; this.renderChrome(); this.renderTabs(); }
+  focusPage() { (this.tab?.screen || this.tab?.frame)?.focus?.(); }
+  setLoading(t, v) { t.loading = v; if (t === this.tab) this.renderChrome(); this.renderTabs(); }
+  teardownEngine(t) {
+    if (t.ws) { t.closed = true; t.ws.close(); t.ws = null; t.remote = false; t.closed = false; }
+    t.frame = null; t.screen = null; t.loading = false;
+    if (t.blobUrl) { URL.revokeObjectURL(t.blobUrl); t.blobUrl = null; }
+  }
+
+  // ---------- frame engine (no server)
+  loadFrame(t, url) {
+    if (!sys.net.state().online) { this.teardownEngine(t); return this.errorPage(t, 'Нет подключения к интернету', sys.settings.get('net.offline') ? 'Включён авиарежим Nimbus (Пункт управления).' : 'Проверьте сеть устройства.'); }
+    if (sys.settings.get('net.firewall') && sys.perms.status('browser', 'network') === 'denied') { this.teardownEngine(t); return this.errorPage(t, 'Доступ к сети запрещён', 'Браузеру запрещено пользоваться сетью: Настройки → Конфиденциальность → Сеть.'); }
+    this.teardownEngine(t);
+    t.frameSrc = url;
+    t.title = hostOf(url);
+    // Sites run in their own origin, so allow-same-origin does not give them access to Nimbus.
+    t.frame = h('iframe', { class: 'br-frame', src: url, referrerpolicy: 'strict-origin-when-cross-origin', allow: 'fullscreen; clipboard-write; autoplay; encrypted-media; picture-in-picture', sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads', title: url });
+    t.frame.addEventListener('load', () => { this.setLoading(t, false); });
+    const note = h('div', { class: 'br-note' }, sym('info', 'sm'),
+      h('span', { class: 'grow' }, 'Без сервера Nimbus сайты открываются во встроенной рамке. Если страница осталась пустой или пишет, что отказано в подключении — сайт запрещает показ внутри других страниц.'),
+      h('button', { class: 'btn sm', onclick: () => this.openOutside(t) }, 'Открыть в браузере устройства'),
+      h('button', { class: 'tb', 'aria-label': 'Скрыть', html: svgSym('x', 'sm'), onclick: () => { note.remove(); this.noteHidden = true; } }));
+    fill(t.el, this.noteHidden ? null : note, t.frame);
+    if (!t.priv) store.visit(url, t.title);
+    this.setLoading(t, true);
+    setTimeout(() => { if (t.loading && t.frame?.isConnected) this.setLoading(t, false); }, 15000);
+  }
+  openOutside(t = this.tab) { if (/^https?:/.test(t.url)) window.open(t.url, '_blank', 'noopener'); }
+
+  // ---------- local HTML files (from Finder): sandboxed, without access to Nimbus or the network origin
+  async openFile(path) {
+    const t = this.tab;
+    this.teardownEngine(t);
+    const text = await sys.fs.readText(path);
+    t.blobUrl = URL.createObjectURL(new Blob([text], { type: 'text/html' }));
+    t.url = 'nimbus://file'; t.displayUrl = path; t.title = basename(path);
+    t.frame = h('iframe', { class: 'br-frame', src: t.blobUrl, sandbox: 'allow-popups', title: path });
+    t.frameSrc = t.blobUrl;
+    fill(t.el, h('div', { class: 'br-note' }, sym('shield', 'sm'), h('span', { class: 'grow' }, 'Локальная страница показана в песочнице без скриптов и без доступа к вашим файлам. Чтобы запустить её как программу (со скриптами), откройте её в «Запуск программ».'), h('button', { class: 'btn sm', onclick: () => sys.apps.launch('runner', { path }) }, 'Запустить')), t.frame);
+    this.renderTabs(); this.renderChrome();
+  }
+
+  // ---------- remote engine (server mode)
+  loadRemote(t, url) {
+    if (!t.screen) {
+      fill(t.el);
+      t.canvas = h('canvas');
+      t.kbd = h('textarea', { class: 'br-kbd', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Ввод текста на странице' });
+      t.screen = h('div', { class: 'br-screen', tabindex: 0 }, t.canvas, t.kbd);
+      t.el.append(t.screen);
+      this.bindRemote(t);
+    }
+    if (t.ws?.readyState === 1) this.send(t, { t: 'nav', url });
+    else { t.pendingUrl = url; this.connect(t); }
+    this.setLoading(t, true);
+  }
+  send(t, m) { if (t.ws?.readyState === 1) t.ws.send(JSON.stringify(m)); }
+  connect(t) {
+    const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/browser`);
+    t.ws = ws; t.remote = true;
+    ws.binaryType = 'blob';
+    const g = t.canvas.getContext('2d');
+    ws.onopen = () => { t.vw = 0; this.resizeRemote(t); if (t.pendingUrl) this.send(t, { t: 'nav', url: t.pendingUrl }); t.pendingUrl = null; };
+    ws.onmessage = async (ev) => {
+      if (typeof ev.data !== 'string') {
+        const bmp = await createImageBitmap(ev.data).catch(() => null);
+        if (!bmp) return;
+        if (t.canvas.width !== bmp.width || t.canvas.height !== bmp.height) { t.canvas.width = bmp.width; t.canvas.height = bmp.height; }
+        g.drawImage(bmp, 0, 0); bmp.close?.();
         return;
       }
-      if (SPECIAL[e.key]) { e.preventDefault(); send({ t: 'key', key: SPECIAL[e.key] }); }
-      else if (e.target === screen && e.key.length === 1) { e.preventDefault(); send({ t: 'type', text: e.key }); }
+      const m = JSON.parse(ev.data);
+      if (m.t === 'state') {
+        if (m.url && m.url !== 'about:blank' && m.url !== t.url) { if (t.url && !/^nimbus:/.test(t.url)) { t.back.push(t.url); t.fwd = []; } t.url = m.url; }
+        t.title = m.title || hostOf(t.url); t.canBack = !!m.canBack; t.canFwd = !!m.canForward;
+        if (!m.loading && !t.priv) store.visit(t.url, t.title);
+        this.setLoading(t, !!m.loading);
+      }
+      if (m.t === 'toast') sys.notify.post({ app: 'browser', title: 'Браузер', body: m.message });
+      if (m.t === 'error') this.errorPage(t, 'Браузер на сервере недоступен', m.message);
+      if (m.t === 'download') {
+        const r = m.result || {};
+        store.dls.unshift({ name: m.name, path: r.path, t: Date.now(), verdict: r.verdict, quarantined: !!r.quarantined, url: t.url });
+        store.dls.length = Math.min(store.dls.length, 200);
+        sys.kv.set(kDl(), store.dls);
+        sys.notify.post({ app: 'browser', title: r.quarantined ? 'Загрузка заблокирована Shield' : 'Загрузка завершена', body: r.quarantined ? `${m.name}: найдена угроза, файл помещён в карантин` : `${m.name} → Загрузки${r.verdict === 'suspicious' ? ' (подозрительный файл)' : ''}`, icon: r.quarantined ? 'shield-alert' : 'download' });
+        sys.bus.emit('fs', { op: 'write', path: r.path || '' });
+      }
     };
-    screen.addEventListener('keydown', onKey);
-    kbd.addEventListener('keydown', onKey);
-    kbd.addEventListener('input', () => { if (kbd.value) { send({ t: 'type', text: kbd.value }); kbd.value = ''; } });
-    kbdBtn.addEventListener('click', () => { kbd.focus(); });
-    screen.addEventListener('paste', (e) => { const t = e.clipboardData.getData('text'); if (t) send({ t: 'type', text: t }); });
+    ws.onclose = () => { if (!t.closed && t.remote && !this.win.destroyed) setTimeout(() => { if (!t.closed && t.remote) { t.pendingUrl = t.url; this.connect(t); } }, 1500); };
+  }
+  resizeRemote(t) {
+    const r = t.screen.getBoundingClientRect();
+    const w = Math.round(r.width), hh = Math.round(r.height);
+    if (w < 50 || (w === t.vw && hh === t.vh)) return;
+    t.vw = w; t.vh = hh;
+    this.send(t, { t: 'resize', w, h: hh });
+  }
+  bindRemote(t) {
+    const s = t.screen;
+    new ResizeObserver(debounce(() => this.resizeRemote(t), 150)).observe(s);
+    const pos = (e) => { const r = t.canvas.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * t.vw, y: ((e.clientY - r.top) / r.height) * t.vh }; };
+    let touch = null;
+    s.addEventListener('pointerdown', (e) => {
+      if (e.target === t.kbd) return;
+      s.focus({ preventScroll: true }); s.setPointerCapture(e.pointerId);
+      const p = pos(e);
+      if (e.pointerType === 'mouse') this.send(t, { t: 'down', ...p, button: e.button });
+      else touch = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, p };
+    });
+    s.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse') { if (e.buttons) this.send(t, { t: 'move', ...pos(e) }); return; }
+      if (!touch) return;
+      if (!touch.moved && Math.hypot(e.clientX - touch.sx, e.clientY - touch.sy) < 8) return;
+      touch.moved = true;
+      this.send(t, { t: 'wheel', ...touch.p, dx: -(e.clientX - touch.x) * 1.6, dy: -(e.clientY - touch.y) * 1.6 }); // finger drag scrolls
+      touch.x = e.clientX; touch.y = e.clientY;
+    });
+    s.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'mouse') return this.send(t, { t: 'up', ...pos(e) });
+      if (touch && !touch.moved) { this.send(t, { t: 'click', ...touch.p }); t.kbd.focus({ preventScroll: true }); }
+      touch = null;
+    });
+    s.addEventListener('contextmenu', (e) => e.preventDefault());
+    s.addEventListener('wheel', (e) => { e.preventDefault(); this.send(t, { t: 'wheel', ...pos(e), dx: e.deltaX, dy: e.deltaY }); }, { passive: false });
+    const SPECIAL = new Set(['Enter', 'Backspace', 'Tab', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Delete', 'Home', 'End', 'PageUp', 'PageDown']);
+    const onKey = (e) => {
+      if (e.metaKey || e.ctrlKey) { if (['a', 'c', 'v', 'x', 'z'].includes(e.key.toLowerCase())) { this.send(t, { t: 'key', key: 'Control+' + e.key.toLowerCase() }); e.preventDefault(); } return; }
+      if (SPECIAL.has(e.key)) { e.preventDefault(); this.send(t, { t: 'key', key: e.key }); }
+      else if (e.target === s && e.key.length === 1) { e.preventDefault(); this.send(t, { t: 'type', text: e.key }); }
+    };
+    s.addEventListener('keydown', onKey); t.kbd.addEventListener('keydown', onKey);
+    t.kbd.addEventListener('input', () => { if (t.kbd.value) { this.send(t, { t: 'type', text: t.kbd.value }); t.kbd.value = ''; } });
+    s.addEventListener('paste', (e) => { const x = e.clipboardData.getData('text'); if (x) this.send(t, { t: 'type', text: x }); });
+  }
 
-    win.onClose.push(() => { closed = true; ws?.close(); });
-    win.menus = () => [{ label: 'Файл', items: [{ label: 'Новое окно', action: () => import('../wm.js').then((m) => m.launch('browser')) }, { label: 'Домой', action: () => { screen.append(start); } }] }];
-    connect();
+  // ---------------------------------------------------------------- internal pages
+  errorPage(t, title, text) {
+    t.title = title;
+    fill(t.el, h('div', { class: 'empty br-error' }, sym('globe-lock'), h('h2', {}, title), h('p', { class: 'muted' }, text),
+      h('div', { class: 'btn-row' }, h('button', { class: 'btn', onclick: () => this.reload(t) }, 'Повторить'), /^https?:/.test(t.url) && !this.server ? h('button', { class: 'btn', onclick: () => this.openOutside(t) }, 'Открыть в браузере устройства') : null)));
+    this.setLoading(t, false);
+  }
+  renderInternal(t) {
+    const page = t.url.replace(/^nimbus:\/\//, '').split(/[?#/]/)[0] || 'start';
+    t.title = t.priv && page === 'start' ? 'Частный доступ' : INTERNAL[page] || 'Nimbus';
+    const r = { start: () => this.pageStart(t), history: () => this.pageHistory(t), bookmarks: () => this.pageBookmarks(t), downloads: () => this.pageDownloads(t), about: () => this.pageAbout(t) }[page];
+    if (!r) return this.errorPage(t, 'Нет такой страницы', t.url);
+    fill(t.el, h('div', { class: 'br-internal' }, r()));
+    if (t === this.tab) { this.renderTabs(); this.win.setTitle(t.title); }
+  }
+  pageStart(t) {
+    const q = h('input', { class: 'field br-search', type: 'search', placeholder: 'Поиск или адрес сайта', enterkeyhint: 'search', autocapitalize: 'off', onkeydown: (e) => { if (e.key === 'Enter') this.open(q.value, t); } });
+    const recent = [...new Map(store.hist.map((x) => [hostOf(x.url), x])).values()].slice(0, 8);
+    return h('div', { class: 'br-start' },
+      h('h1', {}, t.priv ? 'Частный доступ' : 'Избранное'),
+      t.priv ? h('p', { class: 'muted' }, 'В этой вкладке посещённые страницы не попадают в историю.') : null,
+      q,
+      h('div', { class: 'br-tiles' }, store.marks.slice(0, 12).map((m) => h('button', { class: 'br-tile', onclick: () => this.open(m.url, t) }, h('span', { class: 'br-tile-ico', style: { background: letterColor(hostOf(m.url)) } }, m.title[0]?.toUpperCase()), h('span', { class: 'ellipsis' }, m.title)))),
+      recent.length && !t.priv ? h('h3', {}, 'Недавно посещённые') : null,
+      recent.length && !t.priv ? h('div', { class: 'br-tiles sm' }, recent.map((x) => h('button', { class: 'br-tile', onclick: () => this.open(x.url, t) }, favicon(x.url, x.title), h('span', { class: 'ellipsis' }, x.title)))) : null,
+      h('p', { class: 'br-mode small muted' }, sym(this.server ? 'server' : 'info', 'sm'), this.server
+        ? ' Страницы открываются в Chromium на сервере Nimbus: сайты не видят ваше устройство, загрузки проверяет Shield и сохраняет в «Загрузки».'
+        : ' Сервер Nimbus не подключён: страницы открываются во встроенной рамке. Многие сайты (поисковики, соцсети, банки) это запрещают — для них есть кнопка «Открыть в браузере устройства». Полноценный браузер работает в серверном режиме.'));
+  }
+  pageHistory(t) {
+    const q = h('input', { class: 'field', type: 'search', placeholder: 'Поиск в истории', oninput: () => render() });
+    const list = h('div', { class: 'br-list' });
+    const render = () => {
+      const s = q.value.trim().toLowerCase();
+      const items = store.hist.filter((x) => !s || x.url.toLowerCase().includes(s) || (x.title || '').toLowerCase().includes(s)).slice(0, 500);
+      let day = '';
+      fill(list, items.length ? null : h('div', { class: 'empty' }, sym('history'), 'История пуста'), ...items.flatMap((x) => {
+        const d = new Date(x.t).toLocaleDateString('ru', { weekday: 'long', day: 'numeric', month: 'long' });
+        const head = d !== day ? h('h3', {}, (day = d)) : null;
+        const row = h('div', { class: 'list-row' }, h('span', { class: 'muted small num' }, new Date(x.t).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' })), favicon(x.url, x.title),
+          h('a', { href: '#', class: 'ellipsis grow', onclick: (e) => { e.preventDefault(); this.open(x.url, t); } }, x.title || x.url), h('span', { class: 'muted small ellipsis' }, hostOf(x.url)),
+          h('button', { class: 'tb', 'aria-label': 'Удалить из истории', html: svgSym('x', 'sm'), onclick: () => { store.hist = store.hist.filter((y) => y !== x); store.saveHist(); render(); } }));
+        return [head, row];
+      }));
+    };
+    render();
+    return h('div', { class: 'br-doc' }, h('div', { class: 'row-flex' }, h('h1', { class: 'grow' }, 'История'),
+      h('button', { class: 'btn danger', onclick: () => { store.hist = []; store.saveHist(); render(); } }, 'Очистить историю')), q, list);
+  }
+  pageBookmarks(t) {
+    const list = h('div', { class: 'br-list' }, store.marks.map((m) => h('div', { class: 'list-row', oncontextmenu: (e) => { e.preventDefault(); contextMenu(e, this.markMenu(m)); } }, favicon(m.url, m.title),
+      h('a', { href: '#', class: 'ellipsis grow', onclick: (e) => { e.preventDefault(); this.open(m.url, t); } }, m.title), h('span', { class: 'muted small ellipsis' }, m.url),
+      h('button', { class: 'tb', 'aria-label': 'Действия', html: svgSym('ellipsis', 'sm'), onclick: (e) => contextMenu(e, this.markMenu(m)) }))));
+    return h('div', { class: 'br-doc' }, h('div', { class: 'row-flex' }, h('h1', { class: 'grow' }, 'Закладки'),
+      h('button', { class: 'btn', onclick: () => this.exportBookmarks() }, 'Экспорт в HTML'), h('button', { class: 'btn', onclick: () => this.importBookmarks() }, 'Импорт…')),
+      store.marks.length ? list : h('div', { class: 'empty' }, sym('star'), 'Закладок нет. Нажмите ☆ в адресной строке.'));
+  }
+  pageDownloads() {
+    return h('div', { class: 'br-doc' }, h('h1', {}, 'Загрузки'),
+      !this.server ? h('p', { class: 'muted' }, 'Без сервера файлы скачиваются браузером устройства. Чтобы добавить их в Nimbus, перетащите файл в Finder или используйте «Загрузить файлы с устройства».') : null,
+      store.dls.length ? h('div', { class: 'br-list' }, store.dls.map((d) => h('div', { class: 'list-row' }, sym(d.quarantined ? 'shield-alert' : 'file-down', 'sm'),
+        h('span', { class: 'ellipsis grow' }, d.name), h('span', { class: 'muted small' }, d.quarantined ? 'в карантине' : fmtDate(d.t)),
+        d.path && !d.quarantined ? h('button', { class: 'btn sm', onclick: () => sys.apps.launch('finder', { path: d.path.replace(/\/[^/]*$/, ''), select: d.path }) }, 'Показать') : null)))
+        : h('div', { class: 'empty' }, sym('download'), 'Загрузок пока нет'));
+  }
+  pageAbout() {
+    return h('div', { class: 'br-doc' }, h('h1', {}, 'Браузер Nimbus'),
+      h('p', {}, `Режим: ${this.server ? 'Chromium на сервере Nimbus (полноценный веб, изоляция от устройства).' : 'встроенная рамка (без сервера).'}`),
+      h('p', {}, `Поисковая система: ${ENGINES[sys.settings.get('browser.search')]?.[0]}. Изменить: Настройки → Приложения → Браузер или команда «settings set browser.search google».`),
+      h('p', { class: 'muted' }, 'Ограничения режима без сервера: браузер не видит, по каким ссылкам вы переходите внутри страницы (кнопки «Назад/Вперёд» работают для адресов, открытых из адресной строки и закладок), не может искать текст на странице и не сохраняет её. Это защита браузеров, а не ошибка Nimbus.'));
+  }
+  async exportBookmarks() {
+    const html = `<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n<TITLE>Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n<DL><p>\n${store.marks.map((m) => `  <DT><A HREF="${m.url.replace(/"/g, '&quot;')}">${m.title.replace(/</g, '&lt;')}</A>`).join('\n')}\n</DL><p>\n`;
+    const path = await sys.fs.freeName(`${sys.fs.home()}/Documents`, 'Закладки.html');
+    await sys.fs.writeText(path, html);
+    sys.notify.post({ app: 'browser', title: 'Закладки сохранены', body: path.replace(sys.fs.home(), '~') });
+  }
+  async importBookmarks() {
+    const { pickFiles } = await import('../shell/dnd.js');
+    const files = await pickFiles({ accept: '.html,.htm' });
+    for (const f of files || []) {
+      const doc = new DOMParser().parseFromString(await f.text(), 'text/html');
+      for (const a of doc.querySelectorAll('a[href^="http"]')) if (!store.marked(a.href)) store.marks.push({ id: uid(), title: a.textContent.trim() || hostOf(a.href), url: a.href });
+    }
+    store.saveMarks();
+  }
+  toggleMark() {
+    const t = this.tab, m = store.marked(t.url);
+    if (m) store.marks = store.marks.filter((x) => x !== m); else store.marks.push({ id: uid(), title: t.title || hostOf(t.url), url: t.url });
+    store.saveMarks();
+  }
+
+  // ---------------------------------------------------------------- keys and menus
+  key(e) {
+    const mod = IS_MAC ? e.metaKey : e.ctrlKey;
+    if (!mod || e.altKey) return;
+    const k = e.key.toLowerCase();
+    const map = { l: () => this.addr.focus(), t: () => this.newTab(), r: () => this.reload(), d: () => this.toggleMark(), '[': () => this.go(-1), ']': () => this.go(1), y: () => this.newTab('nimbus://history') };
+    if (e.shiftKey && k === 'n') { e.preventDefault(); return this.newTab(null, { priv: true }); }
+    if (/^[1-9]$/.test(k) && this.tabs[k - 1]) { e.preventDefault(); return this.switchTo(this.tabs[k - 1]); }
+    if (map[k] && (k !== 'r' || !e.shiftKey)) { e.preventDefault(); map[k](); }
+  }
+  menus() {
+    const t = this.tab, M = (k) => `Mod+${k}`;
+    return [
+      { label: 'Файл', items: [
+        { label: 'Новая вкладка', shortcut: M('T'), action: () => this.newTab() },
+        { label: 'Новая частная вкладка', shortcut: 'Mod+Shift+N', action: () => this.newTab(null, { priv: true }) },
+        { label: 'Новое окно', action: () => sys.apps.launch('browser') },
+        { label: 'Открыть адрес…', shortcut: M('L'), action: () => this.addr.focus() },
+        { divider: true },
+        { label: 'Закрыть вкладку', action: () => this.closeTab(t) },
+        { label: 'Открыть в браузере устройства', hidden: this.server, disabled: !/^https?:/.test(t?.url), action: () => this.openOutside() },
+      ] },
+      { label: 'Вид', items: [
+        { label: 'Обновить страницу', shortcut: M('R'), action: () => this.reload() },
+        { label: 'Панель закладок', checked: sys.settings.get('browser.bookmarksBar'), action: () => sys.settings.set('browser.bookmarksBar', !sys.settings.get('browser.bookmarksBar')) },
+      ] },
+      { label: 'История', items: [
+        { label: 'Назад', shortcut: M('['), disabled: this.backBtn.disabled, action: () => this.go(-1) },
+        { label: 'Вперёд', shortcut: M(']'), disabled: this.fwdBtn.disabled, action: () => this.go(1) },
+        { label: 'Начальная страница', action: () => this.navigate(t, 'nimbus://start') },
+        { divider: true },
+        { label: 'Вся история', shortcut: M('Y'), action: () => this.newTab('nimbus://history') },
+        { label: 'Загрузки', action: () => this.newTab('nimbus://downloads') },
+        ...store.hist.slice(0, 8).map((x) => ({ label: x.title || x.url, action: () => this.open(x.url) })),
+      ] },
+      { label: 'Закладки', items: [
+        { label: /^https?:/.test(t?.url) && store.marked(t.url) ? 'Удалить закладку' : 'Добавить закладку', shortcut: M('D'), disabled: !/^https?:/.test(t?.url), action: () => this.toggleMark() },
+        { label: 'Все закладки', action: () => this.newTab('nimbus://bookmarks') },
+        { divider: true },
+        ...store.marks.slice(0, 15).map((m) => ({ label: m.title, action: () => this.open(m.url) })),
+      ] },
+    ];
+  }
+}
+
+export default {
+  window: {},
+  async main(ctx) {
+    await store.load();
+    const b = new Browser(ctx);
+    const a = ctx.args || {};
+    const isHtml = a.path && /\.html?$/i.test(a.path);
+    b.newTab(isHtml ? 'nimbus://start' : a.url || (a.path ? null : null), { priv: a.private });
+    if (isHtml) await b.openFile(a.path);
+    else if (a.path && /\.url$/i.test(a.path)) { const t = await sys.fs.readText(a.path); const m = /URL=(\S+)/i.exec(t); if (m) b.open(m[1]); }
   },
 };

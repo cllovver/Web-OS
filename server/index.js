@@ -36,8 +36,9 @@ export function createServer({ dataDir = process.env.NIMBUS_DATA || path.join(RO
   app.set('trust proxy', trustProxy);
 
   const MAIN_CSP = [
-    "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
-    "media-src 'self' blob:", "connect-src 'self'", "frame-src 'self' blob:", "object-src 'self'", "worker-src 'self' blob:",
+    // Same as the meta CSP in index.html (pictures, media and pages from the web are allowed; scripts are not).
+    "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob: https:",
+    "media-src 'self' blob: https:", "connect-src 'self' https:", "frame-src 'self' blob: https:", "object-src 'self' blob:", "worker-src 'self' blob:",
     "font-src 'self' data:", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
   ].join('; ');
   // The sandbox page runs untrusted programs inside an opaque-origin iframe, so it may load emulators from CDNs.
@@ -49,8 +50,8 @@ export function createServer({ dataDir = process.env.NIMBUS_DATA || path.join(RO
       'Referrer-Policy': 'no-referrer',
       'Cross-Origin-Opener-Policy': 'same-origin',
       'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
-      'X-Frame-Options': req.path === '/sandbox.html' ? 'SAMEORIGIN' : 'DENY',
-      'Content-Security-Policy': req.path === '/sandbox.html' ? SANDBOX_CSP : MAIN_CSP,
+      'X-Frame-Options': ['/sandbox.html', '/apphost.html'].includes(req.path) ? 'SAMEORIGIN' : 'DENY',
+      'Content-Security-Policy': ['/sandbox.html', '/apphost.html'].includes(req.path) ? SANDBOX_CSP : MAIN_CSP,
     });
     if (req.secure) res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     next();
@@ -107,7 +108,7 @@ export function createServer({ dataDir = process.env.NIMBUS_DATA || path.join(RO
   app.get('/api/settings', (req, res) => res.json(fs.existsSync(settingsFile) ? JSON.parse(fs.readFileSync(settingsFile, 'utf8')) : {}));
   app.put('/api/settings', (req, res) => {
     const json = JSON.stringify(req.body && typeof req.body === 'object' ? req.body : {});
-    if (json.length > 100000) return res.status(413).json({ error: 'Слишком большие настройки' });
+    if (json.length > 900000) return res.status(413).json({ error: 'Слишком большие настройки' });
     fs.writeFileSync(settingsFile, json, { mode: 0o600 });
     res.json({ ok: true });
   });

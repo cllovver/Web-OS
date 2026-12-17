@@ -1,0 +1,20 @@
+body { display: flex; height: 100vh; }
+aside { width: 190px; flex: none; padding: 14px 10px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; overflow: auto; }
+aside h3 { margin: 0 6px 6px; font-size: 12px; color: var(--fg2); text-transform: uppercase; letter-spacing: .04em; }
+nav button { display: flex; width: 100%; justify-content: space-between; background: none; text-align: left; }
+nav button.on { background: var(--fill); font-weight: 600; }
+nav button span { color: var(--fg2); }
+#addList { background: none; color: var(--accent); text-align: left; }
+main { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 16px 20px; gap: 12px; }
+header { display: flex; align-items: baseline; gap: 10px; }
+h1 { margin: 0; font-size: 24px; } #count { color: var(--fg2); }
+form { display: flex; gap: 8px; } #text { flex: 1; min-width: 0; }
+ul { list-style: none; margin: 0; padding: 0; flex: 1; overflow: auto; }
+li { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+li input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); }
+li .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+li.done .t { text-decoration: line-through; color: var(--fg2); }
+li .d { font-size: 12px; color: var(--fg2); } li .d.late { color: #e5383b; }
+li .x { background: none; color: var(--fg2); padding: 4px 8px; }
+footer { display: flex; justify-content: space-between; align-items: center; color: var(--fg2); font-size: 13px; }
+@media (max-width: 520px) { aside { display: none; } }
