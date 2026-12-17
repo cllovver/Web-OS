@@ -9,11 +9,11 @@ import { findApp, grid } from './cmd-files.js';
 import { sprintf, splitLines } from './cmd-text.js';
 
 const conf = async (c, q) => /^(y|yes|д|да)$/i.test(((await c.readLine(`${q} [y/N] `)) || '').trim());
-const allDocs = () => { const m = new Map(); for (const [k, v] of COMMANDS) if (!v.aliasOf) m.set(k, v); for (const [k, v] of Object.entries(BUILTIN_DOCS)) if (!m.has(k) && !v.aliases.includes(k)) m.set(k, v); return m; };
+export const allDocs = () => { const m = new Map(); for (const [k, v] of COMMANDS) if (!v.aliasOf) m.set(k, v); for (const [k, v] of Object.entries(BUILTIN_DOCS)) if (!m.has(k) && !v.aliases.includes(k)) m.set(k, v); return m; };
 export const docOf = (n) => { const c = COMMANDS.get(n); if (c) return COMMANDS.get(c.aliasOf || n); return BUILTIN_DOCS[n] || null; };
 
 // ---------------------------------------------------------------- help system
-const TOPICS = {
+export const TOPICS = {
   nsh: { name: 'nsh', summary: 'Командная оболочка Nimbus', group: 'shell', usage: 'команда [аргументы] [| команда] [> файл]', desc: `Синтаксис близок к bash:
 • Кавычки: "…" подставляет $переменные, '…' — нет, \\ экранирует символ.
 • Переменные: имя=значение, $имя, \${имя:-по умолчанию}, \${#имя}, \${имя%шаблон}, \${имя/было/стало}, \${имя^^}. Специальные: $? $# $@ $1…$9 $$ $! $RANDOM $SECONDS.
